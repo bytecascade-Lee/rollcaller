@@ -5,8 +5,7 @@
 Git 操作模块：封装常用 git 命令，返回结构化数据
 """
 
-import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from pathlib import Path
 
 from cli.tool import Timeout, Tool
@@ -189,42 +188,6 @@ def checkout_paths(paths: Iterable[str | Path]) -> None:
     """丢弃工作区给定路径的改动"""
     args = ["checkout", "--", *_paths(paths)]
     _ = TOOL.text(args)
-
-
-def checkout_branch(branch: str, *, start_point: str | None = None, force: bool = False) -> None:
-    """
-    切换分支
-
-    :param branch: 分支名
-    :param start_point: 起点（缺省为当前 HEAD）
-    :param force: 用 `-B`；同名分支已存在时重置到 start_point，供流水线重跑覆盖机器人分支
-    """
-    args = ["checkout", "-B" if force else "-b", branch]
-    if start_point is not None:
-        args.append(start_point)
-    _ = TOOL.text(args)
-
-
-def add(paths: Iterable[str | Path]) -> None:
-    """暂存指定路径"""
-    args = ["add", "--", *_paths(paths)]
-    _ = TOOL.text(args)
-
-
-def commit(message: str, *, env: Mapping[str, str] | None = None) -> None:
-    """提交已暂存内容
-
-    `env` 是**追加**的提交身份（`GIT_AUTHOR_*` / `GIT_COMMITTER_*`）：在当前环境上叠加，
-    `env` 是替换语义，直接透传会让 git 丢掉 HOME 里的用户配置。
-    """
-    args = ["commit", "-m", message]
-    _ = TOOL.run(args, env={**os.environ, **env} if env else None)
-
-
-def push_branch(branch: str, *, remote: str = "origin", force: bool = False) -> None:
-    """推送分支到远端"""
-    args = ["push", *(["--force"] if force else []), remote, f"refs/heads/{branch}:refs/heads/{branch}"]
-    _ = TOOL.text(args, timeout=Timeout.NETWORK)
 
 
 def show_blob(ref: str, path: str) -> bytes | None:

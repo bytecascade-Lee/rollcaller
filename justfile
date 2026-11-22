@@ -86,13 +86,9 @@ format:
 bump *args:
     {{ uv }} run python {{ scripts_dir }}/bump.py {{ args }}
 
-# 把线上清单的 sha256 回填进仓库版本索引，用法: just backfill-versions / just backfill-versions -v 0.8.6
-backfill-versions *args:
-    {{ uv }} run python {{ scripts_dir }}/backfill_versions.py {{ args }}
-
-# 发布后自检：逐源逐版本核对线上清单 / 版本索引，用法: just verify-release / just verify-release -v 0.8.5
-verify-release *args:
-    {{ uv }} run python {{ scripts_dir }}/verify_release.py {{ args }}
+# 把线上版本索引同步进仓库，用法: just backfill / just backfill --check / just backfill -e 0.8.6
+backfill *args:
+    {{ uv }} run python {{ scripts_dir }}/backfill.py {{ args }}
 
 # 重新生成代码（开发时手动刷新，流水线不走这里）
 generate:

@@ -21,6 +21,9 @@
 第 5 / 6 条的顺序是刻意的：先 `bump --dry-run` 看版本 → 在 develop 上给索引加
 `{"version": "x.y.z", "severity": "..."}` → 合并到 master → `bump` 正式跑。
 
+仓库索引在两版之间**故意落后一版**（上一版的摘要要等下次发版前才抄回来），所以第 6 条不是
+可选检查，而是这条链路唯一的兜底：漏了回填，`bump` 会带着现成的回填命令把 tag 拦下来。
+
 本脚本**不跑检查与测试**：那是 `just check` / `just test` 的职责，两者在 CI 里各有一道。
 
 档位：
@@ -53,7 +56,7 @@ from common.constant.paths import VERSIONS_INDEX_SOURCE_PATH
 from common.constant.repo import REMOTE
 from common.entity.version import Version, VersionError
 from common.entity.version_index import VersionIndex
-from common.enums.source import Source
+from common.enums.source import RELEASE_SOURCES
 from common.logger import error, info, success, warning
 from release import versions_index
 
@@ -62,9 +65,6 @@ STAGES = ("alpha", "beta", "rc")
 
 # 预发布段形如 alpha.1 / beta.2 / rc.3
 _PRERELEASE_RE = re.compile(r"^(alpha|beta|rc)\.(\d+)$")
-
-# 正式发布必须带摘要与签名的源，develop 只出现在本地联调索引里，不入仓库索引
-DIGEST_SOURCES = (Source.GITHUB, Source.CNB)
 
 
 class BumpError(Exception):
@@ -176,29 +176,42 @@ def _ensure_severity_calibrated(entries: Sequence[VersionIndex], version: Versio
 def _ensure_manifest_digests(entries: Sequence[VersionIndex], version: Version) -> None:
     """所有更早版本的两源清单必须同时有 sha256 与 minisign 签名
 
-    这是回填的**强制闸门**：上一版发布后若没把流水线算出的摘要与签名合进仓库索引，
+    这是回填的**唯一强制闸门**：上一版发布后若没把流水线算出的摘要与签名写回仓库索引，
     这里直接失败，而不是等到客户端发现"摘要对不上、每次重下一遍清单"才暴露。
     条目按版本倒序存放，故 `entry.version < version` 即"更早的版本"。
 
     签名与摘要一起查的理由：只有摘要的条目等于"不可验真"——索引自身还没签名之前，
     sha256 只能证明"字节没变"，不能证明"字节出自谁"。
+
+    只查"在不在"，不查"新不新"：与线上逐字节比对要联网，那是发版前自检
+    （`just backfill --check`）的职责。打 tag 是本地动作，不该被网络拖住。
     """
-    missing = []
+    missing: list[str] = []
+    checked = 0
     for entry in entries:
         if entry.version >= version:
             continue
-        for source in DIGEST_SOURCES:
+        checked += 1
+        for source in RELEASE_SOURCES:
             digest = entry.manifests.get(source)
             if digest is None:
                 missing.append(f"{entry.version}({source.value} 缺摘要)")
             elif not digest.signature:
                 missing.append(f"{entry.version}({source.value} 缺签名)")
-    if missing:
-        raise BumpError(
-            f"以下更早版本缺少清单摘要或签名：{'；'.join(missing)}。"
-            "先跑 `just backfill-versions` 把它们写回 resources/update/versions.json，"
-            "提交到 develop 再合并到 master"
-        )
+
+    if not missing:
+        if checked:
+            info(f"更早版本摘要与签名齐全（{checked} 个版本 × {len(RELEASE_SOURCES)} 源）")
+        return
+
+    raise BumpError(
+        f"以下更早版本缺少清单摘要或签名：{'；'.join(missing)}。\n"
+        "补法（在 develop 上做）：\n"
+        "  1. just backfill（从线上索引同步，缺失的摘要会一并补齐）\n"
+        "  2. 提交 resources/update/versions.json"
+        "（提交信息：chore(release): 回填 <版本> 的清单摘要），再把 develop 合并回 master\n"
+        "  3. 回到 master 重新 just bump；补完可先跑 just backfill --check 确认与线上一致"
+    )
 
 
 def _latest_version() -> Version:
