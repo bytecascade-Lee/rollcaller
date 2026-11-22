@@ -87,7 +87,7 @@ def write(path: Path, entries: Sequence[VersionIndex]) -> Path:
     """
     payload = [entry.to_dict() for entry in _ordered(entries)]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=4) + "\n", encoding="UTF-8", newline="\n")
+    _ = path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="UTF-8", newline="\n")
     return path
 
 
