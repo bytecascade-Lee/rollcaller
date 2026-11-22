@@ -215,51 +215,27 @@ def upload_release_assets(repo: str, tag: str, files: Iterable[Path]) -> None:
     _ = TOOL.text(args, timeout=Timeout.EXTENDED)
 
 
-def pr_open_numbers(repo: str, head: str) -> list[int]:
-    """该 head 分支上处于打开状态的 PR 编号；没有则返回空列表"""
-    args = [
-        "pr",
-        "list",
-        "--repo",
-        repo,
-        "--head",
-        head,
-        "--state",
-        "open",
-        "--json",
-        "number",
-        "--limit",
-        str(PAGE_SIZE),
-    ]
-    output = TOOL.text(args, timeout=Timeout.NETWORK)
-    if not output:
-        return []
+def release_assets(repo: str, tag: str) -> dict[str, str]:
+    """附件名 -> 服务端登记的 sha256（`assets[].digest`）"""
+    output = TOOL.text(["release", "view", tag, "--repo", repo, "--json", "assets"], timeout=Timeout.NETWORK)
     try:
-        data = json.loads(output)
+        body = json.loads(output)
     except json.JSONDecodeError as error:
-        raise GhError(f"gh pr list 返回非 JSON: {error}") from error
-    if not isinstance(data, list):
-        raise GhError(f"gh pr list 返回的不是数组: {output[:120]!r}")
-    return [int(item["number"]) for item in data if isinstance(item, dict) and "number" in item]
+        raise GhError(f"gh release view {tag} 返回非 JSON 响应: {error}") from error
+    assets = body.get("assets") if isinstance(body, dict) else None
+    if not isinstance(assets, list):
+        raise GhError(f"gh release view {tag} 响应缺少 assets 数组")
+    return {
+        str(item["name"]): str(item["digest"]).removeprefix("sha256:")
+        for item in assets
+        if isinstance(item, dict) and item.get("name") and item.get("digest")
+    }
 
 
-def pr_create(repo: str, head: str, base: str, title: str, body: str) -> str:
-    """创建 PR，返回 gh 打印的 PR 地址；同 head/base 已有打开 PR 时 gh 会报错"""
-    args = [
-        "pr",
-        "create",
-        "--repo",
-        repo,
-        "--head",
-        head,
-        "--base",
-        base,
-        "--title",
-        title,
-        "--body",
-        body,
-    ]
-    return TOOL.text(args, timeout=Timeout.NETWORK)
+def download_asset(repo: str, name: str, *, tag: str | None = None) -> bytes:
+    """把 Release 附件的原始字节写到 stdout；tag 为 None 时取 latest"""
+    args = ["release", "download", *([tag] if tag else []), "--repo", repo, "--pattern", name, "--output", "-"]
+    return TOOL.bytes(args, timeout=Timeout.NETWORK)
 
 
 def http_status(error: GhError) -> int | None:
