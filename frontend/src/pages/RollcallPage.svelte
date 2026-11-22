@@ -204,9 +204,8 @@
           <thead>
             <tr>
               <th style:border="0px" style:width="8px"></th>
-              <th style:display="none"></th>
-              <th style:cursor="auto">序号</th>
-              <th onclick={() => sort("name")}>
+              <th>序号</th>
+              <th class="sortable" onclick={() => sort("name")}>
                 姓名
                 {#if sortKey === "name"}
                   {#if isAsc}
@@ -218,7 +217,7 @@
                   <ArrowsDownUpIcon size="14" />
                 {/if}
               </th>
-              <th onclick={() => sort("student_no")}>
+              <th class="sortable" onclick={() => sort("student_no")}>
                 学号
                 {#if sortKey === "student_no"}
                   {#if isAsc}
@@ -230,7 +229,7 @@
                   <ArrowsDownUpIcon size="14" />
                 {/if}
               </th>
-              <th onclick={() => sort("attendance_status")}>
+              <th class="sortable" onclick={() => sort("attendance_status")}>
                 状态
                 {#if sortKey === "attendance_status"}
                   {#if isAsc}
@@ -242,7 +241,7 @@
                   <ArrowsDownUpIcon size="14" />
                 {/if}
               </th>
-              <th onclick={() => sort("remark")}>
+              <th class="sortable" onclick={() => sort("remark")}>
                 备注
                 {#if sortKey === "remark"}
                   {#if isAsc}
@@ -254,7 +253,7 @@
                   <ArrowsDownUpIcon size="14" />
                 {/if}
               </th>
-              <th onclick={() => sort("rollcall_at")}>
+              <th class="sortable" onclick={() => sort("rollcall_at")}>
                 点名时间
                 {#if sortKey === "rollcall_at"}
                   {#if isAsc}
@@ -287,7 +286,7 @@
                 <td onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}>
                   <AttendanceStatusBadge id={record.attendance_status} />
                 </td>
-                <td>{record.remark}</td>
+                <td><div class="clamp-2">{record.remark ?? ""}</div></td>
                 <td>{DateTimeUtils.format(record.rollcall_at)}</td>
               </tr>
             {/each}
@@ -337,7 +336,7 @@
     justify-content: center;
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text);
+    color: var(--text-color-content);
     line-height: var(--font-lineheight-1);
   }
 

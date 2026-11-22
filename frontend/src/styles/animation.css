@@ -1,0 +1,19 @@
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.spin {
+    animation: spin 1.5s linear infinite;
+}
+
+.pulse {
+    animation: pulse 1.5s var(--transition-ease-in-out) infinite;
+}

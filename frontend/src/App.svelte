@@ -1,5 +1,6 @@
 <script lang="ts">
   import "open-props/style";
+  import "$styles/animation.css";
   import "$styles/attendance-status-budge.css";
   import "$styles/button.css";
   import "$styles/card.css";
