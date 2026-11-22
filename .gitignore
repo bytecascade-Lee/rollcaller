@@ -17,15 +17,11 @@ desktop.ini
 /frontend/node_modules/
 /frontend/dist/
 /frontend/.pnpm-store/
-.pnpm-debug.log
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
 
 ### Backend ###
 /backend/target/
 /backend/gen/
-/backend/tauri.conf.json5.local
-**/*.rs.bk
+/backend/.cargo/config.toml
 *.profdata
 *.profraw
 *.pdb
@@ -40,13 +36,12 @@ vite.config.ts.timestamp-*
 !.env.example
 
 ### Logs and Temporary Files ###
+/tmp/
+/temp/
 **/*.log
 **/*.logs
 **/*.tmp
 **/*.temp
-
-### Cargo Local Environment Configuration File ###
-/backend/.cargo/config.toml
 
 ### Local Release File ###
 /release/
@@ -57,10 +52,8 @@ vite.config.ts.timestamp-*
 ### Git Diff Export File ###
 /docs/diff/
 
-### Tauri CLI ###
-/resources/tauri/*
-
-### Python Cache ###
+### Python ###
+/.venv/
 **/__pycache__/
 *.pyc
 *.pyo
