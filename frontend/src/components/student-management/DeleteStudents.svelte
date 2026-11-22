@@ -1,5 +1,6 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
+  import {messageStore} from "$stores/messageStore.svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName, StudentTable} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
@@ -38,7 +39,7 @@
       studentStore.remove(ids);
       requestClose();
     } catch (e) {
-      alert(String(e));
+      messageStore.show(e);
     }
   }
 

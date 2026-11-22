@@ -1,5 +1,6 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
+  import {messageStore} from "$stores/messageStore.svelte";
   import type {Student, StudentOverlayName, StudentSingleCreateResult} from "$types";
   import {format} from "$utils/DateTimeUtils";
   import {StudentCommand} from "$commands";
@@ -67,7 +68,7 @@
           break;
       }
     } catch (e) {
-      alert(String(e));
+      messageStore.show(e);
     } finally {
       isCreating = false;
     }

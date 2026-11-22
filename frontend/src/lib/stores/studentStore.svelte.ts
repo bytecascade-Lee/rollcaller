@@ -1,9 +1,11 @@
 import type {StudentTable} from "$types/StudentTable";
 import {StudentCommand} from "$commands";
+import {messageStore} from "./messageStore.svelte";
 
 class StudentStore {
   #students = $state<StudentTable[]>([]);
   #isLoading = $state<boolean>(false);
+  #loadedOnce = $state<boolean>(false);
 
   get students() {
     return this.#students;
@@ -13,12 +15,18 @@ class StudentStore {
     return this.#isLoading;
   }
 
+  /** 成功加载过至少一次：列表据此区分"首次加载"与"后台刷新" */
+  get loadedOnce() {
+    return this.#loadedOnce;
+  }
+
   async load() {
     this.#isLoading = true;
     try {
       this.#students = await StudentCommand.list();
+      this.#loadedOnce = true;
     } catch (e) {
-      alert(e);
+      messageStore.show(e);
     } finally {
       this.#isLoading = false;
     }

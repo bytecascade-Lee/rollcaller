@@ -1,13 +1,21 @@
 import {RollcallRecord} from "$types/RollcallRecord";
 import type {RecordGroupMetaData} from "$types/RecordGroupMetaData";
 import {attendanceStatusStore, recordStore} from "$stores";
+import {messageStore} from "$stores/messageStore.svelte";
 import {RecordCommand} from "$commands";
 
 class RecordService {
   #groupColors = ["#e94f4f", "#eea700", "#45c06e", "#00adcf", "#c442de"];
+  /** 刚被就地改过状态的那条记录：单元格据此亮一圈，600ms 后自动清掉 */
+  #lastChangedId = $state<bigint | null>(null);
+  #flashTimer: ReturnType<typeof setTimeout> | null = null;
 
   get groupColors(): string[] {
     return this.#groupColors;
+  }
+
+  get lastChangedId(): bigint | null {
+    return this.#lastChangedId;
   }
 
   group(records: RollcallRecord[]) {
@@ -50,9 +58,20 @@ class RecordService {
     try {
       let result = await RecordCommand.update_attendance_status([id], status ? status.id : 1);
       recordStore.upsert(result[0]);
+      this.#flash(result[0].id);
     } catch (e) {
-      alert(e);
+      messageStore.show(e);
     }
+  }
+
+  /** 变更高亮：只记最后一条，连点不同格子时后一条接管（旧定时器作废） */
+  #flash(id: bigint) {
+    this.#lastChangedId = id;
+    if (this.#flashTimer !== null) clearTimeout(this.#flashTimer);
+    this.#flashTimer = setTimeout(() => {
+      this.#lastChangedId = null;
+      this.#flashTimer = null;
+    }, 600);
   }
 }
 

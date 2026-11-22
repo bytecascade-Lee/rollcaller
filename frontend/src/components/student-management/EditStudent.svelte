@@ -1,5 +1,6 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
+  import {messageStore} from "$stores/messageStore.svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName, StudentSingleUpdate, StudentTable} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
@@ -62,7 +63,7 @@
       }
       // Conflict：保持弹窗打开，提示用户修改学号或姓名后重试
     } catch (e) {
-      alert(String(e));
+      messageStore.show(e);
     } finally {
       isSaving = false;
     }

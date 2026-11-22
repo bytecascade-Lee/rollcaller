@@ -3,6 +3,7 @@ import {RollcallEvent, RollcallPhase} from "$types";
 import {RecordCommand, RollcallCommand} from "$commands";
 import {studentStore} from "$stores/studentStore.svelte";
 import {recordStore} from "$stores/recordStore.svelte";
+import {messageStore} from "$stores/messageStore.svelte";
 import {uuid} from "$utils/UuidUtils";
 import {ttsController} from "$controllers/TtsController.svelte.js";
 
@@ -54,7 +55,7 @@ class RollcallEngine {
   toggle() {
     if (this.phase === RollcallPhase.Idle) {
       if (studentStore.students.length === 0) {
-        alert("没有可点名的学生，请先添加学生");
+        messageStore.show("没有可点名的学生，请先添加学生");
         return;
       }
       // 重置会话
@@ -177,13 +178,15 @@ class RollcallEngine {
       // SaveFailed：撤销展示的名字，重置状态
       this.#savedRecord = null;
       this.#dispatch(RollcallEvent.SaveFailed);
-      alert("点名保存失败：" + e);
+      messageStore.show("点名保存失败：" + e);
     }
   }
 
   #undoShow() {
     this.#pendingStop = false;
-    this.currentName = "等待点名";
+    // 必须回 null：页面把"非空 currentName"当作正在展示的名字（大字、主色），
+    // 填占位文案会被当成刚点到的人。
+    this.currentName = null;
     this.phase = RollcallPhase.Idle;
   }
 }

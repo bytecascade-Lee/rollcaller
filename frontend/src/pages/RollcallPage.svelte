@@ -4,7 +4,15 @@
   import {DateTimeUtils, TtsModeUtils} from "$utils";
   import {recordService} from "$services/RecordService.svelte";
   import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
-  import {ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon, MinusIcon, PlusIcon} from "phosphor-svelte";
+  import {
+    ArrowDownIcon,
+    ArrowsDownUpIcon,
+    ArrowUpIcon,
+    DiceFourIcon,
+    MinusIcon,
+    PlusIcon,
+    UsersIcon,
+  } from "phosphor-svelte";
   import Switch from "$components/common/Switch.svelte";
   import {attendanceStatusStore, recordStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
@@ -191,83 +199,95 @@
   </div>
 
   <section class="table-section">
-    {#if recordStore.isLoading}
-      <div class="state">数据加载中...</div>
-    {:else if display.length == 0}
-      <div class="state">当前暂无记录</div>
-    {:else}
-      <h3 class="text-title">
-        当前点名记录（{display.length}）
-      </h3>
-      <div class="table" bind:this={tableEl}>
-        <table>
-          <thead>
+    <h3 class="text-title">当前点名记录（{display.length}）</h3>
+    <div class="table" bind:this={tableEl}>
+      <table>
+        <thead>
+          <tr>
+            <th style:border="0px" style:width="8px"></th>
+            <th>序号</th>
+            <th class="sortable" onclick={() => sort("name")}>
+              姓名
+              {#if sortKey === "name"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("student_no")}>
+              学号
+              {#if sortKey === "student_no"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("attendance_status")}>
+              状态
+              {#if sortKey === "attendance_status"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("remark")}>
+              备注
+              {#if sortKey === "remark"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("rollcall_at")}>
+              点名时间
+              {#if sortKey === "rollcall_at"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {#if recordStore.isLoading && !recordStore.loadedOnce}
+            {#each Array(5) as _, i (i)}
+              <tr class="placeholder"><td colspan={7}></td></tr>
+            {/each}
+          {:else if display.length == 0}
             <tr>
-              <th style:border="0px" style:width="8px"></th>
-              <th>序号</th>
-              <th class="sortable" onclick={() => sort("name")}>
-                姓名
-                {#if sortKey === "name"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
+              <td class="empty" colspan={7}>
+                {#if studentStore.students.length === 0 && !studentStore.isLoading}
+                  <UsersIcon size="28" weight="duotone" />
+                  <p class="title">还没有学生</p>
+                  <p class="detail">转到「学生管理」添加学生或导入名单，然后开始点名</p>
                 {:else}
-                  <ArrowsDownUpIcon size="14" />
+                  <DiceFourIcon size="28" weight="duotone" />
+                  <p class="title">还没有点名记录</p>
+                  <p class="detail">点击上方的「开始点名」，第一条记录会出现在这里</p>
                 {/if}
-              </th>
-              <th class="sortable" onclick={() => sort("student_no")}>
-                学号
-                {#if sortKey === "student_no"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th class="sortable" onclick={() => sort("attendance_status")}>
-                状态
-                {#if sortKey === "attendance_status"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th class="sortable" onclick={() => sort("remark")}>
-                备注
-                {#if sortKey === "remark"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th class="sortable" onclick={() => sort("rollcall_at")}>
-                点名时间
-                {#if sortKey === "rollcall_at"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
+              </td>
             </tr>
-          </thead>
-          <tbody>
+          {:else}
             {#each display as record, index (record.id)}
               {@const color = recordService.groupColors[groupInfo[index].groupIndex % recordService.groupColors.length]}
               <tr>
@@ -279,21 +299,24 @@
                     style:visibility={sortKey == "rollcall_at" ? "visible" : "hidden"}
                   ></td>
                 {/if}
-                <td style:display="none"></td>
                 <td>{index + 1}</td>
                 <td>{record.name}</td>
                 <td>{record.student_no}</td>
-                <td onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}>
+                <td
+                  class="cell-status"
+                  class:is-changed={recordService.lastChangedId === record.id}
+                  onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}
+                >
                   <AttendanceStatusBadge id={record.attendance_status} />
                 </td>
                 <td><div class="clamp-2">{record.remark ?? ""}</div></td>
                 <td>{DateTimeUtils.format(record.rollcall_at)}</td>
               </tr>
             {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
+          {/if}
+        </tbody>
+      </table>
+    </div>
   </section>
 </div>
 
