@@ -54,6 +54,54 @@
     background: var(--color-hover);
 }
 
+.table .empty:hover,
+.table .placeholder:hover {
+    background: var(--color-page);
+}
+
+.table .placeholder td {
+    height: 44px;
+}
+
+.table .placeholder td::after {
+    content: "";
+    display: block;
+    width: 60%;
+    height: 12px;
+    margin: 0 auto;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--gray-6) 14%, transparent);
+}
+
+.table .empty {
+    padding: var(--space-xl) 0;
+    border-bottom: 0;
+    white-space: normal;
+    text-align: center;
+}
+
+.table .empty svg {
+    color: var(--on-surface-subtle);
+}
+
+.table .empty .title {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    color: var(--on-surface);
+}
+
+.table .empty .detail {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--on-surface-subtle);
+}
+
+.table .empty .button-group {
+    justify-content: center;
+    padding-top: var(--space-sm);
+}
+
 .table .clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;

@@ -17,6 +17,7 @@
     PencilSimpleIcon,
     PlusIcon,
     TrashIcon,
+    UsersIcon,
   } from "phosphor-svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName} from "$types";
@@ -86,6 +87,15 @@
       sortKey = key;
       isAsc = true;
     }
+  }
+
+  /** 空态里的两个主操作，走与工具栏相同的入口 */
+  function startImport() {
+    appNavigate.enter(AppEntry.importStudent);
+  }
+
+  function startCreate() {
+    appNavigate.enter(AppEntry.createStudent);
   }
 
   function select(id: bigint) {
@@ -198,77 +208,95 @@
     </div>
   </div>
 
-  {#if studentStore.isLoading}
-    <div class="state">数据加载中...</div>
-  {:else if display.length == 0}
-    <div class="state">暂无学生数据</div>
-  {:else}
-    <div class="table">
-      <table>
-        <thead>
+  <div class="table">
+    <table>
+      <thead>
+        <tr>
+          <th>
+            <input
+              type="checkbox"
+              checked={display.length > 0 && displaySelectedCount == display.length}
+              indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
+              onchange={selectAll}
+            />
+          </th>
+          <th>序号</th>
+          <th class="sortable" onclick={() => sort("name")}>
+            <PencilSimpleIcon size="14" weight="bold" />
+            姓名
+            {#if sortKey === "name"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("student_no")}>
+            <PencilSimpleIcon size="14" weight="bold" />
+            学号
+            {#if sortKey === "student_no"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("created_at")}>
+            创建时间
+            {#if sortKey === "created_at"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("updated_at")}>
+            最后更新时间
+            {#if sortKey === "updated_at"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {#if studentStore.isLoading && !studentStore.loadedOnce}
+          {#each Array(5) as _, i (i)}
+            <tr class="placeholder"><td colspan={6}></td></tr>
+          {/each}
+        {:else if display.length == 0}
           <tr>
-            <th>
-              <input
-                type="checkbox"
-                checked={display.length > 0 && displaySelectedCount == display.length}
-                indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
-                onchange={selectAll}
-              />
-            </th>
-            <th>序号</th>
-            <th class="sortable" onclick={() => sort("name")}>
-              <PencilSimpleIcon size="14" weight="bold" />
-              姓名
-              {#if sortKey === "name"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
+            <td class="empty" colspan={6}>
+              {#if searchQuery}
+                <MagnifyingGlassIcon size="28" weight="duotone" />
+                <p class="title">没有匹配「{searchQuery}」的学生</p>
+                <p class="detail">换个学号或姓名再试一试</p>
               {:else}
-                <ArrowsDownUpIcon size="14" />
+                <UsersIcon size="28" weight="duotone" />
+                <p class="title">还没有学生</p>
+                <p class="detail">手动添加第一位学生，或者通过 Excel 文件导入一份名单</p>
+                <div class="button-group">
+                  <button class="button yes" onclick={startCreate}>添加学生</button>
+                  <button class="button yes" onclick={startImport}>导入名单</button>
+                </div>
               {/if}
-            </th>
-            <th class="sortable" onclick={() => sort("student_no")}>
-              <PencilSimpleIcon size="14" weight="bold" />
-              学号
-              {#if sortKey === "student_no"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
-            <th class="sortable" onclick={() => sort("created_at")}>
-              创建时间
-              {#if sortKey === "created_at"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
-            <th class="sortable" onclick={() => sort("updated_at")}>
-              最后更新时间
-              {#if sortKey === "updated_at"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
+            </td>
           </tr>
-        </thead>
-        <tbody>
+        {:else}
           {#each display as student, index (student.id)}
             <tr>
               <td>
@@ -281,10 +309,10 @@
               <td>{DateTimeUtils.format(student.updated_at)}</td>
             </tr>
           {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
+        {/if}
+      </tbody>
+    </table>
+  </div>
 </div>
 
 <SingleCreateStudent {overlays} />

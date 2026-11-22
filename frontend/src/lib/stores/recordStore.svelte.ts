@@ -1,10 +1,12 @@
 import type {RollcallRecord} from "$types";
 import {RecordCommand} from "$commands";
+import {messageStore} from "./messageStore.svelte";
 
 class RecordStore {
   #records = $state<RollcallRecord[]>([]);
   #boundaryPoint = $state<bigint>(0n);
   #isLoading = $state<boolean>(false);
+  #loadedOnce = $state<boolean>(false);
 
   get records() {
     return this.#records;
@@ -18,10 +20,16 @@ class RecordStore {
     return this.#isLoading;
   }
 
+  /** 成功加载过至少一次：列表据此区分"首次加载"与"后台刷新" */
+  get loadedOnce() {
+    return this.#loadedOnce;
+  }
+
   async load() {
     this.#isLoading = true;
     try {
       this.#records = await RecordCommand.list();
+      this.#loadedOnce = true;
 
       if (this.#boundaryPoint != 0n) return;
       let maxId = 0n;
@@ -32,7 +40,7 @@ class RecordStore {
       }
       this.#boundaryPoint = maxId;
     } catch (e) {
-      alert(e);
+      messageStore.show(e);
     } finally {
       this.#isLoading = false;
     }

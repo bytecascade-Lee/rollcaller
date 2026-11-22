@@ -8,6 +8,7 @@
   import {AppEntry} from "$routing/app/entries.generated";
   import {clickOutside, findAnchor, POPUP_CENTERED, updatePosition} from "$actions";
   import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
+  import {messageStore} from "$stores/messageStore.svelte";
   import {appNavigate} from "$routing/app/navigate";
 
   let {
@@ -81,20 +82,23 @@
     const wantStatus = updateStatus && attendanceStatus != null;
     const wantRemark = updateRemark && remark.trim();
     if (!wantStatus && !wantRemark) {
-      alert("请选择状态或填写备注");
+      messageStore.show("请选择状态或填写备注");
       return;
     }
     const ids = targets.map((record) => record.id);
     if (ids.length === 0) return;
 
     let records: RollcallRecord[];
-    if (wantStatus && wantRemark) {
-      records = await RecordCommand.update(ids, attendanceStatus as number, remark.trim());
-    } else if (wantStatus) {
-      records = await RecordCommand.update_attendance_status(ids, attendanceStatus as number);
-    } else if (wantRemark) {
-      records = await RecordCommand.update_remark(ids, remark.trim());
-    } else {
+    try {
+      if (wantStatus && wantRemark) {
+        records = await RecordCommand.update(ids, attendanceStatus as number, remark.trim());
+      } else if (wantStatus) {
+        records = await RecordCommand.update_attendance_status(ids, attendanceStatus as number);
+      } else {
+        records = await RecordCommand.update_remark(ids, remark.trim());
+      }
+    } catch (e) {
+      messageStore.show(e);
       return;
     }
     records.forEach((record) => recordStore.upsert(record));
