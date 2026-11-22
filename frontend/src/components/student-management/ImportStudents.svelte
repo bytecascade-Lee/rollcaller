@@ -1160,6 +1160,14 @@
     gap: var(--space-xs);
   }
 
+  /* 已决策的那一个：描边 + 加粗。进度只报"已决策 N/M"，
+     不看具体哪条就不知道这一行的两个按钮里选了哪个 */
+  .decide-actions .button.chosen {
+    outline: var(--border-size-xs) solid var(--color-primary);
+    outline-offset: 1px;
+    font-weight: var(--font-weight-bold);
+  }
+
   /* 结果消息：按类型着色 */
   .alert {
     display: flex;

@@ -215,8 +215,8 @@
                 onchange={selectAll}
               />
             </th>
-            <th style:cursor="auto">序号</th>
-            <th onclick={() => sort("name")}>
+            <th>序号</th>
+            <th class="sortable" onclick={() => sort("name")}>
               <PencilSimpleIcon size="14" weight="bold" />
               姓名
               {#if sortKey === "name"}
@@ -229,7 +229,7 @@
                 <ArrowsDownUpIcon size="14" />
               {/if}
             </th>
-            <th onclick={() => sort("student_no")}>
+            <th class="sortable" onclick={() => sort("student_no")}>
               <PencilSimpleIcon size="14" weight="bold" />
               学号
               {#if sortKey === "student_no"}
@@ -242,7 +242,7 @@
                 <ArrowsDownUpIcon size="14" />
               {/if}
             </th>
-            <th onclick={() => sort("created_at")}>
+            <th class="sortable" onclick={() => sort("created_at")}>
               创建时间
               {#if sortKey === "created_at"}
                 {#if isAsc}
@@ -254,7 +254,7 @@
                 <ArrowsDownUpIcon size="14" />
               {/if}
             </th>
-            <th onclick={() => sort("updated_at")}>
+            <th class="sortable" onclick={() => sort("updated_at")}>
               最后更新时间
               {#if sortKey === "updated_at"}
                 {#if isAsc}
