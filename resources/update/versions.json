@@ -1,7 +1,17 @@
 [
     {
         "version": "0.8.6",
-        "severity": "normal"
+        "severity": "normal",
+        "manifests": {
+            "github": {
+                "sha256": "887e37a7202c0ba1e9b200cfb3ef4a9b95a922651f234877b5dcc88d7264bd86",
+                "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdFVTUHR3c1pWMm1nUGw5VDI1Tk5lUnk4V2pkcnRMaGVIY0dtNlBBNjZ4WWVEYzRHVDZrbk1zMWlweEJPVXdqSEJpSmRwYm9YZ3NCVEtZbWl4UmxLck54QlQ0TDE1ZEE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODc5NjU0CWZpbGU6bGF0ZXN0LWdpdGh1Yi5qc29uClpOWWFRWHVjTjRwdGdsQzJrTUpPTFA4eHFnZk1LOWpxY1ppMUNUUHJzZzNaTGNDbGkxWUhvbXM4QzN3ZkxuaG1iQXZOazhjdXZrcjBpdVAzR3FPaEJRPT0K"
+            },
+            "cnb": {
+                "sha256": "d60dc7900e4bdc043a2e7301fbbfccaf37cdca026c33c26fcabb7e831de25a6f",
+                "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdFVTUHR3c1pWMnVIeXd0RkpuOGZpRE9oZHloR2RoczdRcldkRkVEM1d2aUNkQ3hDbEx5eFpuZTh3UkMyY0FUUk4wUEhvRHV5OUR3K2RHdSt2aVluc2VnUC94ODhycVFBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk0ODc5NjU0CWZpbGU6bGF0ZXN0LWNuYi5qc29uCjM1MGZYR1hrTW5pKzZ1YkxOV3FRb1JNUFYxZEpWZE5xVm8wMzhPZ25CMnZ5cW5JN2hJaFBva0tSTitTNy9iTzQvWG5hMXU4Q3ZybGZvclFaR0J5K0RnPT0K"
+            }
+        }
     },
     {
         "version": "0.8.5",
