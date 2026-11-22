@@ -28,3 +28,34 @@
 .badge.selected {
     filter: invert(1);
 }
+
+.cell-status {
+    cursor: pointer;
+}
+
+.cell-status .badge {
+    transition: transform 120ms var(--transition-ease),
+    filter 120ms var(--transition-ease);
+}
+
+.cell-status:hover .badge {
+    filter: brightness(0.94);
+}
+
+.cell-status:active .badge {
+    transform: scale(0.94);
+}
+
+.cell-status.is-changed .badge {
+    animation: badge-flash 600ms var(--transition-ease);
+}
+
+@keyframes badge-flash {
+    0% {
+        box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 40%, transparent);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
