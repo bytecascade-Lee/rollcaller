@@ -1,7 +1,6 @@
 <script lang="ts">
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
   import type {RecordGroupMetaData, RollcallRecord} from "$types";
-  import {RollcallPhase} from "$types";
   import {DateTimeUtils, TtsModeUtils} from "$utils";
   import {recordService} from "$services/RecordService.svelte";
   import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
@@ -75,20 +74,12 @@
 
 <div class:active>
   <section class="result">
-    {#if display.length == 0 && engine.phase == RollcallPhase.Idle}
-      <span class="name waiting">等待点名</span>
+    {#if engine.currentName}
+      <span class="name displaying">{engine.currentName}</span>
+    {:else if studentStore.students.length === 0 && !studentStore.isLoading}
+      <span class="name waiting">暂无学生</span>
     {:else}
-      <span
-        class="name"
-        class:animating={engine.phase == RollcallPhase.Animating}
-        class:displaying={engine.phase != RollcallPhase.Animating}
-      >
-        <!-- 当当前学生为null时，如果开始点名，上方区域会先变低，当展示名字时，才会变回来 -->
-        <!-- 换为空白字符串，问题照旧 -->
-        <!-- 当前先使用学生名单的第一个人临时修复一下 -->
-        <!-- 后期将滚动时显示的名字抽取到当前页面 -->
-        {engine.currentName || studentStore.students[0].name}
-      </span>
+      <span class="name waiting">等待点名</span>
     {/if}
   </section>
 
@@ -309,9 +300,10 @@
 
 <style>
   .result {
-    min-height: 150px;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
+    flex: 1 1 42%;
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
@@ -321,24 +313,17 @@
   }
 
   .result .name {
-    font-size: 90px;
+    font-size: clamp(80px, min(15vh, 10vw), 200px);
     font-weight: var(--font-weight-heavy);
-    color: var(--color-text);
-    line-height: var(--font-lineheight-1);
-    padding: 0;
-    max-width: 100%;
+    line-height: 1.02;
+    white-space: normal;
+    max-height: 2.04em;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    user-select: none;
+    text-wrap: balance;
   }
 
   .result .name.waiting {
     color: var(--text-color-secondary);
-  }
-
-  .result .name.animating {
-    color: var(--color-warn);
   }
 
   .result .name.displaying {
@@ -357,7 +342,7 @@
   }
 
   .table-section {
-    flex: 1 1 50%;
+    flex: 1 1 58%;
     min-height: 0;
     display: flex;
     flex-direction: column;
