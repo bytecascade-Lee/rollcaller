@@ -138,6 +138,47 @@ def create_tag(repo: str, tag: str, target: str) -> None:
     call(["git", "create-tag", "--repo", repo, "--name", tag, "--target", target])
 
 
+def release_by_tag(repo: str, tag: str) -> dict[str, Any] | None:
+    """按标签取版本对象（含 tag_name / id / assets）；该标签尚无版本时返回 None"""
+    try:
+        data = call(["releases", "get-release-by-tag", "--repo", repo, "--tag", tag])
+    except CnbApiError as error:
+        if error.errcode in NOT_FOUND_ERROR_CODES:
+            return None
+        raise
+    if not isinstance(data, dict):
+        raise CnbError(f"cnb get-release-by-tag 响应无法识别: {_safe_payload(data)}")
+    return data
+
+
+def latest_release(repo: str) -> dict[str, Any]:
+    """最新版本对象（含 tag_name / assets）"""
+    data = call(["releases", "get-latest-release", "--repo", repo])
+    if not isinstance(data, dict) or not data.get("tag_name"):
+        raise CnbError(f"cnb get-latest-release 响应无法识别: {_safe_payload(data)}")
+    return data
+
+
+def release_assets(repo: str, tag: str) -> dict[str, str]:
+    """附件名 → 服务端登记的 sha256"""
+    data = release_by_tag(repo, tag)
+    if data is None:
+        raise CnbError(f"CNB 上不存在版本 {tag!r}")
+    assets = data.get("assets")
+    if not isinstance(assets, list):
+        raise CnbError(f"版本 {tag!r} 的响应缺少 assets 数组")
+    return {
+        str(item["name"]): str(item["hash_value"])
+        for item in assets
+        if isinstance(item, dict) and item.get("hash_algo") == "sha256" and item.get("name") and item.get("hash_value")
+    }
+
+
+def release_asset_json(repo: str, tag: str, name: str) -> Any:
+    """读取 Release 附件的 JSON 内容（服务端已解码，不返回原始字节）"""
+    return call(["releases", "get-releases-asset", "--repo", repo, "--tag", tag, "--filename", name])
+
+
 def release_id_by_tag(repo: str, tag: str) -> str | None:
     """
     按标签查询版本 id；该标签尚无版本时返回 None。
@@ -145,15 +186,13 @@ def release_id_by_tag(repo: str, tag: str) -> str | None:
     Raises:
         CnbError: 鉴权失败、响应结构无法识别等
     """
-    try:
-        data = call(["releases", "get-release-by-tag", "--repo", repo, "--tag", tag])
-    except CnbApiError as error:
-        if error.errcode in NOT_FOUND_ERROR_CODES:
-            return None
-        raise
-    if isinstance(data, dict) and data.get("id"):
-        return str(data["id"])
-    raise CnbError(f"cnb get-release-by-tag 响应无法识别: {_safe_payload(data)}")
+    data = release_by_tag(repo, tag)
+    if data is None:
+        return None
+    release_id = data.get("id")
+    if not release_id:
+        raise CnbError(f"cnb get-release-by-tag 响应无法识别: {_safe_payload(data)}")
+    return str(release_id)
 
 
 def create_release(
