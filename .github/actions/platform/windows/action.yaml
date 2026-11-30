@@ -1,0 +1,16 @@
+name: Prepare Windows
+description: Windows 平台的系统级准备，为 arm64 准备交叉编译的 MSVC 环境
+
+inputs:
+    arch:
+        description: 目标架构
+        required: true
+
+runs:
+    using: composite
+    steps:
+        -   name: Configure MSVC environment for arm64
+            if: inputs.arch == 'arm64'
+            uses: step-security/msvc-dev-cmd@v1
+            with:
+                arch: amd64_arm64
