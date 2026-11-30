@@ -20,6 +20,7 @@ calamine = "0.36"
 directories = "6.0"
 hex = "0.4"
 jiff = { version = "0.2", features = ["serde"] }
+keyring-core = "1.1"
 parking_lot = "0.12"
 rand = "0.10"
 rbatis = { version = "4.9", features = ["debug_mode"] }
@@ -28,16 +29,19 @@ rbdc-sqlite = { version = "4.9", features = ["sqlite-bundled"] }
 regex = "1.13"
 reqwest = { version = "0.13", features = ["json"] }
 rust_xlsxwriter = "0.99"
+secrecy = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_yaml = "0.9"
 sha2 = "0.11"
+subtle = "2.6"
 tauri = { version = "2.12", features = ["config-json5", "unstable"] }
 tauri-plugin-decorum = "1.1"
 tauri-plugin-dialog = "2.8"
 tauri-plugin-opener = "2.7"
 tauri-plugin-tracing = "0.3"
 tauri-plugin-prevent-default = "6.0.1"
+thiserror = "2"
 tracing = "0.1"
 tracing-appender = "0.2"
 tracing-core = "0.1.36"
@@ -50,17 +54,23 @@ uuid = { version = "1.27", features = ["v4"] }
 zip = "9.0"
 minisign-verify = "0.3"
 
-
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2.4"
 
 [target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = "1.1"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_System_Console",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Shell",
 ] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+dbus-secret-service-keyring-store = { version = "1.0", features = ["crypto-rust"] }
 
 [profile.dev]
 codegen-units = 256
