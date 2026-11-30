@@ -14,7 +14,7 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_core::Subscriber;
 use tracing_log::LogTracer;
 use tracing_subscriber::registry::Registry;
-use tracing_subscriber::{fmt::layer, layer::SubscriberExt, reload, Layer};
+use tracing_subscriber::{Layer, fmt::layer, layer::SubscriberExt, reload};
 
 /// 文件层的级别句柄
 pub type LevelHandle = reload::Handle<LevelFilter, Registry>;

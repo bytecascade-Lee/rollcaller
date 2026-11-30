@@ -117,9 +117,9 @@ static CONOUT: OnceLock<std::fs::File> = OnceLock::new();
 
 #[cfg(target_os = "windows")]
 fn detect(requested: bool) -> ConsoleState {
-    use windows_sys::Win32::Storage::FileSystem::{GetFileType, FILE_TYPE_DISK, FILE_TYPE_PIPE};
+    use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_DISK, FILE_TYPE_PIPE, GetFileType};
     use windows_sys::Win32::System::Console::{
-        AttachConsole, GetConsoleMode, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE,
+        ATTACH_PARENT_PROCESS, AttachConsole, GetConsoleMode, GetStdHandle, STD_OUTPUT_HANDLE,
     };
 
     unsafe {
@@ -163,7 +163,7 @@ fn classify(already_attached: bool, redirected: bool, attach_ok: bool) -> Consol
 #[cfg(target_os = "windows")]
 fn rebind_stdout() -> bool {
     use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::System::Console::{GetConsoleMode, SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
+    use windows_sys::Win32::System::Console::{GetConsoleMode, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle};
 
     let Ok(file) = std::fs::OpenOptions::new().read(true).write(true).open("CONOUT$") else {
         return false;
@@ -189,7 +189,7 @@ fn rebind_stdout() -> bool {
 /// 旧 conhost 不支持时静默降级
 #[cfg(target_os = "windows")]
 fn enable_vt(handle: HANDLE, mode: u32) {
-    use windows_sys::Win32::System::Console::{SetConsoleMode, ENABLE_VIRTUAL_TERMINAL_PROCESSING};
+    use windows_sys::Win32::System::Console::{ENABLE_VIRTUAL_TERMINAL_PROCESSING, SetConsoleMode};
     unsafe { SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING) };
 }
 

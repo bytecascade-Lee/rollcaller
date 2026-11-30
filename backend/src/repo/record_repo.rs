@@ -1,7 +1,7 @@
 use crate::common::entity::record::RollcallRecord;
 use rbatis::rbatis_codegen::IntoSql;
 use rbatis::rbdc::ExecResult;
-use rbatis::{py_sql, RBatisTxExecutor};
+use rbatis::{RBatisTxExecutor, py_sql};
 
 #[py_sql(
     "

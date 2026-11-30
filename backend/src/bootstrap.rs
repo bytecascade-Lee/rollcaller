@@ -1,7 +1,7 @@
 use crate::config::{app_info, app_paths};
 use crate::database::{database_bootstrap, database_pool};
 use crate::logger;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -113,7 +113,7 @@ pub fn ensure_read_write(path: &Path) -> io::Result<()> {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 format!("文件不可读: {:?}, 错误: {}", path, e),
-            ))
+            ));
         }
     }
 

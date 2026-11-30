@@ -1,6 +1,6 @@
 use rbatis::rbatis_codegen::IntoSql;
 use rbatis::rbdc::ExecResult;
-use rbatis::{py_sql, RBatisTxExecutor};
+use rbatis::{RBatisTxExecutor, py_sql};
 use rbs::Error;
 
 #[py_sql("UPDATE students SET student_no = #{student_no}, name = #{name} WHERE id = #{id}")]

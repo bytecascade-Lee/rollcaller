@@ -523,16 +523,22 @@ mod tests {
     #[test]
     fn missing_platform_arch_or_payload_is_none() {
         let manifest = parse(MULTI_PLATFORM);
-        assert!(manifest
-            .get_artifact(OS::MacOS, Arch::X86_64, AppMode::Install(Installer::Dmg))
-            .is_none());
-        assert!(manifest
-            .get_artifact(OS::Linux, Arch::Arm64, AppMode::Install(Installer::Deb))
-            .is_none());
+        assert!(
+            manifest
+                .get_artifact(OS::MacOS, Arch::X86_64, AppMode::Install(Installer::Dmg))
+                .is_none()
+        );
+        assert!(
+            manifest
+                .get_artifact(OS::Linux, Arch::Arm64, AppMode::Install(Installer::Deb))
+                .is_none()
+        );
         assert!(manifest.get_artifact(OS::Windows, Arch::Arm64, AppMode::Develop).is_none());
-        assert!(manifest
-            .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Msi))
-            .is_none());
+        assert!(
+            manifest
+                .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Msi))
+                .is_none()
+        );
     }
 
     /// 旧清单（只有 windows、甚至没有 platforms）照常解析
@@ -542,12 +548,16 @@ mod tests {
             r#"{"version":"0.8.0","platforms":{"windows":{"x86_64":{"nsis":
                {"url":"https://example.com/win-nsis.exe","sha256":"00","signature":"s","size":1}}}}}"#,
         );
-        assert!(manifest
-            .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Nsis))
-            .is_some());
-        assert!(manifest
-            .get_artifact(OS::MacOS, Arch::Arm64, AppMode::Install(Installer::Dmg))
-            .is_none());
+        assert!(
+            manifest
+                .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Nsis))
+                .is_some()
+        );
+        assert!(
+            manifest
+                .get_artifact(OS::MacOS, Arch::Arm64, AppMode::Install(Installer::Dmg))
+                .is_none()
+        );
         assert!(manifest.get_artifact(OS::Linux, Arch::X86_64, AppMode::Develop).is_none());
 
         let bare = parse(r#"{"version":"0.8.0"}"#);

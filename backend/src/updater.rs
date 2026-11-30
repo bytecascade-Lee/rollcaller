@@ -6,7 +6,7 @@
 //! 三条贯穿全文件的约定：产物路径由凭据现推（磁盘是事实源，路径不入会话）；进度只落
 //! 原子槽、不进会话；入口拒绝返回 `Err`，业务失败折叠成 `UpdateView::Error`。
 
-use crate::config::app_paths::{current_mode, AppMode};
+use crate::config::app_paths::{AppMode, current_mode};
 use crate::state::http_client;
 use crate::updater::download::Cancelled;
 use model::{Artifact, DownloadProgress, Policy, UpdateError, UpdateSession, UpdateSource, UpdateStatus, UpdateView};
@@ -133,7 +133,7 @@ pub async fn download(
     let plan = match DownloadPlan::new(&state.session(), current_version) {
         Ok(plan) => plan,
         Err(Refusal::SettingsChanged) => {
-            return state.fail(UpdateError::Check("更新设置已变更，请重新执行 check".to_string()))
+            return state.fail(UpdateError::Check("更新设置已变更，请重新执行 check".to_string()));
         }
         Err(Refusal::Incomplete) => return Err("更新凭据不完整，请重新执行 check".to_string()),
     };

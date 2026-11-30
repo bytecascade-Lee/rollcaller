@@ -1,6 +1,6 @@
 use crate::common::entity::student::Student;
 use crate::repo::record_repo;
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use jiff::tz::TimeZone;
 use rbatis::RBatis;
 use rbs::value;

@@ -4,7 +4,7 @@ use crate::updater::model::{ManifestDigest, UpdateManifest};
 use crate::updater::remote::fetch;
 use crate::updater::verify::{verify_manifest, verify_sha256};
 use crate::util::fs_utils;
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use reqwest::Client;
 use std::fs;
 use std::path::Path;

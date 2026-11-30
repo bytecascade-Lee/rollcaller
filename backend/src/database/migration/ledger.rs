@@ -4,7 +4,7 @@
 
 use crate::database::migration::migrate;
 use crate::util::time_utils::current_iso_8601;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use rbatis::{RBatis, RBatisTxExecutor};
 use tracing::{info, warn};
 
