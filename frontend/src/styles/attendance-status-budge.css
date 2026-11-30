@@ -34,8 +34,9 @@
 }
 
 .cell-status .badge {
-    transition: transform 120ms var(--transition-ease),
-    filter 120ms var(--transition-ease);
+    transition:
+        transform 120ms var(--transition-ease),
+        filter 120ms var(--transition-ease);
 }
 
 .cell-status:hover .badge {

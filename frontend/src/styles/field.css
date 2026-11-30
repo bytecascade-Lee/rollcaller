@@ -1,17 +1,16 @@
 .field {
     display: flex;
     flex-direction: row;
-    gap: var(--space-xs);
     padding: var(--space-xs) 0;
     font-size: var(--font-size-xs);
     color: var(--text-color-content);
 }
 
-.field-label {
+.field .label {
     display: block;
     align-content: center;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-regular);
     color: var(--text-color-content);
 }
 
@@ -20,4 +19,48 @@
 .field textarea {
     flex: 1;
     min-width: 0;
+}
+
+.field.form {
+    display: grid;
+    grid-template-columns: var(--field-label-w) 1fr;
+    align-items: center;
+    padding: var(--space-xxs) 0;
+}
+
+.field.form .label {
+    grid-column: 1;
+}
+
+.field.form > input,
+.field.form > select,
+.field.form > textarea {
+    color: var(--text-color-primary);
+    grid-column: 2;
+    min-width: 0;
+}
+
+/* 说明与错误都只占「控件」这一列 ⇒ 永远贴着输入框左缘，不会退回到标签下面 */
+.field.form .error,
+.field.form .hint {
+    grid-column: 2;
+    margin: 0;
+    display: flex;
+    gap: var(--space-xxs);
+    align-items: flex-start;
+}
+
+.field .error {
+    font-size: var(--font-size-xs);
+    color: var(--color-error);
+}
+
+.field .hint {
+    font-size: var(--font-size-xs);
+    color: var(--on-surface-subtle);
+}
+
+.field.stacked {
+    flex-direction: column;
+    align-items: center;
 }
