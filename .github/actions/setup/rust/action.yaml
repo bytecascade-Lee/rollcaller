@@ -23,6 +23,8 @@ runs:
                 targets: ${{ inputs.target }}
                 components: rustfmt, clippy
 
+        # 此处不应传 shared-key，根据 rust-cache 的逻辑，一旦传 shared-key，key 与 job id 均失效，
+        # 导致不同矩阵会拿到同一个键，缓存失效。默认已含 job id，job 之间本就隔离，key 只用来分矩阵。
         -   name: Cache Rust build
             uses: Swatinem/rust-cache@v2
             with:
