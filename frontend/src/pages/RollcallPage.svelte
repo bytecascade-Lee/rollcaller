@@ -92,7 +92,7 @@
   </section>
 
   <div class="toolbar">
-    <div class="field" style:flex-direction="column">
+    <div class="field stacked">
       <span class="field-label">点名次数</span>
       <div style:display="flex" style:gap="2px">
         <button
