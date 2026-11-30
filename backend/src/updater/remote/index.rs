@@ -1,6 +1,6 @@
 use crate::updater::decide;
 use crate::updater::model::{HistoryVersion, Policy};
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use semver::Version;
 
 /// 解析版本索引 JSON 为候选列表

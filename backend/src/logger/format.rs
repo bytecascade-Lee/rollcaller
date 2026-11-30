@@ -4,9 +4,9 @@ use crate::util::time_utils::ISO8601;
 use std::fmt;
 use tracing_core::{Event, Subscriber};
 use tracing_subscriber::{
+    fmt::FmtContext,
     fmt::format::{FormatEvent, FormatFields, Writer},
     fmt::time::FormatTime,
-    fmt::FmtContext,
     registry::LookupSpan,
 };
 

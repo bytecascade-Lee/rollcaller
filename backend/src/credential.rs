@@ -3,7 +3,7 @@
 mod models;
 mod platform;
 
-pub use models::{MemoryStore, SecretError, SecretStore, MAX_KEY_LEN, MAX_VALUE_LEN};
+pub use models::{MAX_KEY_LEN, MAX_VALUE_LEN, MemoryStore, SecretError, SecretStore};
 pub use platform::Store;
 pub use secrecy;
 

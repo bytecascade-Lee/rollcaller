@@ -8,7 +8,7 @@ mod snapshot;
 mod sql;
 
 use crate::util::time_utils::current_iso_8601;
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use rbatis::RBatis;
 use std::collections::BTreeSet;
 use std::path::Path;

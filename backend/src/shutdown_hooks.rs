@@ -79,8 +79,8 @@ pub async fn finish_and_exit(code: i32) -> ! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::AtomicUsize;
     use std::sync::Arc;
+    use std::sync::atomic::AtomicUsize;
 
     /// 钩子表与 DONE 都是进程级全局状态：用例之间必须串行，且每次先清空
     static TEST_LOCK: Mutex<()> = Mutex::new(());

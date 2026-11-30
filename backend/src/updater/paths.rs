@@ -1,4 +1,4 @@
-use crate::config::app_paths::{cache_dir, logs_dir, temp_dir, AppMode};
+use crate::config::app_paths::{AppMode, cache_dir, logs_dir, temp_dir};
 use crate::updater::model::{Artifact, UpdateSource};
 use anyhow::anyhow;
 use semver::Version;

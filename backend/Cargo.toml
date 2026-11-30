@@ -3,7 +3,7 @@ name = "rollcaller"
 version = "0.1.0-dev"
 description = "A feature rich automatic roll-call software"
 authors = ["Serene Lee"]
-edition = "2021"
+edition = "2024"
 
 [lib]
 name = "rollcaller_lib"

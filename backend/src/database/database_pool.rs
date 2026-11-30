@@ -1,5 +1,5 @@
 use crate::config::app_paths;
-use anyhow::{anyhow, Context};
+use anyhow::{Context, anyhow};
 use parking_lot::RwLock;
 use rbatis::RBatis;
 use rbdc_sqlite::SqliteDriver;

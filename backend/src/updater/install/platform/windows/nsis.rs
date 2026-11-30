@@ -70,8 +70,8 @@ pub fn install(exec_path: PathBuf, opts: NsisOptions) -> anyhow::Result<()> {
     let parameters = encode_wide(&args);
 
     use windows_sys::{
-        w,
         Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOW},
+        w,
     };
 
     let result = unsafe {

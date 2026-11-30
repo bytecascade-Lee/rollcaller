@@ -1,8 +1,8 @@
 //! 更新管线的共享状态，后端权威执行状态
 
 use crate::updater::model::{DownloadProgress, UpdateError, UpdateSession, UpdateStatus, UpdateView};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// 一次下载会话的瞬时资源，`total` 以 `0` 哨兵表达"未知"
 #[derive(Default)]

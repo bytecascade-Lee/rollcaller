@@ -58,7 +58,7 @@ fn validate(
             return Err(anyhow!(
                 "版本索引与清单不一致：{} 被最终判定拦下（{reason:?}）",
                 manifest.version
-            ))
+            ));
         }
         UpdateDecision::Update(reason) => reason,
     };

@@ -31,10 +31,10 @@ pub async fn run() {
         .setup(|app| init(app))
         .on_window_event(|window, event| {
             // 窗口销毁时清掉它的待取载荷：否则窗口重建后的首帧会应用一个早就过期的导航
-            if let tauri::WindowEvent::Destroyed = event {
-                if let Some(kind) = WindowKind::from_host(window.label()) {
-                    window.app_handle().state::<NavState>().clear(kind);
-                }
+            if let tauri::WindowEvent::Destroyed = event
+                && let Some(kind) = WindowKind::from_host(window.label())
+            {
+                window.app_handle().state::<NavState>().clear(kind);
             }
         })
         .plugin(tauri_plugin_opener::init())
