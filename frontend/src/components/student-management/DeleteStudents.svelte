@@ -56,20 +56,19 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="overlay" onclick={requestClose}>
-    <div class="popup" onclick={(e) => e.stopPropagation()}>
-      <h3 class="text-title error">确认删除</h3>
-      <p class="text-content">确定删除这 {targets.length} 名学生吗？</p>
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
+      <h3 class="title">删除学生</h3>
+      <p class="text">确定删除这 {targets.length} 名学生吗？当前版本暂无恢复入口，删除后不可直接恢复。</p>
       <button type="button" class="detail-toggle" onclick={() => (showDetails = !showDetails)}>
         {showDetails ? "收起详细信息" : "查看详细信息"}
       </button>
       {#if showDetails}
         <ul class="detail-list">
           {#each targets as student (student.id)}
-            <li class="text-content">{student.name}（{student.student_no}）</li>
+            <li class="text">{student.name}（{student.student_no}）</li>
           {/each}
         </ul>
       {/if}
-      <p class="text-content">当前版本暂无恢复入口，删除后不可直接恢复！</p>
       <div class="button-group">
         <button type="button" class="button" onclick={requestClose}>取消 </button>
         <button type="button" class="button error" onclick={doDelete}>删除 </button>

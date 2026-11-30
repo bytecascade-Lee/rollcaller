@@ -19,7 +19,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="overlay" onclick={close} onkeydown={onKeydown}>
-    <div class="popup message-popup" onclick={(e) => e.stopPropagation()}>
+    <div class="dialog" onclick={(e) => e.stopPropagation()}>
       <p class="message-text">{messageStore.text}</p>
       <div class="button-group">
         <button class="button yes" onclick={close} use:focusOnMount>确定</button>
@@ -34,13 +34,7 @@
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    font-size: var(--font-size-sm);
-    color: var(--text-color-content);
+    color: var(--on-surface);
     user-select: text;
-  }
-
-  .message-popup {
-    /* 比 .popup 默认的 85% 更窄：一句话的提示不需要横贯整个窗口 */
-    max-width: min(85vw, 32rem);
   }
 </style>

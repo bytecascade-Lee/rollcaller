@@ -8,6 +8,7 @@
   import {StudentCommand} from "$commands";
   import {DateTimeUtils} from "$utils";
   import {appNavigate} from "$routing/app/navigate";
+  import {WarningCircleIcon} from "phosphor-svelte";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -20,6 +21,8 @@
   let target = $state<StudentTable | null>(null);
 
   let canSave = $derived(draft != null && draft.student_no.trim() !== "" && draft.name.trim() !== "");
+  /** 学号字段的错误态：冲突指的正是学号，提示就落在它下面 */
+  let noFieldInvalid = $derived(editResult?.type === "Conflict");
 
   /** 把派生出来的行拷进草稿 */
   $effect(() => {
@@ -81,39 +84,50 @@
 {#if isVisible}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="overlay" onclick={requestClose}>
-    <div class="popup" onclick={(e) => e.stopPropagation()}>
-      <h3 class="text-title">修改学生</h3>
+  <!-- 点遮罩关闭，点弹窗内部不关：用 target 判定，弹窗本身不必再拦事件 -->
+  <div class="overlay" onclick={(e) => e.target === e.currentTarget && requestClose()}>
+    <form
+      class="dialog"
+      onsubmit={(e) => {
+        e.preventDefault();
+        doEdit();
+      }}
+    >
+      <h3 class="title">修改学生</h3>
       {#if draft == null}
-        <span class="text-content">
+        <p class="subtitle">
           {#if studentStore.isLoading}
             正在加载学生数据...
           {:else}
             未找到 id 为 {targetId} 的学生，可能已被删除
           {/if}
-        </span>
+        </p>
         <div class="button-group">
           <button type="button" class="button" onclick={requestClose}> 关闭 </button>
         </div>
       {:else}
-        <form
-          onsubmit={(e) => {
-            e.preventDefault();
-            doEdit();
-          }}
-        >
-          <div class="field">
-            <span class="field-label">学号</span>
+        <div class="fields">
+          <div class="field form">
+            <span class="label">学号</span>
             <input
               type="text"
               bind:value={draft.student_no}
+              aria-invalid={noFieldInvalid}
+              aria-describedby={noFieldInvalid ? "student-no-error" : undefined}
               oninput={() => {
                 if (editResult) editResult = undefined;
               }}
             />
+            {#if editResult && editResult.type === "Conflict"}
+              {@const createdAt = DateTimeUtils.format(editResult.data.created_at)}
+              <p class="field error" id="student-no-error">
+                <WarningCircleIcon size="14" weight="fill" />
+                <span>该学号已被 <b>{editResult.data.name}</b> 使用（创建于 {createdAt}）</span>
+              </p>
+            {/if}
           </div>
-          <div class="field">
-            <span class="field-label">姓名</span>
+          <div class="field form">
+            <span class="label">姓名</span>
             <input
               type="text"
               bind:value={draft.name}
@@ -122,22 +136,14 @@
               }}
             />
           </div>
-          {#if editResult && editResult.type == "Conflict"}
-            <span class="text-subtitle error">学号已被占用<br /></span>
-            <span class="text-content">
-              学号「{editResult.data.student_no}」已被学生<b>{editResult.data.name}</b>使用<br />
-              （创建于 {DateTimeUtils.format(editResult.data.created_at)}）<br />
-              请修改学号后重试
-            </span>
-          {/if}
-          <div class="button-group">
-            <button type="button" class="button" onclick={requestClose} disabled={isSaving}> 取消 </button>
-            <button type="submit" class="button yes" disabled={isSaving || !canSave}>
-              {isSaving ? "保存中..." : "保存"}
-            </button>
-          </div>
-        </form>
+        </div>
+        <div class="button-group">
+          <button type="button" class="button" onclick={requestClose} disabled={isSaving}> 取消 </button>
+          <button type="submit" class="button yes" disabled={isSaving || !canSave}>
+            {isSaving ? "保存中..." : "保存"}
+          </button>
+        </div>
       {/if}
-    </div>
+    </form>
   </div>
 {/if}

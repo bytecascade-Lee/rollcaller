@@ -119,13 +119,13 @@
       aria-labelledby="updater-dialog-title"
       aria-modal="true"
       bind:this={dialogEl}
-      class="popup"
+      class="dialog"
       onclick={(e) => e.stopPropagation()}
       role="dialog"
       tabindex="-1"
     >
-      <div class="popup-header">
-        <h3 class="text-title" id="updater-dialog-title">
+      <div class="dialog-header">
+        <h3 class="title" id="updater-dialog-title">
           {#if view.status == "checking"}
             正在检查更新...
           {:else if view.status == "available"}
@@ -150,11 +150,11 @@
       </div>
 
       {#if hint && (view.status == "available" || view.status == "downloaded")}
-        <p class="text-content hint">{hint}</p>
+        <p class="text hint">{hint}</p>
       {/if}
 
       {#if view.status == "available"}
-        <span class="text-content">发布于：{info?.date}</span>
+        <p class="text">发布于：{info?.date}</p>
         <div class="changelog">
           <MarkdownView markdown={info?.notes ?? ""} />
         </div>
@@ -173,30 +173,30 @@
             </div>
             <span class="progress-text">{percent}%</span>
           </div>
-          <p class="text-content" style="margin-top: var(--space-xs);">
+          <p class="text">
             正在下载 v{info?.version}（{Math.round(downloaded / 1048576)} MB / {Math.round((total ?? 0) / 1048576)} MB），请稍候…
           </p>
         {:else}
           {#if downloaded > 0}
-            <p class="text-content" style="margin-top: var(--space-xs);">
+            <p class="text">
               正在下载 v{info?.version}（已下载 {Math.round(downloaded / 1048576)} MB / 总大小未知），请稍候…
             </p>
           {:else}
-            <p class="text-content" style="margin-top: var(--space-xs);">
+            <p class="text">
               正在下载 v{info?.version}，请稍候…
             </p>
           {/if}
         {/if}
         {#if forced}
-          <p class="text-content hint">更新中，无法取消。</p>
+          <p class="text hint">更新中，无法取消。</p>
         {/if}
       {:else if view.status == "downloaded"}
-        <p class="text-content">
+        <p class="text">
           新版本 v{info?.version} 已下载完成，点击「重启并更新」应用更新（应用将自动关闭并重新打开）。
         </p>
       {:else if view.status == "error"}
-        <div aria-live="polite" class="text-content" style="color: var(--color-error)">{errorMessage}</div>
-        <p class="text-content" style="margin-top: var(--space-xs);">
+        <div aria-live="polite" class="text" style="color: var(--color-error)">{errorMessage}</div>
+        <p class="text">
           {#if retry == "check"}
             检查更新失败，可重试。
           {:else if retry == "download"}
@@ -208,12 +208,12 @@
           {/if}
         </p>
       {:else if view.status == "upToDate"}
-        <p class="text-content">当前版本 <b>{currentVersion}</b> 已是最新版本。</p>
+        <p class="text">当前版本 <b>{currentVersion}</b> 已是最新版本。</p>
       {/if}
 
       <!-- 入口拒绝类错误提示 -->
       {#if updateStore.lastError}
-        <p class="text-content" style="margin-top: var(--space-xs); color: var(--color-error);">
+        <p class="text" style="color: var(--color-error);">
           {updateStore.lastError}
         </p>
       {/if}
@@ -270,11 +270,10 @@
 {/if}
 
 <style>
-  .popup-header {
+  .dialog-header {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
-    margin-bottom: var(--space-xs);
   }
 
   .severity-badge {
@@ -294,7 +293,7 @@
   }
 
   .hint {
-    color: var(--text-color-secondary);
+    color: var(--on-surface-muted);
   }
 
   .changelog {

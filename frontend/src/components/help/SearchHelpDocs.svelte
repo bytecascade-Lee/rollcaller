@@ -106,7 +106,7 @@
 {#if isVisible}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="popup help"
+    class="popover help"
     use:clickOutside={{callback: close, exclude: anchor ?? undefined}}
     onkeydown={handleKeydown}
     onmousedown={() => searchInput?.focus()}
@@ -142,9 +142,9 @@
 {/if}
 
 <style>
-  /* 覆盖 popup.css 的 .popup.help（var(--size-14) 太窄且 left:25% 不对齐）：
-     固定宽度、顶部居中、不受内容影响 */
-  .popup.help {
+  /* 定位由自己给（不跟随锚点）：固定宽度、顶部居中、不受内容影响。
+     `.popover` 只提供外观与滚动约束，min-width 18rem 小于这里的 480px，不冲突 */
+  .popover.help {
     position: fixed;
     top: 38px;
     left: 50%;
@@ -153,7 +153,7 @@
     transform: translateX(-50%);
   }
 
-  /* 搜索框占满 popup 内容宽度，视觉沿用 search.css 的 .search */
+  /* 搜索框占满 popover 内容宽度，视觉沿用 search.css 的 .search */
   .search.help {
     width: 100%;
   }
