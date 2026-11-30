@@ -9,8 +9,11 @@ edition = "2021"
 name = "rollcaller_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[dev-dependencies]
+minisign = "0.10.0"
+tiny_http = "0.12"
+
 [build-dependencies]
-jiff = "0.2"
 tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
@@ -26,13 +29,11 @@ rand = "0.10"
 rbatis = { version = "4.9", features = ["debug_mode"] }
 rbs = "4.8"
 rbdc-sqlite = { version = "4.9", features = ["sqlite-bundled"] }
-regex = "1.13"
 reqwest = { version = "0.13", features = ["json"] }
 rust_xlsxwriter = "0.99"
 secrecy = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-serde_yaml = "0.9"
 sha2 = "0.11"
 subtle = "2.6"
 tauri = { version = "2.12", features = ["config-json5", "unstable"] }
@@ -87,7 +88,3 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
-
-[dev-dependencies]
-minisign = "0.10.0"
-tiny_http = "0.12"
