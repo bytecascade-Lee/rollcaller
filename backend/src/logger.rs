@@ -35,7 +35,7 @@ pub fn telemetry_dir() -> PathBuf {
 /// 构建全局日志订阅器，并返回文件层的级别句柄
 ///
 /// 返回 `None` 表示文件层没建出来，降级为只输出控制台，此时句柄不存在。
-pub fn build(policy: &LoggerPolicy) -> (impl Subscriber, Option<LevelHandle>) {
+pub fn build(policy: &LoggerPolicy) -> (impl Subscriber + use<>, Option<LevelHandle>) {
     // 开发/生产环境控制台日志级别
     #[cfg(debug_assertions)]
     let console_level = LevelFilter::DEBUG;
@@ -46,7 +46,11 @@ pub fn build(policy: &LoggerPolicy) -> (impl Subscriber, Option<LevelHandle>) {
 }
 
 /// [`build`] 的可测试部分
-fn build_at(dir: &Path, policy: &LoggerPolicy, console: Option<LevelFilter>) -> (impl Subscriber, Option<LevelHandle>) {
+fn build_at(
+    dir: &Path,
+    policy: &LoggerPolicy,
+    console: Option<LevelFilter>,
+) -> (impl Subscriber + use<>, Option<LevelHandle>) {
     let console_layer = console.map(|level| {
         layer()
             .event_format(format::LogFormat)

@@ -1,1 +1,6 @@
 max_width = 125
+
+# 格式风格暂时锁定在 2021：edition 2024 会默认切到 style_edition 2024，
+# 那会把全仓的 `use` 排序（大写/小写次序）重排一遍。edition 迁移不夹带格式噪音，
+# 想采纳 2024 风格时另起一次提交：删掉本行后跑 `cargo fmt` 并复核 `pub mod` 顺序。
+style_edition = "2021"

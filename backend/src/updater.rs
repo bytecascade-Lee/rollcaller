@@ -251,12 +251,12 @@ pub fn cancel(state: &UpdaterState) -> Result<UpdateView, String> {
     let session = state.session();
 
     if session.status == UpdateStatus::Downloaded {
-        if let Some(artifact) = session.artifact.as_ref() {
-            if let Ok(path) = paths::package_of(artifact) {
-                match std::fs::remove_file(&path) {
-                    Ok(()) => info!(path = %path.display(), "已放弃下载好的更新包"),
-                    Err(e) => warn!(path = %path.display(), "删除更新包失败：{e}"),
-                }
+        if let Some(artifact) = session.artifact.as_ref()
+            && let Ok(path) = paths::package_of(artifact)
+        {
+            match std::fs::remove_file(&path) {
+                Ok(()) => info!(path = %path.display(), "已放弃下载好的更新包"),
+                Err(e) => warn!(path = %path.display(), "删除更新包失败：{e}"),
             }
         }
         return state.enter(UpdateStatus::Available);

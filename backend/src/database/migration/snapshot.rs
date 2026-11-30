@@ -127,12 +127,12 @@ mod tests {
     }
 
     fn cleanup(source: &Path) {
-        if let Some(parent) = source.parent() {
-            if let Ok(entries) = std::fs::read_dir(parent) {
-                for entry in entries.flatten() {
-                    if entry.file_name().to_string_lossy().starts_with(stem(source)) {
-                        let _ = std::fs::remove_file(entry.path());
-                    }
+        if let Some(parent) = source.parent()
+            && let Ok(entries) = std::fs::read_dir(parent)
+        {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().starts_with(stem(source)) {
+                    let _ = std::fs::remove_file(entry.path());
                 }
             }
         }
