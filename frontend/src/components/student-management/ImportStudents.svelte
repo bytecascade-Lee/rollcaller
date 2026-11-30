@@ -363,13 +363,7 @@
   <div class="overlay">
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div
-      class="dialog wide"
-      onclick={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-label="导入学生"
-    >
+    <div class="dialog wide" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="导入学生">
       <h3 class="title">导入学生</h3>
 
       <!-- 步骤引导 -->
