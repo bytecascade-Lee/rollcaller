@@ -1,0 +1,40 @@
+name: Setup Rust
+description: 安装 Rust 工具链、恢复构建缓存、就位 cargo 配置并预取依赖
+
+inputs:
+    target:
+        description: 目标三元组
+        required: true
+
+runs:
+    using: composite
+    steps:
+        -   name: Validate target
+            shell: bash
+            run: |
+                if [ -z "${{ inputs.target }}" ]; then
+                    echo "::error::开启了 rust 但没有提供 target"
+                    exit 1
+                fi
+
+        -   name: Install Rust toolchain
+            uses: dtolnay/rust-toolchain@stable
+            with:
+                targets: ${{ inputs.target }}
+                components: rustfmt, clippy
+
+        -   name: Cache Rust build
+            uses: Swatinem/rust-cache@v2
+            with:
+                workspaces: backend
+                key: ${{ inputs.target }}
+
+        -   name: Materialize cargo config
+            shell: bash
+            working-directory: backend
+            run: cp .cargo/config.toml.example .cargo/config.toml
+
+        -   name: Fetch Rust dependencies
+            shell: bash
+            working-directory: backend
+            run: cargo fetch --locked
