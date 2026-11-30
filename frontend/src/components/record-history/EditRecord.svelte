@@ -119,14 +119,14 @@
 {#if isVisible}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="popup" style={popoverStyle} use:clickOutside={{callback: requestClose, exclude: anchorEl ?? undefined}}>
+  <div class="popover" style={popoverStyle} use:clickOutside={{callback: requestClose, exclude: anchorEl ?? undefined}}>
     {#if targets.length == 1}
       <h3 class="text-title">修改记录</h3>
     {:else}
       <h3 class="text-title">批量修改记录（共 {targets.length} 条）</h3>
     {/if}
     <div class="field">
-      <span class="field-label">
+      <span class="label">
         <input type="checkbox" bind:checked={updateStatus} />
         状态
       </span>
@@ -154,7 +154,7 @@
     </div>
 
     <div class="field">
-      <span class="field-label">
+      <span class="label">
         <input type="checkbox" bind:checked={updateRemark} />
         备注
       </span>
