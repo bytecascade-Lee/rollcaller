@@ -1,0 +1,19 @@
+/* 锚点浮层：位置与落点由 `updatePosition` 写进内联样式，这里只管尺寸与外观。
+   与模态的分工见 dialog.css 顶部说明。 */
+
+.popover {
+    position: fixed;
+    /* 四个浮层都是「标题 + 若干块 + 按钮」的竖排，间距按块给 */
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xxs);
+    min-width: 18rem;
+    max-width: min(90vw, 32rem);
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: var(--space-sm);
+    border-radius: var(--radius-md);
+    background: var(--color-page);
+    box-shadow: var(--shadow-md);
+    z-index: var(--layer-dropdown);
+}
