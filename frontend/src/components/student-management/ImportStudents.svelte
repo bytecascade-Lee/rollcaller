@@ -11,8 +11,6 @@
   import {ImportCommand} from "$commands";
   import {
     ArrowFatRightIcon,
-    ArrowLeftIcon,
-    ArrowRightIcon,
     CheckCircleIcon,
     CheckIcon,
     FileXlsIcon,
@@ -365,9 +363,14 @@
   <div class="overlay">
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="popup" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="导入学生">
-      <h3 class="text-title">导入学生</h3>
-      <span class="text-content">从 Excel 文件批量导入学生名单</span>
+    <div
+      class="dialog wide"
+      onclick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="导入学生"
+    >
+      <h3 class="title">导入学生</h3>
 
       <!-- 步骤引导 -->
       <ol class="stepper">
@@ -673,7 +676,6 @@
         <button type="button" class="button" onclick={requestClose} disabled={isImporting}>关闭 </button>
         {#if step > 1}
           <button type="button" class="button" onclick={() => (step = step === 3 ? 2 : 1)} disabled={isImporting}>
-            <ArrowLeftIcon size={16} />
             上一步
           </button>
         {/if}
@@ -683,11 +685,9 @@
               <span class="spinner spinner-sm" aria-hidden="true"></span>
             {/if}
             下一步
-            <ArrowRightIcon size={16} />
           </button>
         {:else if step === 2}
           <button type="button" class="button yes" onclick={goImport} disabled={!configValid || isImporting}>
-            <UploadSimpleIcon size={18} />
             导入学生
           </button>
         {:else}
@@ -729,7 +729,7 @@
     gap: var(--space-xs);
     list-style: none;
     margin: 0;
-    padding: var(--space-xxs) var(--space-lg) var(--space-xs);
+    padding: 0 0 var(--space-xs);
     border-bottom: var(--border-size-xxs) solid var(--border-color-3);
   }
 
@@ -799,7 +799,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-lg);
-    padding: var(--space-lg);
+    /* 内边距归 .dialog：分区不再各加一层，否则左右会叠成双倍留白 */
+    padding: 0;
   }
 
   /* 区块标题 */
