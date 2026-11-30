@@ -1,0 +1,16 @@
+name: Setup uv
+description: 安装 uv、校验锁文件并同步 Python 依赖
+
+runs:
+    using: composite
+    steps:
+        -   name: Set up uv
+            uses: astral-sh/setup-uv@v10.3.0
+            with:
+                enable-cache: true
+
+        -   name: Install Python dependencies
+            shell: bash
+            run: |
+                uv lock --check
+                uv sync --frozen

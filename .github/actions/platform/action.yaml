@@ -1,0 +1,37 @@
+name: Platform
+description: 根据目标系统与架构准备或安装系统级依赖
+
+inputs:
+    os:
+        description: 目标操作系统
+        required: true
+    arch:
+        description: 目标架构
+        required: true
+
+runs:
+    using: composite
+    steps:
+        # 未实现的平台直接失败
+        -   name: Validate platform
+            shell: bash
+            run: |
+                case "${{ inputs.os }}" in
+                    windows|linux) ;;
+                    *)
+                        echo "::error::platform 尚未实现 '${{ inputs.os }}'，请在 .github/actions/platform 下补齐"
+                        exit 1
+                        ;;
+                esac
+
+        -   name: Prepare Windows
+            if: inputs.os == 'windows'
+            uses: ./.github/actions/platform/windows
+            with:
+                arch: ${{ inputs.arch }}
+
+        -   name: Prepare Linux
+            if: inputs.os == 'linux'
+            uses: ./.github/actions/platform/linux
+            with:
+                arch: ${{ inputs.arch }}

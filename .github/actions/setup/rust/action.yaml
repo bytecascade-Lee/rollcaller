@@ -1,0 +1,42 @@
+name: Setup Rust
+description: 安装 Rust 工具链、恢复构建缓存、就位 cargo 配置并预取依赖
+
+inputs:
+    target:
+        description: 目标三元组
+        required: true
+
+runs:
+    using: composite
+    steps:
+        -   name: Validate target
+            shell: bash
+            run: |
+                if [ -z "${{ inputs.target }}" ]; then
+                    echo "::error::开启了 rust 但没有提供 target"
+                    exit 1
+                fi
+
+        -   name: Install Rust toolchain
+            uses: dtolnay/rust-toolchain@stable
+            with:
+                targets: ${{ inputs.target }}
+                components: rustfmt, clippy
+
+        # 此处不应传 shared-key，根据 rust-cache 的逻辑，一旦传 shared-key，key 与 job id 均失效，
+        # 导致不同矩阵会拿到同一个键，缓存失效。默认已含 job id，job 之间本就隔离，key 只用来分矩阵。
+        -   name: Cache Rust build
+            uses: Swatinem/rust-cache@v2
+            with:
+                workspaces: backend
+                key: ${{ inputs.target }}
+
+        -   name: Materialize cargo config
+            shell: bash
+            working-directory: backend
+            run: cp .cargo/config.toml.example .cargo/config.toml
+
+        -   name: Fetch Rust dependencies
+            shell: bash
+            working-directory: backend
+            run: cargo fetch --locked
