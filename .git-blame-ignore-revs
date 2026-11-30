@@ -3,3 +3,6 @@
 
 # 使用 rustfmt 全量格式化代码
 eaa012be4ed41ad755bc1868e20a22e2c22b6e45
+
+# 升级 edition 到 2024 后格式化后端代码
+693d2b2b0068ed9f1a877bdaa103b80ba81509da
