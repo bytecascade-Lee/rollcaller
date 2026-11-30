@@ -10,6 +10,7 @@ mod cmd;
 mod common;
 mod config;
 pub mod console;
+mod credential;
 mod database;
 mod logger;
 mod repo;
