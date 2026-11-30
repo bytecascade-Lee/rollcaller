@@ -117,7 +117,7 @@
   }
 
   function goRollcall() {
-    appNavigate.enter(AppEntry.rollcall)
+    appNavigate.enter(AppEntry.rollcall);
   }
 </script>
 
