@@ -14,7 +14,7 @@
 //! 里；目标前端挂载后自己会取一次——**这次取走本身就是就绪信号**（一个动作同时表达了
 //! "我起来了"和"把东西给我"），比额外维护一个 ready 标志少一个状态。
 
-use crate::cmd::ipc_err;
+use crate::cmd::{IpcTimer, ipc_err};
 use crate::state::nav::{NavState, PendingNav};
 use crate::windows;
 use crate::windows::common::WindowKind;
@@ -37,6 +37,7 @@ const ROUTE_PREFIX: &str = "#/";
 /// 再发唤醒事件——否则用户在后台窗口里看到内容变了却毫无感知。
 #[tauri::command]
 pub async fn nav_open(app: tauri::AppHandle, route: String, payload: Option<Value>) -> Result<(), String> {
+    let _timer = IpcTimer::new("nav_open");
     let host = host_of(&route).ok_or_else(|| ipc_err("nav_open", anyhow!("非法路由：{route}")))?;
     // host 在这里一次性解析成窗口枚举：后续建窗、投递、发事件都用它，不再比字符串
     let window = WindowKind::from_host(host).ok_or_else(|| ipc_err("nav_open", anyhow!("未知窗口名：{host}")))?;
@@ -55,6 +56,7 @@ pub async fn nav_open(app: tauri::AppHandle, route: String, payload: Option<Valu
 /// host 从窗口 label 取、不由前端传：窗口名就是它自己的身份，没有传错的可能。
 #[tauri::command]
 pub async fn nav_take_pending(window: tauri::WebviewWindow) -> Option<PendingNav> {
+    let _timer = IpcTimer::new("nav_take_pending");
     let kind = WindowKind::from_host(window.label())?;
     window.app_handle().state::<NavState>().take(kind)
 }
