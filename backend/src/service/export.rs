@@ -4,11 +4,48 @@ use anyhow::{Context, anyhow};
 use jiff::tz::TimeZone;
 use rbatis::RBatis;
 use rbs::value;
-use rust_xlsxwriter::{Format, FormatAlign, Workbook};
-use std::fs;
+use rust_xlsxwriter::{ExcelDateTime, Format, FormatAlign, Workbook};
 use std::path::Path;
 use std::time::Instant;
 use tracing::info;
+
+mod width;
+
+use width::ColumnWidths;
+
+/// 表头字号（磅）
+const HEADER_FONT_SIZE: f64 = 14.0;
+/// 正文字号（磅）
+const CONTENT_FONT_SIZE: f64 = 12.0;
+/// 普通列的宽度上限（像素）
+const COLUMN_CAP: u32 = 420;
+/// 备注列宽度上限（像素），超出部分靠 `set_text_wrap` 换行，不再继续撑宽
+const REMARK_CAP: u32 = 300;
+/// 点名时间的单元格格式，Excel 原生日期格式，`年月日` 是字面量，不受打开者 locale 影响
+const TIME_NUM_FORMAT: &str = r#"yyyy"年"mm"月"dd"日" hh:mm:ss"#;
+/// 时间列的宽度样本，与 `TIME_NUM_FORMAT` 的显示等宽
+const TIME_WIDTH_SAMPLE: &str = "0000年00月00日 00:00:00";
+/// 学生导出的表头
+const STUDENT_HEADERS: [&str; 3] = ["序号", "学号", "姓名"];
+/// 历史记录导出的表头
+const RECORD_HEADERS: [&str; 6] = ["序号", "学号", "姓名", "状态", "备注", "点名时间"];
+
+/// 表头格式
+fn header_format() -> Format {
+    Format::new()
+        .set_align(FormatAlign::Center)
+        .set_font_name("微软雅黑")
+        .set_font_size(HEADER_FONT_SIZE)
+        .set_bold()
+}
+
+/// 正文格式
+fn content_format() -> Format {
+    Format::new()
+        .set_align(FormatAlign::Center)
+        .set_font_name("微软雅黑")
+        .set_font_size(CONTENT_FONT_SIZE)
+}
 
 pub async fn export_students(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::Result<()> {
     if ids.is_empty() {
@@ -17,21 +54,24 @@ pub async fn export_students(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow:
     let started = Instant::now();
     let students = Student::select_by_map(rb, value! {"id": ids}).await?;
     let mut workbook = Workbook::new();
-    let header_format = Format::new()
-        .set_align(FormatAlign::Center)
-        .set_font_name("微软雅黑")
-        .set_font_size(14)
-        .set_bold();
-    let content_format = Format::new()
-        .set_align(FormatAlign::Center)
-        .set_font_name("微软雅黑")
-        .set_font_size(12);
+    let header_format = header_format();
+    let content_format = content_format();
     let worksheet = workbook.add_worksheet();
 
-    worksheet.write_with_format(0, 0, "序号", &header_format)?;
-    worksheet.write_with_format(0, 1, "学号", &header_format)?;
-    worksheet.write_with_format(0, 2, "姓名", &header_format)?;
+    // 宽度与写单元格解耦：先按内容算好每列，再统一写回
+    let mut widths = ColumnWidths::new(&[COLUMN_CAP; 3]);
+    for (column, title) in STUDENT_HEADERS.into_iter().enumerate() {
+        widths.observe(column, title, HEADER_FONT_SIZE);
+    }
+    widths.observe(0, &students.len().to_string(), CONTENT_FONT_SIZE);
+    for student in &students {
+        widths.observe(1, &student.student_no, CONTENT_FONT_SIZE);
+        widths.observe(2, &student.name, CONTENT_FONT_SIZE);
+    }
 
+    for (column, title) in STUDENT_HEADERS.into_iter().enumerate() {
+        worksheet.write_with_format(0, column as u16, title, &header_format)?;
+    }
     for (index, student) in students.iter().enumerate() {
         let row = index as u32 + 1;
         worksheet.write_with_format(row, 0, row, &content_format)?;
@@ -39,9 +79,7 @@ pub async fn export_students(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow:
         worksheet.write_with_format(row, 2, &student.name, &content_format)?;
     }
 
-    worksheet.set_column_width(0, 6)?;
-    worksheet.set_column_width(1, 16)?;
-    worksheet.set_column_width(2, 10)?;
+    widths.apply(worksheet)?;
     workbook.save(path).context("保存失败")?;
     info!(
         kind = "students",
@@ -66,49 +104,44 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
     tx.commit().await?;
 
     let mut workbook = Workbook::new();
-    let header_format = Format::new()
-        .set_align(FormatAlign::Center)
-        .set_font_name("微软雅黑")
-        .set_font_size(14)
-        .set_bold();
-    let content_format = Format::new()
-        .set_align(FormatAlign::Center)
-        .set_font_name("微软雅黑")
-        .set_font_size(12);
+    let header_format = header_format();
+    let content_format = content_format();
+    let remark_format = content_format.clone().set_text_wrap();
+    let time_format = content_format.clone().set_num_format(TIME_NUM_FORMAT);
     let worksheet = workbook.add_worksheet();
 
-    worksheet.write_with_format(0, 0, "序号", &header_format)?;
-    worksheet.write_with_format(0, 1, "学号", &header_format)?;
-    worksheet.write_with_format(0, 2, "姓名", &header_format)?;
-    worksheet.write_with_format(0, 3, "状态", &header_format)?;
-    worksheet.write_with_format(0, 4, "备注", &header_format)?;
-    worksheet.write_with_format(0, 5, "点名时间", &header_format)?;
+    let mut widths = ColumnWidths::new(&[COLUMN_CAP, COLUMN_CAP, COLUMN_CAP, COLUMN_CAP, REMARK_CAP, COLUMN_CAP]);
+    for (column, title) in RECORD_HEADERS.into_iter().enumerate() {
+        widths.observe(column, title, HEADER_FONT_SIZE);
+    }
+    widths.observe(0, &records.len().to_string(), CONTENT_FONT_SIZE);
+    // 时间是 Excel 序列号，宽度由格式串决定而不是由数据值决定，所以喂固定样本
+    widths.observe(5, TIME_WIDTH_SAMPLE, CONTENT_FONT_SIZE);
+    for record in &records {
+        widths.observe(1, &record.student_no, CONTENT_FONT_SIZE);
+        widths.observe(2, &record.name, CONTENT_FONT_SIZE);
+        widths.observe(3, get_status_from_code(record.attendance_status), CONTENT_FONT_SIZE);
+        widths.observe(4, record.remark.as_deref().unwrap_or_default(), CONTENT_FONT_SIZE);
+    }
 
+    for (column, title) in RECORD_HEADERS.into_iter().enumerate() {
+        worksheet.write_with_format(0, column as u16, title, &header_format)?;
+    }
+
+    // 时区在循环外取一次，避免逐行重复读系统时区
+    let time_zone = TimeZone::system();
     for (index, record) in records.iter().enumerate() {
         let row = index as u32 + 1;
         worksheet.write_with_format(row, 0, row, &content_format)?;
         worksheet.write_with_format(row, 1, &record.student_no, &content_format)?;
         worksheet.write_with_format(row, 2, &record.name, &content_format)?;
         worksheet.write_with_format(row, 3, get_status_from_code(record.attendance_status), &content_format)?;
-        worksheet.write_with_format(row, 4, record.remark.clone().unwrap_or_default(), &content_format)?;
-        worksheet.write_with_format(
-            row,
-            5,
-            record
-                .rollcall_at
-                .to_zoned_datetime(TimeZone::system())
-                .strftime("%Y-%m-%dT%H:%M:%S%.3f%:z")
-                .to_string(),
-            &content_format,
-        )?;
+        worksheet.write_with_format(row, 4, record.remark.as_deref().unwrap_or_default(), &remark_format)?;
+        let rollcall_at = to_excel_datetime(record.rollcall_at, &time_zone)?;
+        worksheet.write_with_format(row, 5, &rollcall_at, &time_format)?;
     }
 
-    worksheet.set_column_width(0, 4)?;
-    worksheet.set_column_width(1, 16)?;
-    worksheet.set_column_width(2, 10)?;
-    worksheet.set_column_width(3, 6)?;
-    worksheet.set_column_width(4, 36)?;
-    worksheet.set_column_width(5, 48)?;
+    widths.apply(worksheet)?;
     workbook.save(path).context("保存失败")?;
     // 导出是唯一带本地时区转换的路径
     info!(
@@ -123,14 +156,22 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
     Ok(())
 }
 
-fn get_status_from_code(code: i8) -> String {
+/// UTC 瞬时点转 Excel 的本地墙钟时间,
+/// Excel 的日期没有时区概念，写进去的是导出机器上的本地时间
+fn to_excel_datetime(timestamp: jiff::Timestamp, time_zone: &TimeZone) -> anyhow::Result<ExcelDateTime> {
+    let local = timestamp.to_zoned_datetime(time_zone.clone());
+    let date = ExcelDateTime::from_ymd(local.year() as u16, local.month() as u8, local.day() as u8)?;
+    Ok(date.and_hms(local.hour() as u16, local.minute() as u8, local.second() as u8)?)
+}
+
+fn get_status_from_code(code: i8) -> &'static str {
     match code {
-        0 => String::from("回滚"),
-        1 => String::from("缺勤"),
-        2 => String::from("出勤"),
-        3 => String::from("迟到"),
-        4 => String::from("早退"),
-        5 => String::from("请假"),
-        _ => String::from("未知"),
+        0 => "回滚",
+        1 => "缺勤",
+        2 => "出勤",
+        3 => "迟到",
+        4 => "早退",
+        5 => "请假",
+        _ => "未知",
     }
 }
