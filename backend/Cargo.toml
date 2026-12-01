@@ -19,7 +19,7 @@ tauri-build = { version = "2.7", features = [] }
 [dependencies]
 anyhow = "1.0"
 base64 = "0.23"
-calamine = "0.36"
+calamine = "0.39"
 directories = "6.0"
 hex = "0.4"
 jiff = { version = "0.2", features = ["serde"] }
@@ -30,7 +30,7 @@ rbatis = { version = "4.9", features = ["debug_mode"] }
 rbs = "4.8"
 rbdc-sqlite = { version = "4.9", features = ["sqlite-bundled"] }
 reqwest = { version = "0.13", features = ["json"] }
-rust_xlsxwriter = "0.99"
+rust_xlsxwriter = "0.105"
 secrecy = "0.10"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -52,7 +52,7 @@ ts-rs = "12.0"
 semver = { version = "1.0.28", features = ["serde"] }
 url = "2.5.8"
 uuid = { version = "1.27", features = ["v4"] }
-zip = "9.0"
+zip = "9.9"
 minisign-verify = "0.3"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
@@ -78,7 +78,6 @@ codegen-units = 256
 debug = 1
 lto = false
 opt-level = 0
-
 
 [profile.develop]
 inherits = "dev"
