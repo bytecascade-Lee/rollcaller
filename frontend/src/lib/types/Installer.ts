@@ -3,4 +3,4 @@
 /**
  * 安装形态
  */
-export type Installer = "Nsis" | "Msi" | "Dmg" | "Rpm" | "Deb" | "AppImage";
+export type Installer = "Nsis" | "Msi" | "Dmg" | "Rpm" | "Deb" | "Pacman" | "AppImage";
