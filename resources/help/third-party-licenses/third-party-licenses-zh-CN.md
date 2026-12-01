@@ -8,7 +8,7 @@
 
 | 许可证 | 组件数 |
 | --- | ---: |
-| MIT | 388 |
+| MIT | 389 |
 | Apache-2.0 | 23 |
 | Unicode-3.0 | 18 |
 | BSD-3-Clause | 8 |
@@ -471,26 +471,27 @@
 | 440 | zstd-safe | 8.4.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury |
 | 441 | zstd-sys | 2.2.0+zstd.1.6.0 | [BSD-3-Clause](#bsd-3-clause) + [BSD-2-Clause](#bsd-2-clause) | Copyright (c) 2026, Alexandre Bury; Copyright (C) 2013-2016, Yann Collet. |
 
-### Node.js（16 个） {#nodejs}
+### Node.js（17 个） {#nodejs}
 
 | 序号 | 组件 | 版本 | 许可证 | 版权 |
 | --- | --- | --- | --- | --- |
 | 1 | @fltsci/tauri-plugin-tracing | 0.3.4 | [MIT](#mit) | Flight Science |
 | 2 | @tauri-apps/api | 2.11.0 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 3 | @tauri-apps/api | 2.12.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 4 | @tauri-apps/plugin-dialog | 2.8.3 | [MIT](#mit) | （未声明） |
-| 5 | @tauri-apps/plugin-opener | 2.7.2 | [MIT](#mit) | （未声明） |
-| 6 | @types/trusted-types | 2.0.7 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 7 | argparse | 3.0.4 | [PSF-2.0](#psf-20) | （未声明） |
-| 8 | dompurify | 3.4.17 | [Apache-2.0](#apache-20) | Dr.-Ing. Mario Heiderich, Cure53 |
-| 9 | entities | 8.1.0 | [BSD-2-Clause](#bsd-2-clause) | Copyright (c) Felix Böhm |
-| 10 | highlight.js | 11.12.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2006, Ivan Sagalaev. |
-| 11 | linkify-it | 6.1.0 | [MIT](#mit) | Copyright (c) 2015 Vitaly Puzrin. |
-| 12 | markdown-it | 15.0.3 | [MIT](#mit) | Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin. |
-| 13 | mdurl | 2.1.0 | [MIT](#mit) | Copyright (c) 2015 Vitaly Puzrin, Alex Kocharin.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. |
-| 14 | open-props | 1.7.23 | [MIT](#mit) | Copyright (c) 2021 Adam Argyle |
-| 15 | punycode.js | 2.3.1 | [MIT](#mit) | Copyright Mathias Bynens <https://mathiasbynens.be/> |
-| 16 | uc.micro | 3.0.0 | [MIT](#mit) | Copyright Mathias Bynens <https://mathiasbynens.be/> |
+| 3 | @tauri-apps/api | 2.12.5 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 4 | @tauri-apps/api | 2.13.0 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 5 | @tauri-apps/plugin-dialog | 2.8.4 | [MIT](#mit) | （未声明） |
+| 6 | @tauri-apps/plugin-opener | 2.7.3 | [MIT](#mit) | （未声明） |
+| 7 | @types/trusted-types | 2.0.7 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 8 | argparse | 3.0.4 | [PSF-2.0](#psf-20) | （未声明） |
+| 9 | dompurify | 3.5.0 | [Apache-2.0](#apache-20) | Dr.-Ing. Mario Heiderich, Cure53 |
+| 10 | entities | 8.1.0 | [BSD-2-Clause](#bsd-2-clause) | Copyright (c) Felix Böhm |
+| 11 | highlight.js | 11.12.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2006, Ivan Sagalaev. |
+| 12 | linkify-it | 6.1.0 | [MIT](#mit) | Copyright (c) 2015 Vitaly Puzrin. |
+| 13 | markdown-it | 15.0.3 | [MIT](#mit) | Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin. |
+| 14 | mdurl | 2.1.0 | [MIT](#mit) | Copyright (c) 2015 Vitaly Puzrin, Alex Kocharin.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. |
+| 15 | open-props | 1.7.23 | [MIT](#mit) | Copyright (c) 2021 Adam Argyle |
+| 16 | punycode.js | 2.3.1 | [MIT](#mit) | Copyright Mathias Bynens <https://mathiasbynens.be/> |
+| 17 | uc.micro | 3.0.0 | [MIT](#mit) | Copyright Mathias Bynens <https://mathiasbynens.be/> |
 
 ## 许可证内容
 

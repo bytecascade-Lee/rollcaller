@@ -369,23 +369,23 @@
       <!-- 步骤引导 -->
       <ol class="stepper">
         <li class="step" class:done={step > 1} class:active={step === 1}>
-          <span class="step-badge"
-            >{#if step > 1}<CheckIcon size={13} />{:else}1{/if}</span
-          >
+          <span class="step-badge">
+            {#if step > 1}<CheckIcon size={13} />{:else}1{/if}
+          </span>
           <span class="step-label">选择文件</span>
         </li>
         <li class="step-line" aria-hidden="true"></li>
         <li class="step" class:done={step > 2} class:active={step === 2}>
-          <span class="step-badge"
-            >{#if step > 2}<CheckIcon size={13} />{:else}2{/if}</span
-          >
+          <span class="step-badge">
+            {#if step > 2}<CheckIcon size={13} />{:else}2{/if}
+          </span>
           <span class="step-label">配置表头行数及列映射</span>
         </li>
         <li class="step-line" aria-hidden="true"></li>
         <li class="step" class:done={importSucceeded} class:active={step === 3}>
-          <span class="step-badge"
-            >{#if importSucceeded}<CheckIcon size={13} />{:else}3{/if}</span
-          >
+          <span class="step-badge">
+            {#if importSucceeded}<CheckIcon size={13} />{:else}3{/if}
+          </span>
           <span class="step-label">导入</span>
         </li>
       </ol>
@@ -522,8 +522,10 @@
                             {#each row as cell, colIndex (colIndex)}
                               <td
                                 class:is-no-col={studentNoColumnIndex == colIndex}
-                                class:is-name-col={nameColumnIndex == colIndex}>{cell || ""}</td
+                                class:is-name-col={nameColumnIndex == colIndex}
                               >
+                                {cell || ""}
+                              </td>
                             {/each}
                           </tr>
                         {/each}
@@ -531,11 +533,10 @@
                     </table>
                   </div>
                   <div class="preview-summary">
-                    <span
-                      >共 {previewData.total_rows} 行 × {previewData.total_columns} 列 · 预览前 {previewData.rows
-                        .length}
-                      行</span
-                    >
+                    <span>
+                      共 {previewData.total_rows} 行 × {previewData.total_columns} 列 · 预览前 {previewData.rows.length}
+                      行
+                    </span>
                   </div>
                 </div>
               </div>
