@@ -28,7 +28,7 @@ class VersionFileError(Exception):
 # 各版本文件的版本号字段改写规则
 _REWRITE_RULES = (
     (PYPROJECT_PATH, re.compile(r'^(version\s*=\s*")([^"]*)(")', re.MULTILINE)),
-    (TAURI_CONF_PATH, re.compile(r'^(\s*version\s*:\s*")([^"]*)(")', re.MULTILINE)),
+    (TAURI_CONF_PATH, re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(")', re.MULTILINE)),
     (CARGO_TOML_PATH, re.compile(r'^(version\s*=\s*")([^"]*)(")', re.MULTILINE)),
     (PACKAGE_JSON_PATH, re.compile(r'^(\s*"version"\s*:\s*")([^"]*)(")', re.MULTILINE)),
 )
