@@ -43,6 +43,12 @@ def typecheck() -> None:
     _ = TOOL.run(["check"], capture=False)
 
 
+def outdated() -> str:
+    """有更新版本的前端依赖，有落后项时 pnpm 以 1 退出"""
+    result = TOOL.run(["outdated", "--format", "json"], timeout=Timeout.NETWORK, capture=True, allow=(1,))
+    return str(result.stdout or "").strip()
+
+
 def licenses() -> str:
     """生产依赖的许可证清单，JSON 格式：`pnpm licenses list --prod --json`"""
     return TOOL.text(["licenses", "list", "--prod", "--json"])

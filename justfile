@@ -76,6 +76,10 @@ check-fe:
 check-be target:
     cd {{ backend_dir }} && cargo check --target {{ target }}
 
+# 检查后端 / 前端 / 脚本的直接依赖有没有更新版本，用法: just outdated / just outdated --check
+outdated *args:
+    {{ uv }} run python {{ scripts_dir }}/outdated.py {{ args }}
+
 # 格式化全部代码：前端 Prettier、后端 rustfmt、脚本 ruff format
 format:
     {{ uv }} run python {{ scripts_dir }}/format.py

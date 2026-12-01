@@ -40,6 +40,11 @@ def lock_check() -> bool:
     return result.returncode == 0
 
 
+def outdated() -> str:
+    """直接依赖及其最新版本"""
+    return TOOL.text(["tree", "--outdated", "--depth", "1"], timeout=Timeout.NETWORK)
+
+
 def sync_frozen() -> None:
     """执行 `uv sync --frozen`"""
     _ = TOOL.run(["sync", "--frozen"], timeout=Timeout.NETWORK, capture=False)
