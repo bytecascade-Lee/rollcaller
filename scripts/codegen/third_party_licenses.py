@@ -21,6 +21,7 @@ from common import support
 from common.constant.paths import PROJECT_BASE_DIR, THIRD_PARTY_NOTICES_PATH
 from common.enums.action import Action
 from common.logger import info, success
+from util.fs import write_if_changed
 
 
 class NoticesError(Exception):
@@ -433,16 +434,18 @@ def render(rust: Sequence[Component], frontend: Sequence[Component], texts: dict
 
 
 def generate() -> None:
-    """收集前后端两侧的第三方组件，渲染并写入帮助窗口的第三方许可证"""
+    """
+    收集前后端两侧的第三方组件，渲染并写入帮助窗口的第三方许可证
+
+    :raise NoticesError: 有组件声明不出可判定的许可证，或有许可证找不到正文
+    """
     rust = load_rust()
     frontend = load_frontend()
     info(f"第三方组件: Rust {len(rust)} 个，前端 {len(frontend)} 个")
 
     content = render(rust, frontend, collect_texts([*rust, *frontend]))
-    THIRD_PARTY_NOTICES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with THIRD_PARTY_NOTICES_PATH.open("w", encoding="utf-8", newline="\n") as file:
-        _ = file.write(content)
-
-    success(
-        f"已生成 {str(THIRD_PARTY_NOTICES_PATH)!r}，大小为 {(THIRD_PARTY_NOTICES_PATH.stat().st_size / 1024):.3f} KB"
-    )
+    if write_if_changed(THIRD_PARTY_NOTICES_PATH, content):
+        size = THIRD_PARTY_NOTICES_PATH.stat().st_size / 1024
+        success(f"已生成 {str(THIRD_PARTY_NOTICES_PATH)!r}，大小为 {size:.3f} KB")
+    else:
+        info(f"{str(THIRD_PARTY_NOTICES_PATH)!r} 无变化，未写盘")
