@@ -8,8 +8,8 @@
 
 | 许可证 | 组件数 |
 | --- | ---: |
-| MIT | 401 |
-| Apache-2.0 | 24 |
+| MIT | 398 |
+| Apache-2.0 | 23 |
 | Unicode-3.0 | 18 |
 | BSD-3-Clause | 8 |
 | ISC | 7 |
@@ -25,7 +25,7 @@
 
 ## 组件清单
 
-### Rust（456 个） {#rust}
+### Rust（452 个） {#rust}
 
 | 序号 | 组件 | 版本 | 许可证 | 版权 |
 | --- | --- | --- | --- | --- |
@@ -62,210 +62,210 @@
 | 31 | byteorder | 1.5.0 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 32 | bytes | 1.12.1 | [MIT](#mit) | Copyright (c) 2018 Carl Lerche |
 | 33 | bzip2 | 0.6.1 | [MIT](#mit) | Copyright (c) 2014-2025 Alex Crichton and Contributors |
-| 34 | calamine | 0.36.1 | [MIT](#mit) | Copyright (c) 2016 Johann Tuffe |
+| 34 | calamine | 0.39.0 | [MIT](#mit) | Copyright (c) 2016 Johann Tuffe |
 | 35 | camino | 1.2.6 | [MIT](#mit) | Without Boats <saoirse@without.boats>, Ashley Williams <ashley666ashley@gmail.com>, Steve Klabnik <steve@steveklabnik.com>, Rain <rain@sunshowers.io> |
 | 36 | cargo-platform | 0.1.9 | [MIT](#mit) | （未声明） |
 | 37 | cargo_metadata | 0.19.2 | [MIT](#mit) | Oliver Schneider <git-spam-no-reply9815368754983@oli-obk.de> |
 | 38 | cargo_toml | 1.0.1 | [MIT](#mit) | © Kornel Lesiński |
 | 39 | cc | 1.10.0 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
 | 40 | cfb | 0.14.0 | [MIT](#mit) | Copyright (c) 2017 Matthew D. Steele |
-| 41 | cfg-if | 1.0.5 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 42 | cfg_aliases | 0.2.2 | [MIT](#mit) | Copyright (c) 2020 Katharos Technology |
-| 43 | chacha20 | 0.10.2 | [MIT](#mit) | Copyright (c) 2019-2026 The RustCrypto Project Developers |
-| 44 | chrono | 0.4.45 | [MIT](#mit) | Copyright (c) 2014, Kang Seonghoon. |
-| 45 | chunked_transfer | 1.5.0 | [MIT](#mit) | Copyright (c) 2015 The tiny-http Contributors; Copyright (c) 2015 The rust-chunked-transfer Contributors |
-| 46 | cipher | 0.4.4 | [MIT](#mit) | Copyright (c) 2016-2020 RustCrypto Developers |
-| 47 | cipher | 0.5.2 | [MIT](#mit) | Copyright (c) 2016-2025 RustCrypto Developers |
-| 48 | cmake | 0.1.58 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 49 | cmov | 0.5.4 | [MIT](#mit) | Copyright (c) 2022-2026 The RustCrypto Project Developers |
-| 50 | codepage | 0.1.3 | [MIT](#mit) | Copyright Mozilla Foundation |
-| 51 | const-oid | 0.10.2 | [MIT](#mit) | Copyright (c) 2020-2026 The RustCrypto Project Developers |
-| 52 | constant_time_eq | 0.6.1 | [Apache-2.0](#apache-20) | Cesar Eduardo Barros <cesarb@cesarb.eti.br> |
-| 53 | cookie | 0.18.2 | [MIT](#mit) | Copyright 2017 Sergio Benitez; Copyright 2014 Alex Chricton |
-| 54 | core_detect | 1.0.0 | [MIT](#mit) | Copyright (c) 2017-2020 The Rust Project Developers |
-| 55 | cpubits | 0.1.1 | [MIT](#mit) | Copyright (c) 2023-2026 The RustCrypto Project Developers |
-| 56 | cpufeatures | 0.2.17 | [MIT](#mit) | Copyright (c) 2020-2025 The RustCrypto Project Developers |
-| 57 | cpufeatures | 0.3.1 | [MIT](#mit) | Copyright (c) 2020-2026 The RustCrypto Project Developers |
-| 58 | crc32fast | 1.5.3 | [MIT](#mit) | Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors |
-| 59 | crossbeam-channel | 0.5.17 | [MIT](#mit) | Copyright (c) 2019 The Crossbeam Project Developers; Copyright (c) 2009 The Go Authors. All rights reserved. |
-| 60 | crossbeam-utils | 0.8.23 | [MIT](#mit) | Copyright (c) 2019 The Crossbeam Project Developers |
-| 61 | crossfire | 3.1.22 | [Apache-2.0](#apache-20) | Copyright (C) 2023-2025 The Crossfire Project Developers; Copyright (C) 2016-2023 Yunify Inc. |
-| 62 | crossfire-utils | 0.1.1 | [Apache-2.0](#apache-20) | （未声明） |
-| 63 | crypto-common | 0.1.7 | [MIT](#mit) | Copyright (c) 2021 RustCrypto Developers |
-| 64 | crypto-common | 0.2.2 | [MIT](#mit) | Copyright (c) 2021-2026 RustCrypto Developers |
-| 65 | cssparser | 0.37.0 | [MPL-2.0](#mpl-20) | Simon Sapin <simon.sapin@exyr.org> |
-| 66 | cssparser-macros | 0.7.1 | [MPL-2.0](#mpl-20) | Simon Sapin <simon.sapin@exyr.org> |
-| 67 | ct-codecs | 1.1.8 | [MIT](#mit) | Copyright (c) 2020-2026 Frank Denis |
-| 68 | ctor | 1.0.13 | [MIT](#mit) | Matt Mastracci <matthew@mastracci.com> |
-| 69 | ctutils | 0.4.5 | [MIT](#mit) | Copyright (c) 2025-2026 The RustCrypto Project Developers |
-| 70 | dark-std | 0.2.23 | [MIT](#mit) | zhuxiujia@qq.com |
-| 71 | darling | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
-| 72 | darling_core | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
-| 73 | darling_macro | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
-| 74 | debug_unsafe | 0.1.4 | [MIT](#mit) | Copyright 2025-NOW Dmitry Rodionov; Copyright (c) 2025 Dmitry Rodionov |
-| 75 | deflate64 | 0.1.12 | [MIT](#mit) | Copyright (c) .NET Foundation and Contributors; Copyright (c) anatawa12 2023 |
-| 76 | defmt | 1.2.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
-| 77 | defmt-macros | 1.2.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
-| 78 | defmt-parser | 1.1.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
-| 79 | deranged | 0.5.9 | [MIT](#mit) | Copyright 2024 Jacob Pratt et al.; Copyright (c) 2024 Jacob Pratt et al. |
-| 80 | derive_more | 2.1.1 | [MIT](#mit) | Copyright (c) 2016 Jelte Fennema |
-| 81 | derive_more-impl | 2.1.1 | [MIT](#mit) | Copyright (c) 2016 Jelte Fennema |
-| 82 | digest | 0.10.7 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
-| 83 | digest | 0.11.3 | [MIT](#mit) | Copyright (c) 2017-2025 RustCrypto Developers; Copyright (c) 2017 Artyom Pavlov |
-| 84 | directories | 6.0.0 | [MIT](#mit) | Copyright (c) 2018 directories-rs contributors |
-| 85 | dirs | 7.0.0 | [MIT](#mit) | Copyright (c) 2018-2019 dirs-rs contributors |
-| 86 | dirs-sys | 0.5.0 | [MIT](#mit) | Copyright (c) 2018-2019 dirs-rs contributors |
-| 87 | displaydoc | 0.2.7 | [MIT](#mit) | Jane Lusby <jlusby@yaah.dev> |
-| 88 | dom_query | 0.28.0 | [MIT](#mit) | Copyright (c) 2023 Mykola Humanov |
-| 89 | dpi | 0.1.2 | [Apache-2.0](#apache-20) + [MIT](#mit) | Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al. |
-| 90 | dtoa | 1.0.11 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 91 | dtoa-short | 0.3.5 | [MPL-2.0](#mpl-20) | Xidorn Quan <me@upsuper.org> |
-| 92 | dunce | 1.0.5 | [Apache-2.0](#apache-20) | Kornel <kornel@geekhood.net> |
-| 93 | dyn-clone | 1.0.20 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 94 | ego-tree | 0.11.1 | [ISC](#isc) | Copyright © 2016, June McEnroe <june@causal.agency>; Copyright © 2024-2025, rust-scraper Contributors |
-| 95 | either | 1.19.0 | [MIT](#mit) | Copyright (c) 2015 |
-| 96 | embed-resource | 3.0.12 | [MIT](#mit) | Copyright (c) 2017 nabijaczleweli |
-| 97 | encoding_rs | 0.8.42 | [Apache-2.0](#apache-20) + [MIT](#mit) + [BSD-3-Clause](#bsd-3-clause) | Copyright Mozilla Foundation; Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). |
-| 98 | enigo | 0.1.3 | [MIT](#mit) | Copyright (c) 2017 pythoneer |
-| 99 | equivalent | 1.0.3 | [MIT](#mit) | Copyright (c) 2016--2023 |
-| 100 | erased-serde | 0.4.10 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 101 | fast-float2 | 0.2.4 | [MIT](#mit) | Copyright 2021 Ivan Smirnov |
-| 102 | fast_pool | 1.0.4 | [Apache-2.0](#apache-20) | ce <zhuxiujia@qq.com> |
-| 103 | fastdate | 0.3.36 | [Apache-2.0](#apache-20) | ce <zhuxiujia@qq.com> |
-| 104 | fastrand | 2.5.0 | [MIT](#mit) | Stjepan Glavina <stjepang@gmail.com> |
-| 105 | fdeflate | 0.3.7 | [MIT](#mit) | The image-rs Developers |
-| 106 | find-msvc-tools | 0.1.15 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 107 | flate2 | 1.1.10 | [MIT](#mit) | Copyright (c) 2014-2026 Alex Crichton |
-| 108 | flume | 0.11.1 | [MIT](#mit) | Joshua Barretto <joshua.s.barretto@gmail.com> |
-| 109 | fnv | 1.0.7 | [MIT](#mit) | Copyright (c) 2017 Contributors |
-| 110 | foldhash | 0.1.5 | [Zlib](#zlib) | Copyright (c) 2024 Orson Peters |
-| 111 | foldhash | 0.2.0 | [Zlib](#zlib) | Copyright (c) 2024 Orson Peters |
-| 112 | form_urlencoded | 1.2.2 | [MIT](#mit) | Copyright (c) 2013-2016 The rust-url developers |
-| 113 | fs_extra | 1.3.0 | [MIT](#mit) | Copyright (c) 2017 Denis Kurilenko |
-| 114 | futures | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 115 | futures-channel | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 116 | futures-core | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 117 | futures-executor | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 118 | futures-intrusive | 0.5.0 | [MIT](#mit) | Copyright (c) 2019 Matthias Einwag |
-| 119 | futures-io | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 120 | futures-macro | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 121 | futures-sink | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 122 | futures-task | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 123 | futures-util | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
-| 124 | generic-array | 0.14.7 | [MIT](#mit) | Copyright (c) 2015 Bartłomiej Kamiński |
-| 125 | getopts | 0.2.24 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 126 | getrandom | 0.2.17 | [MIT](#mit) | Copyright (c) 2018-2024 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
-| 127 | getrandom | 0.3.4 | [MIT](#mit) | Copyright (c) 2018-2025 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
-| 128 | getrandom | 0.4.3 | [MIT](#mit) | Copyright (c) 2018-2026 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
-| 129 | glob | 0.3.4 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 130 | h2 | 0.4.20 | [MIT](#mit) | Copyright (c) 2017 h2 authors |
-| 131 | hashbrown | 0.12.3 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
-| 132 | hashbrown | 0.15.5 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
-| 133 | hashbrown | 0.17.1 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
-| 134 | heck | 0.5.0 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
-| 135 | hex | 0.4.3 | [MIT](#mit) | Copyright (c) 2013-2014 The Rust Project Developers.; Copyright (c) 2015-2020 The rust-hex Developers |
-| 136 | hmac | 0.12.1 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
-| 137 | hmac | 0.13.0 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
-| 138 | html5ever | 0.39.0 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
-| 139 | http | 1.5.0 | [MIT](#mit) | Copyright 2017 http-rs authors; Copyright (c) 2017 http-rs authors |
-| 140 | http-body | 1.1.0 | [MIT](#mit) | Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors |
-| 141 | http-body-util | 0.1.5 | [MIT](#mit) | Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors |
-| 142 | httparse | 1.10.1 | [MIT](#mit) | Copyright (c) 2015-2025 Sean McArthur |
-| 143 | httpdate | 1.0.3 | [MIT](#mit) | Copyright (c) 2016 Pyfisch |
-| 144 | hybrid-array | 0.4.15 | [MIT](#mit) | Copyright (c) 2022-2026 The RustCrypto Project Developers |
-| 145 | hyper | 1.12.0 | [MIT](#mit) | Copyright (c) 2014-2026 Sean McArthur |
-| 146 | hyper-rustls | 0.27.10 | [MIT](#mit) | Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>; Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com> |
-| 147 | hyper-util | 0.1.21 | [MIT](#mit) | Copyright (c) 2023-2025 Sean McArthur |
-| 148 | ico | 0.6.0 | [MIT](#mit) | Copyright (c) 2018 Matthew D. Steele |
-| 149 | icu_collections | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 150 | icu_locale_core | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 151 | icu_normalizer | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 152 | icu_normalizer_data | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 153 | icu_properties | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 154 | icu_properties_data | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 155 | icu_provider | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 156 | ident_case | 1.0.1 | [MIT](#mit) | Ted Driggs <ted.driggs@outlook.com> |
-| 157 | idna | 1.1.0 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
-| 158 | idna_adapter | 1.2.2 | [MIT](#mit) | Copyright (c) The rust-url developers |
-| 159 | indexmap | 1.9.3 | [MIT](#mit) | Copyright (c) 2016--2017 |
-| 160 | indexmap | 2.14.2 | [MIT](#mit) | Copyright (c) 2016--2017 |
-| 161 | infer | 0.22.0 | [MIT](#mit) | Copyright (c) 2019 Bojan |
-| 162 | inout | 0.1.4 | [MIT](#mit) | Copyright (c) 2022 The RustCrypto Project Developers; Copyright (c) 2022 Artyom Pavlov |
-| 163 | inout | 0.2.5 | [MIT](#mit) | Copyright (c) 2022-2025 The RustCrypto Project Developers; Copyright (c) 2022 Artyom Pavlov |
-| 164 | ipnet | 2.12.2 | [MIT](#mit) | Copyright 2017 Juniper Networks, Inc. |
-| 165 | itertools | 0.15.0 | [MIT](#mit) | Copyright (c) 2015 |
-| 166 | itoa | 1.0.18 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 167 | jiff | 0.2.38 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 168 | jiff-core | 0.1.1 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 169 | jiff-static | 0.2.38 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 170 | jiff-tzdb | 0.1.9 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 171 | jiff-tzdb-platform | 0.1.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 172 | jobserver | 0.1.35 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 173 | json-patch | 4.2.0 | [MIT](#mit) | Copyright (c) 2017 Ivan Dubrov |
-| 174 | json5 | 0.4.1 | [ISC](#isc) | Copyright 2018 Callum Oakley |
-| 175 | jsonptr | 0.7.1 | [MIT](#mit) | Copyright 2024 Chance Dinkins; Copyright (c) 2022 Chance Dinkins |
-| 176 | keyboard-types | 0.8.3 | [MIT](#mit) | Copyright (c) 2017 Pyfisch |
-| 177 | keyring-core | 1.1.0 | [MIT](#mit) | Copyright [2017] [keyring developers]; Copyright (c) 2016 keyring Developers |
-| 178 | lazy_static | 1.5.1 | [MIT](#mit) | Marvin Löbel <loebel.marvin@gmail.com> |
-| 179 | libbz2-rs-sys | 0.2.5 | [bzip2-1.0.6](#bzip2-106) | Copyright (C) 1996-2021 Julian R Seward.; Copyright (C) 2019-2020 Federico Mena Quintero |
-| 180 | libc | 0.2.191 | [MIT](#mit) | Copyright (c) The Rust Project Developers |
-| 181 | libm | 0.2.16 | [MIT](#mit) | Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al. |
-| 182 | libsqlite3-sys | 0.36.0 | [MIT](#mit) | Copyright (c) 2014 The rusqlite developers |
-| 183 | litemap | 0.8.3 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 184 | lock_api | 0.4.14 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 185 | lock_api | 0.5.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 186 | log | 0.4.34 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 187 | lru | 0.14.0 | [MIT](#mit) | Copyright (c) 2016 Jerome Froelich |
-| 188 | lru-slab | 0.1.3 | [MIT](#mit) | Copyright (c) 2024 The lru-slab Developers |
-| 189 | lzma-rust2 | 0.22.0 | [Apache-2.0](#apache-20) | （未声明） |
-| 190 | markup5ever | 0.39.0 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
-| 191 | matchers | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Eliza Weisman |
-| 192 | memchr | 2.8.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 193 | mime | 0.3.17 | [MIT](#mit) | Copyright (c) 2014 Sean McArthur |
-| 194 | minisign | 0.10.0 | [MIT](#mit) | Copyright (c) 2019-2025 Frank Denis; Copyright (c) 2017 Daniel Rangel |
-| 195 | minisign-verify | 0.3.0 | [MIT](#mit) | Copyright (c) 2019-2025 Frank Denis; Copyright (c) 2006-2009 Graydon Hoare |
-| 196 | miniz_oxide | 0.8.9 | [MIT](#mit) | Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC |
-| 197 | miniz_oxide | 0.9.1 | [MIT](#mit) | Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC |
-| 198 | mio | 1.2.4 | [MIT](#mit) | Copyright (c) 2014 Carl Lerche and other MIO contributors |
-| 199 | muda | 0.20.0 | [MIT](#mit) | Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy |
-| 200 | multiversion_no_op | 1.0.0 | [MIT](#mit) | Copyright Mozilla Foundation |
-| 201 | new_debug_unreachable | 1.0.6 | [MIT](#mit) | Copyright (c) 2015 Jonathan Reem |
-| 202 | nu-ansi-term | 0.50.3 | [MIT](#mit) | Copyright (c) 2014 Benjamin Sago; Copyright (c) 2021-2022 The Nushell Project Developers |
-| 203 | num-bigint | 0.4.8 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 204 | num-conv | 0.2.2 | [MIT](#mit) | Copyright (c) Jacob Pratt |
-| 205 | num-integer | 0.1.47 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 206 | num-traits | 0.2.19 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
-| 207 | once_cell | 1.21.4 | [MIT](#mit) | Aleksey Kladov <aleksey.kladov@gmail.com> |
-| 208 | open | 5.4.5 | [MIT](#mit) | Copyright © `2015` `Sebastian Thiel` |
-| 209 | option-ext | 0.2.0 | [MPL-2.0](#mpl-20) | Simon Ochsenreither <simon@ochsenreither.de> |
-| 210 | parking_lot | 0.12.5 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 211 | parking_lot | 0.13.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 212 | parking_lot_core | 0.10.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 213 | parking_lot_core | 0.9.12 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 214 | pbkdf2 | 0.12.2 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov; Copyright (c) 2018-2023 The RustCrypto Project Developers |
-| 215 | pbkdf2 | 0.13.0 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov; Copyright (c) 2018-2023 The RustCrypto Project Developers |
-| 216 | percent-encoding | 2.3.2 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
-| 217 | pest | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
-| 218 | pest_derive | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
-| 219 | pest_generator | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
-| 220 | pest_meta | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
-| 221 | phf | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
-| 222 | phf_codegen | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
-| 223 | phf_generator | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
-| 224 | phf_macros | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
-| 225 | phf_shared | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
-| 226 | pin-project-lite | 0.2.17 | [MIT](#mit) | （未声明） |
-| 227 | pkg-config | 0.3.34 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 228 | plist | 1.10.3 | [MIT](#mit) | Copyright (c) 2015 Edward Barnard |
-| 229 | png | 0.18.1 | [MIT](#mit) | Copyright (c) 2015 nwin |
-| 230 | pointers | 0.3.1 | [MIT](#mit) | Copyright (c) 2025 naturalio.dev |
-| 231 | potential_utf | 0.1.6 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 232 | powerfmt | 0.2.1 | [MIT](#mit) | Copyright 2023 Jacob Pratt et al.; Copyright (c) 2023 Jacob Pratt et al. |
-| 233 | ppmd-rust | 1.5.2 | [MIT-0](#mit-0) | Copyright 2026 The ppmd-rust authors |
-| 234 | precomputed-hash | 0.1.1 | [MIT](#mit) | Copyright (c) 2017 Emilio Cobos Álvarez |
-| 235 | proc-macro2 | 1.0.107 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com>, Alex Crichton <alex@alexcrichton.com> |
-| 236 | psm | 0.1.24 | [MIT](#mit) | Copyright © 2018, Simonas Kazlauskas |
-| 237 | quick-xml | 0.41.0 | [MIT](#mit) | Copyright (c) 2016 Johann Tuffe |
+| 41 | cfb | 0.16.0 | [MIT](#mit) | Copyright (c) 2017 Matthew D. Steele |
+| 42 | cfg-if | 1.0.5 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 43 | cfg_aliases | 0.2.2 | [MIT](#mit) | Copyright (c) 2020 Katharos Technology |
+| 44 | chacha20 | 0.10.2 | [MIT](#mit) | Copyright (c) 2019-2026 The RustCrypto Project Developers |
+| 45 | chrono | 0.4.45 | [MIT](#mit) | Copyright (c) 2014, Kang Seonghoon. |
+| 46 | chunked_transfer | 1.5.0 | [MIT](#mit) | Copyright (c) 2015 The tiny-http Contributors; Copyright (c) 2015 The rust-chunked-transfer Contributors |
+| 47 | cipher | 0.4.4 | [MIT](#mit) | Copyright (c) 2016-2020 RustCrypto Developers |
+| 48 | cipher | 0.5.2 | [MIT](#mit) | Copyright (c) 2016-2025 RustCrypto Developers |
+| 49 | cmake | 0.1.58 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 50 | cmov | 0.5.4 | [MIT](#mit) | Copyright (c) 2022-2026 The RustCrypto Project Developers |
+| 51 | codepage | 0.1.3 | [MIT](#mit) | Copyright Mozilla Foundation |
+| 52 | const-oid | 0.10.2 | [MIT](#mit) | Copyright (c) 2020-2026 The RustCrypto Project Developers |
+| 53 | constant_time_eq | 0.6.1 | [Apache-2.0](#apache-20) | Cesar Eduardo Barros <cesarb@cesarb.eti.br> |
+| 54 | cookie | 0.18.2 | [MIT](#mit) | Copyright 2017 Sergio Benitez; Copyright 2014 Alex Chricton |
+| 55 | core_detect | 1.0.0 | [MIT](#mit) | Copyright (c) 2017-2020 The Rust Project Developers |
+| 56 | cpubits | 0.1.1 | [MIT](#mit) | Copyright (c) 2023-2026 The RustCrypto Project Developers |
+| 57 | cpufeatures | 0.2.17 | [MIT](#mit) | Copyright (c) 2020-2025 The RustCrypto Project Developers |
+| 58 | cpufeatures | 0.3.1 | [MIT](#mit) | Copyright (c) 2020-2026 The RustCrypto Project Developers |
+| 59 | crc32fast | 1.5.3 | [MIT](#mit) | Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors |
+| 60 | crossbeam-channel | 0.5.17 | [MIT](#mit) | Copyright (c) 2019 The Crossbeam Project Developers; Copyright (c) 2009 The Go Authors. All rights reserved. |
+| 61 | crossbeam-utils | 0.8.23 | [MIT](#mit) | Copyright (c) 2019 The Crossbeam Project Developers |
+| 62 | crossfire | 3.1.22 | [Apache-2.0](#apache-20) | Copyright (C) 2023-2025 The Crossfire Project Developers; Copyright (C) 2016-2023 Yunify Inc. |
+| 63 | crossfire-utils | 0.1.1 | [Apache-2.0](#apache-20) | （未声明） |
+| 64 | crypto-common | 0.1.7 | [MIT](#mit) | Copyright (c) 2021 RustCrypto Developers |
+| 65 | crypto-common | 0.2.2 | [MIT](#mit) | Copyright (c) 2021-2026 RustCrypto Developers |
+| 66 | cssparser | 0.37.0 | [MPL-2.0](#mpl-20) | Simon Sapin <simon.sapin@exyr.org> |
+| 67 | cssparser-macros | 0.7.1 | [MPL-2.0](#mpl-20) | Simon Sapin <simon.sapin@exyr.org> |
+| 68 | ct-codecs | 1.1.8 | [MIT](#mit) | Copyright (c) 2020-2026 Frank Denis |
+| 69 | ctor | 1.0.13 | [MIT](#mit) | Matt Mastracci <matthew@mastracci.com> |
+| 70 | ctutils | 0.4.5 | [MIT](#mit) | Copyright (c) 2025-2026 The RustCrypto Project Developers |
+| 71 | dark-std | 0.2.23 | [MIT](#mit) | zhuxiujia@qq.com |
+| 72 | darling | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
+| 73 | darling_core | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
+| 74 | darling_macro | 0.24.1 | [MIT](#mit) | Copyright (c) 2017 Ted Driggs |
+| 75 | debug_unsafe | 0.1.4 | [MIT](#mit) | Copyright 2025-NOW Dmitry Rodionov; Copyright (c) 2025 Dmitry Rodionov |
+| 76 | deflate64 | 0.1.12 | [MIT](#mit) | Copyright (c) .NET Foundation and Contributors; Copyright (c) anatawa12 2023 |
+| 77 | defmt | 1.2.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
+| 78 | defmt-macros | 1.2.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
+| 79 | defmt-parser | 1.1.0 | [MIT](#mit) | Copyright (c) Ferrous Systems |
+| 80 | deranged | 0.5.9 | [MIT](#mit) | Copyright 2024 Jacob Pratt et al.; Copyright (c) 2024 Jacob Pratt et al. |
+| 81 | derive_more | 2.1.1 | [MIT](#mit) | Copyright (c) 2016 Jelte Fennema |
+| 82 | derive_more-impl | 2.1.1 | [MIT](#mit) | Copyright (c) 2016 Jelte Fennema |
+| 83 | digest | 0.10.7 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
+| 84 | digest | 0.11.3 | [MIT](#mit) | Copyright (c) 2017-2025 RustCrypto Developers; Copyright (c) 2017 Artyom Pavlov |
+| 85 | directories | 6.0.0 | [MIT](#mit) | Copyright (c) 2018 directories-rs contributors |
+| 86 | dirs | 7.0.0 | [MIT](#mit) | Copyright (c) 2018-2019 dirs-rs contributors |
+| 87 | dirs-sys | 0.5.0 | [MIT](#mit) | Copyright (c) 2018-2019 dirs-rs contributors |
+| 88 | displaydoc | 0.2.7 | [MIT](#mit) | Jane Lusby <jlusby@yaah.dev> |
+| 89 | dom_query | 0.28.0 | [MIT](#mit) | Copyright (c) 2023 Mykola Humanov |
+| 90 | dpi | 0.1.2 | [Apache-2.0](#apache-20) + [MIT](#mit) | Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al. |
+| 91 | dtoa | 1.0.11 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 92 | dtoa-short | 0.3.5 | [MPL-2.0](#mpl-20) | Xidorn Quan <me@upsuper.org> |
+| 93 | dunce | 1.0.5 | [Apache-2.0](#apache-20) | Kornel <kornel@geekhood.net> |
+| 94 | dyn-clone | 1.0.20 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 95 | ego-tree | 0.11.1 | [ISC](#isc) | Copyright © 2016, June McEnroe <june@causal.agency>; Copyright © 2024-2025, rust-scraper Contributors |
+| 96 | either | 1.19.0 | [MIT](#mit) | Copyright (c) 2015 |
+| 97 | embed-resource | 3.0.12 | [MIT](#mit) | Copyright (c) 2017 nabijaczleweli |
+| 98 | encoding_rs | 0.8.42 | [Apache-2.0](#apache-20) + [MIT](#mit) + [BSD-3-Clause](#bsd-3-clause) | Copyright Mozilla Foundation; Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). |
+| 99 | enigo | 0.1.3 | [MIT](#mit) | Copyright (c) 2017 pythoneer |
+| 100 | equivalent | 1.0.3 | [MIT](#mit) | Copyright (c) 2016--2023 |
+| 101 | erased-serde | 0.4.10 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 102 | fast-float2 | 0.2.4 | [MIT](#mit) | Copyright 2021 Ivan Smirnov |
+| 103 | fast_pool | 1.0.4 | [Apache-2.0](#apache-20) | ce <zhuxiujia@qq.com> |
+| 104 | fastdate | 0.3.36 | [Apache-2.0](#apache-20) | ce <zhuxiujia@qq.com> |
+| 105 | fastrand | 2.5.0 | [MIT](#mit) | Stjepan Glavina <stjepang@gmail.com> |
+| 106 | fdeflate | 0.3.7 | [MIT](#mit) | The image-rs Developers |
+| 107 | find-msvc-tools | 0.1.15 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 108 | flate2 | 1.1.10 | [MIT](#mit) | Copyright (c) 2014-2026 Alex Crichton |
+| 109 | flume | 0.11.1 | [MIT](#mit) | Joshua Barretto <joshua.s.barretto@gmail.com> |
+| 110 | fnv | 1.0.7 | [MIT](#mit) | Copyright (c) 2017 Contributors |
+| 111 | foldhash | 0.1.5 | [Zlib](#zlib) | Copyright (c) 2024 Orson Peters |
+| 112 | foldhash | 0.2.0 | [Zlib](#zlib) | Copyright (c) 2024 Orson Peters |
+| 113 | form_urlencoded | 1.2.2 | [MIT](#mit) | Copyright (c) 2013-2016 The rust-url developers |
+| 114 | fs_extra | 1.3.0 | [MIT](#mit) | Copyright (c) 2017 Denis Kurilenko |
+| 115 | futures | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 116 | futures-channel | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 117 | futures-core | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 118 | futures-executor | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 119 | futures-intrusive | 0.5.0 | [MIT](#mit) | Copyright (c) 2019 Matthias Einwag |
+| 120 | futures-io | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 121 | futures-macro | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 122 | futures-sink | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 123 | futures-task | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 124 | futures-util | 0.3.34 | [MIT](#mit) | Copyright (c) 2016 Alex Crichton; Copyright (c) 2017 The Tokio Authors |
+| 125 | generic-array | 0.14.7 | [MIT](#mit) | Copyright (c) 2015 Bartłomiej Kamiński |
+| 126 | getopts | 0.2.24 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 127 | getrandom | 0.2.17 | [MIT](#mit) | Copyright (c) 2018-2024 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
+| 128 | getrandom | 0.3.4 | [MIT](#mit) | Copyright (c) 2018-2025 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
+| 129 | getrandom | 0.4.3 | [MIT](#mit) | Copyright (c) 2018-2026 The rust-random Project Developers; Copyright (c) 2014 The Rust Project Developers |
+| 130 | glob | 0.3.4 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 131 | h2 | 0.4.20 | [MIT](#mit) | Copyright (c) 2017 h2 authors |
+| 132 | hashbrown | 0.12.3 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
+| 133 | hashbrown | 0.15.5 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
+| 134 | hashbrown | 0.17.1 | [MIT](#mit) | Copyright (c) 2016 Amanieu d'Antras |
+| 135 | heck | 0.5.0 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
+| 136 | hex | 0.4.3 | [MIT](#mit) | Copyright (c) 2013-2014 The Rust Project Developers.; Copyright (c) 2015-2020 The rust-hex Developers |
+| 137 | hmac | 0.12.1 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
+| 138 | hmac | 0.13.0 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov |
+| 139 | html5ever | 0.39.0 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
+| 140 | http | 1.5.0 | [MIT](#mit) | Copyright 2017 http-rs authors; Copyright (c) 2017 http-rs authors |
+| 141 | http-body | 1.1.0 | [MIT](#mit) | Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors |
+| 142 | http-body-util | 0.1.5 | [MIT](#mit) | Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors |
+| 143 | httparse | 1.10.1 | [MIT](#mit) | Copyright (c) 2015-2025 Sean McArthur |
+| 144 | httpdate | 1.0.3 | [MIT](#mit) | Copyright (c) 2016 Pyfisch |
+| 145 | hybrid-array | 0.4.15 | [MIT](#mit) | Copyright (c) 2022-2026 The RustCrypto Project Developers |
+| 146 | hyper | 1.12.0 | [MIT](#mit) | Copyright (c) 2014-2026 Sean McArthur |
+| 147 | hyper-rustls | 0.27.10 | [MIT](#mit) | Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>; Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com> |
+| 148 | hyper-util | 0.1.21 | [MIT](#mit) | Copyright (c) 2023-2025 Sean McArthur |
+| 149 | ico | 0.6.0 | [MIT](#mit) | Copyright (c) 2018 Matthew D. Steele |
+| 150 | icu_collections | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 151 | icu_locale_core | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 152 | icu_normalizer | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 153 | icu_normalizer_data | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 154 | icu_properties | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 155 | icu_properties_data | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 156 | icu_provider | 2.4.0 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 157 | ident_case | 1.0.1 | [MIT](#mit) | Ted Driggs <ted.driggs@outlook.com> |
+| 158 | idna | 1.1.0 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
+| 159 | idna_adapter | 1.2.2 | [MIT](#mit) | Copyright (c) The rust-url developers |
+| 160 | indexmap | 1.9.3 | [MIT](#mit) | Copyright (c) 2016--2017 |
+| 161 | indexmap | 2.14.2 | [MIT](#mit) | Copyright (c) 2016--2017 |
+| 162 | infer | 0.22.0 | [MIT](#mit) | Copyright (c) 2019 Bojan |
+| 163 | inout | 0.1.4 | [MIT](#mit) | Copyright (c) 2022 The RustCrypto Project Developers; Copyright (c) 2022 Artyom Pavlov |
+| 164 | inout | 0.2.5 | [MIT](#mit) | Copyright (c) 2022-2025 The RustCrypto Project Developers; Copyright (c) 2022 Artyom Pavlov |
+| 165 | ipnet | 2.12.2 | [MIT](#mit) | Copyright 2017 Juniper Networks, Inc. |
+| 166 | itertools | 0.15.0 | [MIT](#mit) | Copyright (c) 2015 |
+| 167 | itoa | 1.0.18 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 168 | jiff | 0.2.38 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 169 | jiff-core | 0.1.1 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 170 | jiff-static | 0.2.38 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 171 | jiff-tzdb | 0.1.9 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 172 | jiff-tzdb-platform | 0.1.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 173 | jobserver | 0.1.35 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 174 | json-patch | 4.2.0 | [MIT](#mit) | Copyright (c) 2017 Ivan Dubrov |
+| 175 | json5 | 0.4.1 | [ISC](#isc) | Copyright 2018 Callum Oakley |
+| 176 | jsonptr | 0.7.1 | [MIT](#mit) | Copyright 2024 Chance Dinkins; Copyright (c) 2022 Chance Dinkins |
+| 177 | keyboard-types | 0.8.3 | [MIT](#mit) | Copyright (c) 2017 Pyfisch |
+| 178 | keyring-core | 1.1.0 | [MIT](#mit) | Copyright [2017] [keyring developers]; Copyright (c) 2016 keyring Developers |
+| 179 | lazy_static | 1.5.1 | [MIT](#mit) | Marvin Löbel <loebel.marvin@gmail.com> |
+| 180 | libbz2-rs-sys | 0.2.5 | [bzip2-1.0.6](#bzip2-106) | Copyright (C) 1996-2021 Julian R Seward.; Copyright (C) 2019-2020 Federico Mena Quintero |
+| 181 | libc | 0.2.191 | [MIT](#mit) | Copyright (c) The Rust Project Developers |
+| 182 | libm | 0.2.16 | [MIT](#mit) | Copyright (c) 2018 Jorge Aparicio; Copyright © 2005-2020 Rich Felker, et al. |
+| 183 | libsqlite3-sys | 0.36.0 | [MIT](#mit) | Copyright (c) 2014 The rusqlite developers |
+| 184 | litemap | 0.8.3 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 185 | lock_api | 0.4.14 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 186 | lock_api | 0.5.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 187 | log | 0.4.34 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 188 | lru | 0.14.0 | [MIT](#mit) | Copyright (c) 2016 Jerome Froelich |
+| 189 | lru-slab | 0.1.3 | [MIT](#mit) | Copyright (c) 2024 The lru-slab Developers |
+| 190 | lzma-rust2 | 0.25.0 | [Apache-2.0](#apache-20) | （未声明） |
+| 191 | markup5ever | 0.39.0 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
+| 192 | matchers | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Eliza Weisman |
+| 193 | memchr | 2.8.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 194 | mime | 0.3.17 | [MIT](#mit) | Copyright (c) 2014 Sean McArthur |
+| 195 | minisign | 0.10.0 | [MIT](#mit) | Copyright (c) 2019-2025 Frank Denis; Copyright (c) 2017 Daniel Rangel |
+| 196 | minisign-verify | 0.3.0 | [MIT](#mit) | Copyright (c) 2019-2025 Frank Denis; Copyright (c) 2006-2009 Graydon Hoare |
+| 197 | miniz_oxide | 0.8.9 | [MIT](#mit) | Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC |
+| 198 | miniz_oxide | 0.9.1 | [MIT](#mit) | Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC |
+| 199 | mio | 1.2.4 | [MIT](#mit) | Copyright (c) 2014 Carl Lerche and other MIO contributors |
+| 200 | muda | 0.20.0 | [MIT](#mit) | Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy |
+| 201 | multiversion_no_op | 1.0.0 | [MIT](#mit) | Copyright Mozilla Foundation |
+| 202 | new_debug_unreachable | 1.0.6 | [MIT](#mit) | Copyright (c) 2015 Jonathan Reem |
+| 203 | nu-ansi-term | 0.50.3 | [MIT](#mit) | Copyright (c) 2014 Benjamin Sago; Copyright (c) 2021-2022 The Nushell Project Developers |
+| 204 | num-bigint | 0.4.8 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 205 | num-conv | 0.2.2 | [MIT](#mit) | Copyright (c) Jacob Pratt |
+| 206 | num-integer | 0.1.47 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 207 | num-traits | 0.2.19 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers |
+| 208 | once_cell | 1.21.4 | [MIT](#mit) | Aleksey Kladov <aleksey.kladov@gmail.com> |
+| 209 | open | 5.4.5 | [MIT](#mit) | Copyright © `2015` `Sebastian Thiel` |
+| 210 | option-ext | 0.2.0 | [MPL-2.0](#mpl-20) | Simon Ochsenreither <simon@ochsenreither.de> |
+| 211 | parking_lot | 0.12.5 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 212 | parking_lot | 0.13.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 213 | parking_lot_core | 0.10.0 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 214 | parking_lot_core | 0.9.12 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 215 | pbkdf2 | 0.12.2 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov; Copyright (c) 2018-2023 The RustCrypto Project Developers |
+| 216 | pbkdf2 | 0.13.0 | [MIT](#mit) | Copyright (c) 2017 Artyom Pavlov; Copyright (c) 2018-2023 The RustCrypto Project Developers |
+| 217 | percent-encoding | 2.3.2 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
+| 218 | pest | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
+| 219 | pest_derive | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
+| 220 | pest_generator | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
+| 221 | pest_meta | 2.9.4 | [MIT](#mit) | Dragoș Tiselice <dragostiselice@gmail.com> |
+| 222 | phf | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
+| 223 | phf_codegen | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
+| 224 | phf_generator | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
+| 225 | phf_macros | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
+| 226 | phf_shared | 0.13.1 | [MIT](#mit) | Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi |
+| 227 | pin-project-lite | 0.2.17 | [MIT](#mit) | （未声明） |
+| 228 | pkg-config | 0.3.34 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 229 | plist | 1.10.3 | [MIT](#mit) | Copyright (c) 2015 Edward Barnard |
+| 230 | png | 0.18.1 | [MIT](#mit) | Copyright (c) 2015 nwin |
+| 231 | pointers | 0.3.1 | [MIT](#mit) | Copyright (c) 2025 naturalio.dev |
+| 232 | potential_utf | 0.1.6 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 233 | powerfmt | 0.2.1 | [MIT](#mit) | Copyright 2023 Jacob Pratt et al.; Copyright (c) 2023 Jacob Pratt et al. |
+| 234 | ppmd-rust | 1.5.2 | [MIT-0](#mit-0) | Copyright 2026 The ppmd-rust authors |
+| 235 | precomputed-hash | 0.1.1 | [MIT](#mit) | Copyright (c) 2017 Emilio Cobos Álvarez |
+| 236 | proc-macro2 | 1.0.107 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com>, Alex Crichton <alex@alexcrichton.com> |
+| 237 | psm | 0.1.24 | [MIT](#mit) | Copyright © 2018, Simonas Kazlauskas |
 | 238 | quick-xml | 0.42.0 | [MIT](#mit) | Copyright (c) 2016 Johann Tuffe |
 | 239 | quinn | 0.11.12 | [MIT](#mit) | Copyright (c) 2018 The quinn Developers |
 | 240 | quinn-proto | 0.11.19 | [MIT](#mit) | Copyright (c) 2018 The quinn Developers |
@@ -291,9 +291,9 @@
 | 260 | rfd | 0.16.1 | [MIT](#mit) | Copyright (c) 2022 Bartłomiej Maryńczak |
 | 261 | ring | 0.17.14 | [Apache-2.0](#apache-20) + [ISC](#isc) | Copyright (c) 2009 The Go Authors. All rights reserved.; Copyright 2015 The Chromium Authors. All rights reserved. |
 | 262 | rolling-file | 0.2.0 | [MIT](#mit) | Copyright (c) 2021 eFolder Inc dba Axcient and contributors.; Copyright (c) 2021, eFolder Inc dba Axcient. |
-| 263 | rpassword | 7.5.4 | [Apache-2.0](#apache-20) | Conrad Kleinespel <conradk@conradk.com> |
+| 263 | rpassword | 7.5.5 | [Apache-2.0](#apache-20) | Conrad Kleinespel <conradk@conradk.com> |
 | 264 | rtoolbox | 0.0.6 | [Apache-2.0](#apache-20) | Conrad Kleinespel <conradk@conradk.com> |
-| 265 | rust_xlsxwriter | 0.99.1 | [MIT](#mit) | Copyright 2022-2026 John McNamara <jmcnamara@cpan.org> |
+| 265 | rust_xlsxwriter | 0.105.0 | [MIT](#mit) | Copyright 2022-2026 John McNamara <jmcnamara@cpan.org> |
 | 266 | rustc-hash | 2.1.3 | [MIT](#mit) | The Rust Project Developers |
 | 267 | rustc_version | 0.4.1 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
 | 268 | rustls | 0.23.46 | [MIT](#mit) | Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>; Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com> |
@@ -302,189 +302,185 @@
 | 271 | rustls-platform-verifier | 0.7.1 | [MIT](#mit) | Copyright (c) 2022 1Password |
 | 272 | rustls-webpki | 0.103.16 | [ISC](#isc) | Copyright 2015 Brian Smith. |
 | 273 | rustversion | 1.0.23 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 274 | ryu | 1.0.23 | [Apache-2.0](#apache-20) | David Tolnay <dtolnay@gmail.com> |
-| 275 | salsa20 | 0.10.2 | [MIT](#mit) | Copyright (c) 2019 Eric McCorkle |
-| 276 | same-file | 1.0.6 | [MIT](#mit) | Copyright (c) 2017 Andrew Gallant |
-| 277 | schemars | 0.8.22 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
-| 278 | schemars | 0.9.0 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
-| 279 | schemars | 1.2.3 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
-| 280 | schemars_derive | 0.8.22 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
-| 281 | scopeguard | 1.2.0 | [MIT](#mit) | Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers |
-| 282 | scraper | 0.27.0 | [ISC](#isc) | Copyright © 2016, June McEnroe <june@causal.agency>; Copyright © 2017, Vivek Kushwaha <yoursvivek@gmail.com> |
-| 283 | scrypt | 0.11.0 | [MIT](#mit) | Copyright (c) 2021-2023 The RustCrypto Project Developers |
-| 284 | secrecy | 0.10.3 | [MIT](#mit) | Copyright (c) 2019-2024 iqlusion |
-| 285 | selectors | 0.38.0 | [MPL-2.0](#mpl-20) | The Servo Project Developers |
-| 286 | semver | 1.0.28 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 287 | serde | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
-| 288 | serde-untagged | 0.1.9 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 289 | serde_bytes | 0.11.19 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 290 | serde_core | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
-| 291 | serde_derive | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
-| 292 | serde_derive_internals | 0.29.1 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
-| 293 | serde_json | 1.0.154 | [MIT](#mit) | （未声明） |
-| 294 | serde_repr | 0.1.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 295 | serde_spanned | 1.1.2 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
-| 296 | serde_with | 3.24.0 | [MIT](#mit) | Copyright (c) 2015 |
-| 297 | serde_with_macros | 3.24.0 | [MIT](#mit) | Copyright (c) 2015 |
-| 298 | serde_yaml | 0.9.34+deprecated | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 299 | serialize-to-javascript | 0.1.2 | [MIT](#mit) | Copyright (c) 2021 Chip Reed |
-| 300 | serialize-to-javascript-impl | 0.1.2 | [MIT](#mit) | Copyright (c) 2021 Chip Reed |
-| 301 | servo_arc | 0.4.3 | [MIT](#mit) | The Servo Project Developers |
-| 302 | sha1 | 0.11.0 | [MIT](#mit) | Copyright (c) 2016-2026 The RustCrypto Project Developers; Copyright (c) 2016 Artyom Pavlov |
-| 303 | sha2 | 0.10.9 | [MIT](#mit) | Copyright (c) 2006-2009 Graydon Hoare; Copyright (c) 2009-2013 Mozilla Foundation |
-| 304 | sha2 | 0.11.1 | [MIT](#mit) | Copyright (c) 2016-2026 The RustCrypto Project Developers; Copyright (c) 2016 Artyom Pavlov |
-| 305 | sharded-slab | 0.1.7 | [MIT](#mit) | Copyright (c) 2019 Eliza Weisman |
-| 306 | shlex | 2.0.1 | [MIT](#mit) | Copyright 2015 Nicholas Allegra (comex).; Copyright (c) 2015 Nicholas Allegra (comex). |
-| 307 | simd-adler32 | 0.3.10 | [MIT](#mit) | Copyright (c) [2021] [Marvin Countryman] |
-| 308 | simdutf8 | 0.1.5 | [MIT](#mit) | Hans Kratz <hans@appfour.com> |
-| 309 | siphasher | 1.0.4 | [MIT](#mit) | Copyright 2012-2016 The Rust Project Developers.; Copyright 2016-2026 Frank Denis. |
-| 310 | slab | 0.4.12 | [MIT](#mit) | Copyright (c) 2019 Carl Lerche |
-| 311 | smallvec | 1.16.4 | [MIT](#mit) | Copyright (c) 2018 The Servo Project Developers |
-| 312 | socket2 | 0.6.5 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 313 | softbuffer | 0.4.8 | [MIT](#mit) | Copyright 2022 Kirill Chibisov |
-| 314 | spin | 0.9.9 | [MIT](#mit) | Copyright (c) 2014 Mathijs van de Nes |
-| 315 | stable_deref_trait | 1.2.1 | [MIT](#mit) | Copyright (c) 2017 Robert Grosse |
-| 316 | stacker | 0.1.25 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
-| 317 | static_vcruntime | 3.0.0 | [MIT](#mit) | Copyright (c) 2021 Chris Denton. |
-| 318 | string_cache | 0.9.0 | [MIT](#mit) | Copyright (c) 2012-2013 Mozilla Foundation |
-| 319 | string_cache_codegen | 0.6.1 | [MIT](#mit) | Copyright (c) 2012-2013 Mozilla Foundation |
-| 320 | strsim | 0.11.1 | [MIT](#mit) | Copyright (c) 2015 Danny Guo; Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
-| 321 | strum | 0.28.0 | [MIT](#mit) | Copyright (c) 2019 Peter Glotfelty |
-| 322 | strum_macros | 0.28.0 | [MIT](#mit) | Copyright (c) 2019 Peter Glotfelty |
-| 323 | subtle | 2.6.1 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.; Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved. |
-| 324 | symlink | 0.1.0 | [MIT](#mit) | Copyright (c) 2014 Chris Morgan and the Teepee project developers |
-| 325 | syn | 2.0.119 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 326 | syn | 3.0.9 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 327 | sync_wrapper | 1.0.2 | [Apache-2.0](#apache-20) | Actyx AG <developer@actyx.io> |
-| 328 | synstructure | 0.14.0 | [MIT](#mit) | Copyright 2016 Nika Layzell |
-| 329 | tao | 0.37.2 | [Apache-2.0](#apache-20) | Tauri Programme within The Commons Conservancy, The winit contributors |
-| 330 | tauri | 2.12.5 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 331 | tauri-build | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 332 | tauri-codegen | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 333 | tauri-macros | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 334 | tauri-plugin | 2.7.2 | [MIT](#mit) | Tauri Programme within The Commons Conservancy |
-| 335 | tauri-plugin-decorum | 1.1.1 | [MIT](#mit) | Copyright (c) 2024 Siddharth <siddharth99c@gmail.com> |
-| 336 | tauri-plugin-dialog | 2.8.3 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 337 | tauri-plugin-fs | 2.7.1 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 338 | tauri-plugin-opener | 2.7.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 339 | tauri-plugin-prevent-default | 6.0.1 | [MIT](#mit) | Copyright (c) 2025 Andrew Ferreira <andrew.shien2@gmail.com> |
-| 340 | tauri-plugin-single-instance | 2.5.4 | [MIT](#mit) | Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy |
-| 341 | tauri-plugin-tracing | 0.3.4 | [MIT](#mit) | Flight Science |
-| 342 | tauri-runtime | 2.12.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 343 | tauri-runtime-wry | 2.12.3 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 344 | tauri-utils | 2.10.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
-| 345 | tauri-winres | 0.3.7 | [MIT](#mit) | Copyright (c) 2023 - Present Tauri Apps Contributors; Copyright (c) 2016 Max Resch |
-| 346 | tendril | 0.5.1 | [MIT](#mit) | Copyright (c) 2015 Keegan McAllister |
-| 347 | termcolor | 1.4.1 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 348 | thiserror | 2.0.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 349 | thiserror-impl | 2.0.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 350 | thread_local | 1.1.10 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
-| 351 | time | 0.3.55 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
-| 352 | time-core | 0.1.9 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
-| 353 | time-macros | 0.2.32 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
-| 354 | tiny_http | 0.12.0 | [MIT](#mit) | Copyright (c) 2014-2019 The tiny-http contributors |
-| 355 | tinystr | 0.8.5 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 356 | tinyvec | 1.13.3 | [MIT](#mit) | Copyright (c) 2019 Daniel "Lokathor" Gee. |
-| 357 | tokio | 1.54.1 | [MIT](#mit) | Copyright (c) Tokio Contributors |
-| 358 | tokio-macros | 2.7.2 | [MIT](#mit) | Copyright (c) 2019 Yoshua Wuyts; Copyright (c) Tokio Contributors |
-| 359 | tokio-rustls | 0.26.6 | [MIT](#mit) | Copyright 2017 quininer kel; Copyright (c) 2017 quininer kel |
-| 360 | tokio-util | 0.7.20 | [MIT](#mit) | Copyright (c) Tokio Contributors |
-| 361 | toml | 1.1.8+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
-| 362 | toml_datetime | 1.1.2+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
-| 363 | toml_parser | 1.1.5+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
-| 364 | toml_writer | 1.1.3+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
-| 365 | tower | 0.5.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
-| 366 | tower-http | 0.6.11 | [MIT](#mit) | Copyright (c) 2019-2021 Tower Contributors |
-| 367 | tower-layer | 0.3.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
-| 368 | tower-service | 0.3.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
-| 369 | tracing | 0.1.44 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 370 | tracing-appender | 0.2.5 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 371 | tracing-attributes | 0.1.31 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 372 | tracing-core | 0.1.36 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 373 | tracing-log | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 374 | tracing-serde | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 375 | tracing-subscriber | 0.3.23 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
-| 376 | tray-icon | 0.25.1 | [MIT](#mit) | Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy |
-| 377 | try-lock | 0.2.5 | [MIT](#mit) | Copyright (c) 2018-2023 Sean McArthur; Copyright (c) 2016 Alex Crichton |
-| 378 | ts-rs | 12.0.1 | [MIT](#mit) | Moritz Bischof <moritz.bischof1@gmail.com> |
-| 379 | ts-rs-macros | 12.0.1 | [MIT](#mit) | Moritz Bischof <moritz.bischof1@gmail.com> |
-| 380 | typed-path | 0.12.4 | [MIT](#mit) | Chip Senkbeil <chip@senkbeil.org> |
-| 381 | typeid | 1.0.3 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 382 | typenum | 1.20.1 | [MIT](#mit) | Copyright 2014 Paho Lurie-Gregg; Copyright (c) 2014 Paho Lurie-Gregg |
-| 383 | ucd-trie | 0.1.7 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 384 | unicode-ident | 1.0.27 | [MIT](#mit) + [Apache-2.0](#apache-20) + [Unicode-3.0](#unicode-30) | Copyright © 1991-2023 Unicode, Inc. |
-| 385 | unicode-segmentation | 1.13.3 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
-| 386 | unicode-width | 0.2.2 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
-| 387 | unsafe-libyaml | 0.2.11 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 388 | untrusted | 0.9.0 | [ISC](#isc) | Brian Smith <brian@briansmith.org> |
-| 389 | url | 2.5.8 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
-| 390 | urlpattern | 0.6.0 | [MIT](#mit) | Copyright (c) 2021 the Deno authors |
-| 391 | utf8_iter | 1.0.4 | [MIT](#mit) | Copyright Mozilla Foundation |
-| 392 | uuid | 1.29.0 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon |
-| 393 | vcpkg | 0.2.15 | [MIT](#mit) | Copyright (c) 2017 Jim McGrath |
-| 394 | version_check | 0.9.5 | [MIT](#mit) | Copyright (c) 2017-2018 Sergio Benitez |
-| 395 | vswhom | 0.1.0 | [MIT](#mit) | Copyright (c) 2019 nabijaczleweli |
-| 396 | vswhom-sys | 0.1.3 | [MIT](#mit) | Copyright (c) 2019 nabijaczleweli |
-| 397 | walkdir | 2.5.0 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 398 | want | 0.3.2 | [MIT](#mit) | Copyright (c) 2018-2019 Sean McArthur |
-| 399 | web-time | 1.1.0 | [MIT](#mit) | Copyright 2023 dAxpeDDa; Copyright (c) 2023 dAxpeDDa |
-| 400 | web_atoms | 0.2.6 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
-| 401 | webpki-roots | 0.26.11 | [CDLA-Permissive-2.0](#cdla-permissive-20) | （未声明） |
-| 402 | webpki-roots | 1.0.11 | [CDLA-Permissive-2.0](#cdla-permissive-20) | （未声明） |
-| 403 | webview2-com | 0.39.1 | [MIT](#mit) | （未声明） |
-| 404 | webview2-com-macros | 0.8.1 | [MIT](#mit) | （未声明） |
-| 405 | webview2-com-sys | 0.39.1 | [MIT](#mit) | （未声明） |
-| 406 | winapi-util | 0.1.11 | [MIT](#mit) | Copyright (c) 2017 Andrew Gallant |
-| 407 | window-vibrancy | 0.8.1 | [MIT](#mit) | Copyright (c) 2020-2022 Tauri Programme within The Commons Conservancy |
-| 408 | windows | 0.51.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 409 | windows | 0.62.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 410 | windows-collections | 0.3.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 411 | windows-core | 0.51.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 412 | windows-core | 0.62.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 413 | windows-future | 0.3.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 414 | windows-implement | 0.60.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 415 | windows-interface | 0.59.3 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 416 | windows-link | 0.2.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 417 | windows-native-keyring-store | 1.1.0 | [MIT](#mit) | Copyright [2017] [keyring developers]; Copyright (c) 2016 keyring Developers |
-| 418 | windows-numerics | 0.3.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 419 | windows-registry | 0.6.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 420 | windows-result | 0.4.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 421 | windows-strings | 0.5.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 422 | windows-sys | 0.52.0 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 423 | windows-sys | 0.60.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 424 | windows-sys | 0.61.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 425 | windows-targets | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 426 | windows-targets | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 427 | windows-targets | 0.53.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 428 | windows-threading | 0.2.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 429 | windows-version | 0.1.7 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 430 | windows_aarch64_msvc | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 431 | windows_aarch64_msvc | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 432 | windows_aarch64_msvc | 0.53.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 433 | windows_x86_64_msvc | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 434 | windows_x86_64_msvc | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 435 | windows_x86_64_msvc | 0.53.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
-| 436 | winnow | 1.0.4 | [MIT](#mit) | （未声明） |
-| 437 | winreg | 0.56.0 | [MIT](#mit) | Copyright (c) 2015 Igor Shaula |
-| 438 | writeable | 0.6.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 439 | wry | 0.57.1 | [MIT](#mit) | Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy |
-| 440 | yoke | 0.8.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 441 | yoke-derive | 0.8.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 442 | zerofrom | 0.1.8 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 443 | zerofrom-derive | 0.1.8 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 444 | zeroize | 1.9.1 | [MIT](#mit) | Copyright (c) 2018-2026 The RustCrypto Project Developers |
-| 445 | zeroize_derive | 1.5.0 | [MIT](#mit) | Copyright (c) 2019-2026 The RustCrypto Project Developers |
-| 446 | zerotrie | 0.2.5 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 447 | zerovec | 0.11.9 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 448 | zerovec-derive | 0.11.7 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
-| 449 | zip | 8.6.0 | [MIT](#mit) | Copyright (c) 2014 Mathijs van de Nes |
-| 450 | zip | 9.0.5 | [MIT](#mit) | Copyright (c) 2014 Mathijs van de Nes |
-| 451 | zlib-rs | 0.6.8 | [Zlib](#zlib) | (C) 2024 Trifecta Tech Foundation |
-| 452 | zmij | 1.0.23 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
-| 453 | zopfli | 0.8.4 | [Apache-2.0](#apache-20) | Copyright 2011 Google Inc. |
-| 454 | zstd | 0.14.3 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury |
-| 455 | zstd-safe | 8.2.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury |
-| 456 | zstd-sys | 2.1.2+zstd.1.5.7 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury; Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved. |
+| 274 | salsa20 | 0.10.2 | [MIT](#mit) | Copyright (c) 2019 Eric McCorkle |
+| 275 | same-file | 1.0.6 | [MIT](#mit) | Copyright (c) 2017 Andrew Gallant |
+| 276 | schemars | 0.8.22 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
+| 277 | schemars | 0.9.0 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
+| 278 | schemars | 1.2.3 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
+| 279 | schemars_derive | 0.8.22 | [MIT](#mit) | Copyright (c) 2019 Graham Esau |
+| 280 | scopeguard | 1.2.0 | [MIT](#mit) | Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers |
+| 281 | scraper | 0.27.0 | [ISC](#isc) | Copyright © 2016, June McEnroe <june@causal.agency>; Copyright © 2017, Vivek Kushwaha <yoursvivek@gmail.com> |
+| 282 | scrypt | 0.11.0 | [MIT](#mit) | Copyright (c) 2021-2023 The RustCrypto Project Developers |
+| 283 | secrecy | 0.10.3 | [MIT](#mit) | Copyright (c) 2019-2024 iqlusion |
+| 284 | selectors | 0.38.0 | [MPL-2.0](#mpl-20) | The Servo Project Developers |
+| 285 | semver | 1.0.28 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 286 | serde | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
+| 287 | serde-untagged | 0.1.9 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 288 | serde_bytes | 0.11.19 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 289 | serde_core | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
+| 290 | serde_derive | 1.0.229 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
+| 291 | serde_derive_internals | 0.29.1 | [MIT](#mit) | Erick Tryzelaar <erick.tryzelaar@gmail.com>, David Tolnay <dtolnay@gmail.com> |
+| 292 | serde_json | 1.0.154 | [MIT](#mit) | （未声明） |
+| 293 | serde_repr | 0.1.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 294 | serde_spanned | 1.1.2 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
+| 295 | serde_with | 3.24.0 | [MIT](#mit) | Copyright (c) 2015 |
+| 296 | serde_with_macros | 3.24.0 | [MIT](#mit) | Copyright (c) 2015 |
+| 297 | serialize-to-javascript | 0.1.2 | [MIT](#mit) | Copyright (c) 2021 Chip Reed |
+| 298 | serialize-to-javascript-impl | 0.1.2 | [MIT](#mit) | Copyright (c) 2021 Chip Reed |
+| 299 | servo_arc | 0.4.3 | [MIT](#mit) | The Servo Project Developers |
+| 300 | sha1 | 0.11.0 | [MIT](#mit) | Copyright (c) 2016-2026 The RustCrypto Project Developers; Copyright (c) 2016 Artyom Pavlov |
+| 301 | sha2 | 0.10.9 | [MIT](#mit) | Copyright (c) 2006-2009 Graydon Hoare; Copyright (c) 2009-2013 Mozilla Foundation |
+| 302 | sha2 | 0.11.1 | [MIT](#mit) | Copyright (c) 2016-2026 The RustCrypto Project Developers; Copyright (c) 2016 Artyom Pavlov |
+| 303 | sharded-slab | 0.1.7 | [MIT](#mit) | Copyright (c) 2019 Eliza Weisman |
+| 304 | shlex | 2.0.1 | [MIT](#mit) | Copyright 2015 Nicholas Allegra (comex).; Copyright (c) 2015 Nicholas Allegra (comex). |
+| 305 | simd-adler32 | 0.3.10 | [MIT](#mit) | Copyright (c) [2021] [Marvin Countryman] |
+| 306 | simdutf8 | 0.1.5 | [MIT](#mit) | Hans Kratz <hans@appfour.com> |
+| 307 | siphasher | 1.0.4 | [MIT](#mit) | Copyright 2012-2016 The Rust Project Developers.; Copyright 2016-2026 Frank Denis. |
+| 308 | slab | 0.4.12 | [MIT](#mit) | Copyright (c) 2019 Carl Lerche |
+| 309 | smallvec | 1.16.4 | [MIT](#mit) | Copyright (c) 2018 The Servo Project Developers |
+| 310 | socket2 | 0.6.5 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 311 | softbuffer | 0.4.8 | [MIT](#mit) | Copyright 2022 Kirill Chibisov |
+| 312 | spin | 0.9.9 | [MIT](#mit) | Copyright (c) 2014 Mathijs van de Nes |
+| 313 | stable_deref_trait | 1.2.1 | [MIT](#mit) | Copyright (c) 2017 Robert Grosse |
+| 314 | stacker | 0.1.25 | [MIT](#mit) | Copyright (c) 2014 Alex Crichton |
+| 315 | static_vcruntime | 3.0.0 | [MIT](#mit) | Copyright (c) 2021 Chris Denton. |
+| 316 | string_cache | 0.9.0 | [MIT](#mit) | Copyright (c) 2012-2013 Mozilla Foundation |
+| 317 | string_cache_codegen | 0.6.1 | [MIT](#mit) | Copyright (c) 2012-2013 Mozilla Foundation |
+| 318 | strsim | 0.11.1 | [MIT](#mit) | Copyright (c) 2015 Danny Guo; Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com> |
+| 319 | strum | 0.28.0 | [MIT](#mit) | Copyright (c) 2019 Peter Glotfelty |
+| 320 | strum_macros | 0.28.0 | [MIT](#mit) | Copyright (c) 2019 Peter Glotfelty |
+| 321 | subtle | 2.6.1 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.; Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved. |
+| 322 | symlink | 0.1.0 | [MIT](#mit) | Copyright (c) 2014 Chris Morgan and the Teepee project developers |
+| 323 | syn | 2.0.119 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 324 | syn | 3.0.9 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 325 | sync_wrapper | 1.0.2 | [Apache-2.0](#apache-20) | Actyx AG <developer@actyx.io> |
+| 326 | synstructure | 0.14.0 | [MIT](#mit) | Copyright 2016 Nika Layzell |
+| 327 | tao | 0.37.2 | [Apache-2.0](#apache-20) | Tauri Programme within The Commons Conservancy, The winit contributors |
+| 328 | tauri | 2.12.5 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 329 | tauri-build | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 330 | tauri-codegen | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 331 | tauri-macros | 2.7.4 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 332 | tauri-plugin | 2.7.2 | [MIT](#mit) | Tauri Programme within The Commons Conservancy |
+| 333 | tauri-plugin-decorum | 1.1.1 | [MIT](#mit) | Copyright (c) 2024 Siddharth <siddharth99c@gmail.com> |
+| 334 | tauri-plugin-dialog | 2.8.3 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 335 | tauri-plugin-fs | 2.7.1 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 336 | tauri-plugin-opener | 2.7.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 337 | tauri-plugin-prevent-default | 6.0.1 | [MIT](#mit) | Copyright (c) 2025 Andrew Ferreira <andrew.shien2@gmail.com> |
+| 338 | tauri-plugin-single-instance | 2.5.4 | [MIT](#mit) | Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy |
+| 339 | tauri-plugin-tracing | 0.3.4 | [MIT](#mit) | Flight Science |
+| 340 | tauri-runtime | 2.12.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 341 | tauri-runtime-wry | 2.12.3 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 342 | tauri-utils | 2.10.2 | [MIT](#mit) | Copyright (c) 2017 - Present Tauri Apps Contributors |
+| 343 | tauri-winres | 0.3.7 | [MIT](#mit) | Copyright (c) 2023 - Present Tauri Apps Contributors; Copyright (c) 2016 Max Resch |
+| 344 | tendril | 0.5.1 | [MIT](#mit) | Copyright (c) 2015 Keegan McAllister |
+| 345 | termcolor | 1.4.1 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 346 | thiserror | 2.0.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 347 | thiserror-impl | 2.0.21 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 348 | thread_local | 1.1.10 | [MIT](#mit) | Copyright (c) 2016 The Rust Project Developers |
+| 349 | time | 0.3.55 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
+| 350 | time-core | 0.1.9 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
+| 351 | time-macros | 0.2.32 | [MIT](#mit) | Copyright (c) Jacob Pratt et al. |
+| 352 | tiny_http | 0.12.0 | [MIT](#mit) | Copyright (c) 2014-2019 The tiny-http contributors |
+| 353 | tinystr | 0.8.5 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 354 | tinyvec | 1.13.3 | [MIT](#mit) | Copyright (c) 2019 Daniel "Lokathor" Gee. |
+| 355 | tokio | 1.54.1 | [MIT](#mit) | Copyright (c) Tokio Contributors |
+| 356 | tokio-macros | 2.7.2 | [MIT](#mit) | Copyright (c) 2019 Yoshua Wuyts; Copyright (c) Tokio Contributors |
+| 357 | tokio-rustls | 0.26.6 | [MIT](#mit) | Copyright 2017 quininer kel; Copyright (c) 2017 quininer kel |
+| 358 | tokio-util | 0.7.20 | [MIT](#mit) | Copyright (c) Tokio Contributors |
+| 359 | toml | 1.1.8+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
+| 360 | toml_datetime | 1.1.2+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
+| 361 | toml_parser | 1.1.5+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
+| 362 | toml_writer | 1.1.3+spec-1.1.0 | [MIT](#mit) | Copyright Individual contributors; Copyright (c) Individual contributors |
+| 363 | tower | 0.5.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
+| 364 | tower-http | 0.6.11 | [MIT](#mit) | Copyright (c) 2019-2021 Tower Contributors |
+| 365 | tower-layer | 0.3.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
+| 366 | tower-service | 0.3.3 | [MIT](#mit) | Copyright (c) 2019 Tower Contributors |
+| 367 | tracing | 0.1.44 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 368 | tracing-appender | 0.2.5 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 369 | tracing-attributes | 0.1.31 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 370 | tracing-core | 0.1.36 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 371 | tracing-log | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 372 | tracing-serde | 0.2.0 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 373 | tracing-subscriber | 0.3.23 | [MIT](#mit) | Copyright (c) 2019 Tokio Contributors |
+| 374 | tray-icon | 0.25.1 | [MIT](#mit) | Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy |
+| 375 | try-lock | 0.2.5 | [MIT](#mit) | Copyright (c) 2018-2023 Sean McArthur; Copyright (c) 2016 Alex Crichton |
+| 376 | ts-rs | 12.0.1 | [MIT](#mit) | Moritz Bischof <moritz.bischof1@gmail.com> |
+| 377 | ts-rs-macros | 12.0.1 | [MIT](#mit) | Moritz Bischof <moritz.bischof1@gmail.com> |
+| 378 | typed-path | 0.13.0 | [MIT](#mit) | Chip Senkbeil <chip@senkbeil.org> |
+| 379 | typeid | 1.0.3 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 380 | typenum | 1.20.1 | [MIT](#mit) | Copyright 2014 Paho Lurie-Gregg; Copyright (c) 2014 Paho Lurie-Gregg |
+| 381 | ucd-trie | 0.1.7 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 382 | unicode-ident | 1.0.27 | [MIT](#mit) + [Apache-2.0](#apache-20) + [Unicode-3.0](#unicode-30) | Copyright © 1991-2023 Unicode, Inc. |
+| 383 | unicode-segmentation | 1.13.3 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
+| 384 | unicode-width | 0.2.2 | [MIT](#mit) | Copyright (c) 2015 The Rust Project Developers |
+| 385 | untrusted | 0.9.0 | [ISC](#isc) | Brian Smith <brian@briansmith.org> |
+| 386 | url | 2.5.8 | [MIT](#mit) | Copyright (c) 2013-2025 The rust-url developers |
+| 387 | urlpattern | 0.6.0 | [MIT](#mit) | Copyright (c) 2021 the Deno authors |
+| 388 | utf8_iter | 1.0.4 | [MIT](#mit) | Copyright Mozilla Foundation |
+| 389 | uuid | 1.29.0 | [MIT](#mit) | Copyright (c) 2014 The Rust Project Developers; Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon |
+| 390 | vcpkg | 0.2.15 | [MIT](#mit) | Copyright (c) 2017 Jim McGrath |
+| 391 | version_check | 0.9.5 | [MIT](#mit) | Copyright (c) 2017-2018 Sergio Benitez |
+| 392 | vswhom | 0.1.0 | [MIT](#mit) | Copyright (c) 2019 nabijaczleweli |
+| 393 | vswhom-sys | 0.1.3 | [MIT](#mit) | Copyright (c) 2019 nabijaczleweli |
+| 394 | walkdir | 2.5.0 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 395 | want | 0.3.2 | [MIT](#mit) | Copyright (c) 2018-2019 Sean McArthur |
+| 396 | web-time | 1.1.0 | [MIT](#mit) | Copyright 2023 dAxpeDDa; Copyright (c) 2023 dAxpeDDa |
+| 397 | web_atoms | 0.2.6 | [MIT](#mit) | Copyright (c) 2014 The html5ever Project Developers |
+| 398 | webpki-roots | 0.26.11 | [CDLA-Permissive-2.0](#cdla-permissive-20) | （未声明） |
+| 399 | webpki-roots | 1.0.11 | [CDLA-Permissive-2.0](#cdla-permissive-20) | （未声明） |
+| 400 | webview2-com | 0.39.1 | [MIT](#mit) | （未声明） |
+| 401 | webview2-com-macros | 0.8.1 | [MIT](#mit) | （未声明） |
+| 402 | webview2-com-sys | 0.39.1 | [MIT](#mit) | （未声明） |
+| 403 | winapi-util | 0.1.11 | [MIT](#mit) | Copyright (c) 2017 Andrew Gallant |
+| 404 | window-vibrancy | 0.8.1 | [MIT](#mit) | Copyright (c) 2020-2022 Tauri Programme within The Commons Conservancy |
+| 405 | windows | 0.51.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 406 | windows | 0.62.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 407 | windows-collections | 0.3.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 408 | windows-core | 0.51.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 409 | windows-core | 0.62.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 410 | windows-future | 0.3.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 411 | windows-implement | 0.60.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 412 | windows-interface | 0.59.3 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 413 | windows-link | 0.2.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 414 | windows-native-keyring-store | 1.1.0 | [MIT](#mit) | Copyright [2017] [keyring developers]; Copyright (c) 2016 keyring Developers |
+| 415 | windows-numerics | 0.3.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 416 | windows-registry | 0.6.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 417 | windows-result | 0.4.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 418 | windows-strings | 0.5.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 419 | windows-sys | 0.52.0 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 420 | windows-sys | 0.60.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 421 | windows-sys | 0.61.2 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 422 | windows-targets | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 423 | windows-targets | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 424 | windows-targets | 0.53.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 425 | windows-threading | 0.2.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 426 | windows-version | 0.1.7 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 427 | windows_aarch64_msvc | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 428 | windows_aarch64_msvc | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 429 | windows_aarch64_msvc | 0.53.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 430 | windows_x86_64_msvc | 0.48.5 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 431 | windows_x86_64_msvc | 0.52.6 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 432 | windows_x86_64_msvc | 0.53.1 | [MIT](#mit) | Copyright (c) Microsoft Corporation. |
+| 433 | winnow | 1.0.4 | [MIT](#mit) | （未声明） |
+| 434 | winreg | 0.56.0 | [MIT](#mit) | Copyright (c) 2015 Igor Shaula |
+| 435 | writeable | 0.6.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 436 | wry | 0.57.1 | [MIT](#mit) | Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy |
+| 437 | yoke | 0.8.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 438 | yoke-derive | 0.8.4 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 439 | zerofrom | 0.1.8 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 440 | zerofrom-derive | 0.1.8 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 441 | zeroize | 1.9.1 | [MIT](#mit) | Copyright (c) 2018-2026 The RustCrypto Project Developers |
+| 442 | zeroize_derive | 1.5.0 | [MIT](#mit) | Copyright (c) 2019-2026 The RustCrypto Project Developers |
+| 443 | zerotrie | 0.2.5 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 444 | zerovec | 0.11.9 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 445 | zerovec-derive | 0.11.7 | [Unicode-3.0](#unicode-30) | Copyright © 2020-2024 Unicode, Inc. |
+| 446 | zip | 9.9.0 | [MIT](#mit) | Copyright (c) 2014 Mathijs van de Nes |
+| 447 | zlib-rs | 0.6.8 | [Zlib](#zlib) | (C) 2024 Trifecta Tech Foundation |
+| 448 | zmij | 1.0.23 | [MIT](#mit) | David Tolnay <dtolnay@gmail.com> |
+| 449 | zopfli | 0.8.4 | [Apache-2.0](#apache-20) | Copyright 2011 Google Inc. |
+| 450 | zstd | 0.14.5 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury |
+| 451 | zstd-safe | 8.4.0 | [BSD-3-Clause](#bsd-3-clause) | Copyright (c) 2026, Alexandre Bury |
+| 452 | zstd-sys | 2.2.0+zstd.1.6.0 | [BSD-3-Clause](#bsd-3-clause) + [BSD-2-Clause](#bsd-2-clause) | Copyright (c) 2026, Alexandre Bury; Copyright (C) 2013-2016, Yann Collet. |
 
 ### Node.js（16 个） {#nodejs}
 
@@ -764,16 +760,35 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 ### BSD-2-Clause {#bsd-2-clause}
 
 ```text
-All rights reserved.
+The decoders for legacy formats, in zstd/lib/legacy/, include code under the
+2-clause BSD license:
 
-Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+BSD 2-Clause License
 
-Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+Copyright (C) 2013-2016, Yann Collet.
 
-Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
 
-THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
-EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
 ### ISC {#isc}
