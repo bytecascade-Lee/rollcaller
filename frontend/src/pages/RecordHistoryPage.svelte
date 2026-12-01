@@ -175,14 +175,14 @@
       <thead>
         <tr>
           <th style:border="0px" style:width="8px"></th>
-          <th
-            ><input
+          <th>
+            <input
               type="checkbox"
               checked={display.length > 0 && displaySelectedCount == display.length}
               indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
               onchange={selectAll}
-            /></th
-          >
+            />
+          </th>
           <th>序号</th>
           <th class="sortable" onclick={() => sort("name")}>
             姓名
