@@ -29,7 +29,7 @@
     },
     "devDependencies": {
         "@eslint/js": "~10.0",
-        "@sveltejs/vite-plugin-svelte": "~5.1",
+        "@sveltejs/vite-plugin-svelte": "~7.3",
         "@tauri-apps/cli": "=2.11.4",
         "@types/markdown-it": "~14.2",
         "@types/node": "~26.6",
@@ -45,7 +45,7 @@
         "svelte": "~5.59",
         "svelte-check": "~4.7",
         "typescript": "~5.9",
-        "vite": "~6.4",
+        "vite": "~8.4",
         "vitest": "~5.1"
     }
 }
