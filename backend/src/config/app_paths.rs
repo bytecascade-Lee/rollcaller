@@ -51,21 +51,6 @@ impl From<BundleType> for Installer {
     }
 }
 
-impl Installer {
-    /// 文件名安全标识
-    const fn slug(self) -> &'static str {
-        match self {
-            Self::Nsis => "nsis",
-            Self::Msi => "msi",
-            Self::Dmg => "dmg",
-            Self::Rpm => "rpm",
-            Self::Deb => "deb",
-            Self::Pacman => "pacman",
-            Self::AppImage => "appimage",
-        }
-    }
-}
-
 impl fmt::Display for Installer {
     /// 对外展示形态
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -82,6 +67,21 @@ impl fmt::Display for Installer {
     }
 }
 
+impl Installer {
+    /// 文件名安全标识
+    const fn slug(self) -> &'static str {
+        match self {
+            Self::Nsis => "nsis",
+            Self::Msi => "msi",
+            Self::Dmg => "dmg",
+            Self::Rpm => "rpm",
+            Self::Deb => "deb",
+            Self::Pacman => "pacman",
+            Self::AppImage => "appimage",
+        }
+    }
+}
+
 /// 运行形态
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
 #[ts(export, type = "`Develop` | `Portable` | `Install(${string})`")]
@@ -89,17 +89,6 @@ pub enum AppMode {
     Develop,
     Portable,
     Install(Installer),
-}
-
-impl AppMode {
-    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
-    pub const fn slug(self) -> &'static str {
-        match self {
-            Self::Develop => "develop",
-            Self::Portable => "portable",
-            Self::Install(installer) => installer.slug(),
-        }
-    }
 }
 
 impl fmt::Display for AppMode {
@@ -116,6 +105,17 @@ impl Serialize for AppMode {
     /// 对外恒为 `Display`
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(self)
+    }
+}
+
+impl AppMode {
+    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Develop => "develop",
+            Self::Portable => "portable",
+            Self::Install(installer) => installer.slug(),
+        }
     }
 }
 
