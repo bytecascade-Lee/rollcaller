@@ -20,7 +20,8 @@ from common.constant.paths import (
     PROJECT_BASE_DIR,
     RESOURCES_DIR,
 )
-from common.logger import success
+from common.logger import info, success
+from util.fs import write_if_changed
 
 APP_META_PATH = FRONTEND_DIR / "src" / "lib" / "resources" / "app" / "meta.json"
 HELP_META_PATH = FRONTEND_DIR / "src" / "lib" / "resources" / "help" / "meta.json"
@@ -289,13 +290,6 @@ def scan_anchors(mds: list[Path]) -> list[str]:
     return anchors
 
 
-def write(path: Path, content: str) -> None:
-    """按仓库约定写文件：UTF-8、行尾 LF"""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="\n") as f:
-        f.write(content)
-
-
 def generate() -> None:
     """
     读取两张节点表与各文档锚点，渲染并写入两份生成物
@@ -326,16 +320,21 @@ def generate() -> None:
             )
     check_handles(help_pairs)
 
-    write(FRONTEND_APP_ENTRIES_PATH, render_app(app_nodes))
-    write(FRONTEND_HELP_ENTRIES_PATH, render_help(help_nodes, help_anchors))
+    app_written = write_if_changed(FRONTEND_APP_ENTRIES_PATH, render_app(app_nodes))
+    help_written = write_if_changed(FRONTEND_HELP_ENTRIES_PATH, render_help(help_nodes, help_anchors))
 
     app_roots = sum(1 for parent, _ in app_nodes.values() if parent is None)
     payload_count = sum(1 for _, payload in app_nodes.values() if payload is not None)
     anchor_count = sum(len(anchors) for anchors in help_anchors.values())
-    app_label = FRONTEND_APP_ENTRIES_PATH.relative_to(FRONTEND_ROUTING_DIR)
-    help_label = FRONTEND_HELP_ENTRIES_PATH.relative_to(FRONTEND_ROUTING_DIR)
-    success(
-        f"已生成 routing/{app_label}（{len(app_nodes)} 个入口 / {app_roots} 个根 / "
-        f"{payload_count} 个带载荷）与 routing/{help_label}"
-        f"（{len(help_anchors)} 篇文档 / {anchor_count} 个锚点）"
+    app_label = FRONTEND_APP_ENTRIES_PATH.relative_to(FRONTEND_ROUTING_DIR).as_posix()
+    help_label = FRONTEND_HELP_ENTRIES_PATH.relative_to(FRONTEND_ROUTING_DIR).as_posix()
+
+    outputs = (
+        (app_label, app_written, f"{len(app_nodes)} 个入口 / {app_roots} 个根 / {payload_count} 个带载荷"),
+        (help_label, help_written, f"{len(help_anchors)} 篇文档 / {anchor_count} 个锚点"),
     )
+    for label, written, detail in outputs:
+        if written:
+            success(f"已生成 routing/{label}（{detail}）")
+        else:
+            info(f"routing/{label} 无变化，未写盘（{detail}）")
