@@ -35,6 +35,7 @@ class Kind(Enum):
 
     RPM = (KindStyle.SETUP, ((OS.LINUX, ".rpm"),))
     DEB = (KindStyle.SETUP, ((OS.LINUX, ".deb"),))
+    PACMAN = (KindStyle.SETUP, ((OS.LINUX, ".pkg.tar.zst"),))
     APPIMAGE = (KindStyle.SETUP, ((OS.LINUX, ".AppImage"),))
 
     PORTABLE = (KindStyle.PORTABLE, ((OS.WINDOWS, ".zip"), (OS.LINUX, ".tar.gz")))
