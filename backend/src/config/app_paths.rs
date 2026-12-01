@@ -36,10 +36,9 @@ pub enum Installer {
     AppImage,
 }
 
-impl Installer {
-    /// 由 `bundle_type()` 的返回值收敛到分发形态
-    #[cfg_attr(debug_assertions, allow(dead_code))]
-    fn from_bundle(bundle: BundleType) -> Self {
+impl From<BundleType> for Installer {
+    /// 由 `bundle_type()` 的返回值收敛到分发形态；`App` 与 `Dmg` 同为 macOS 分发
+    fn from(bundle: BundleType) -> Self {
         match bundle {
             BundleType::Nsis => Self::Nsis,
             BundleType::Msi => Self::Msi,
@@ -48,19 +47,6 @@ impl Installer {
             BundleType::Deb => Self::Deb,
             BundleType::Pacman => Self::Pacman,
             BundleType::AppImage => Self::AppImage,
-        }
-    }
-
-    /// 文件名安全标识
-    const fn slug(self) -> &'static str {
-        match self {
-            Self::Nsis => "nsis",
-            Self::Msi => "msi",
-            Self::Dmg => "dmg",
-            Self::Rpm => "rpm",
-            Self::Deb => "deb",
-            Self::Pacman => "pacman",
-            Self::AppImage => "appimage",
         }
     }
 }
@@ -81,6 +67,21 @@ impl fmt::Display for Installer {
     }
 }
 
+impl Installer {
+    /// 文件名安全标识
+    const fn slug(self) -> &'static str {
+        match self {
+            Self::Nsis => "nsis",
+            Self::Msi => "msi",
+            Self::Dmg => "dmg",
+            Self::Rpm => "rpm",
+            Self::Deb => "deb",
+            Self::Pacman => "pacman",
+            Self::AppImage => "appimage",
+        }
+    }
+}
+
 /// 运行形态
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
 #[ts(export, type = "`Develop` | `Portable` | `Install(${string})`")]
@@ -88,17 +89,6 @@ pub enum AppMode {
     Develop,
     Portable,
     Install(Installer),
-}
-
-impl AppMode {
-    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
-    pub const fn slug(self) -> &'static str {
-        match self {
-            Self::Develop => "develop",
-            Self::Portable => "portable",
-            Self::Install(installer) => installer.slug(),
-        }
-    }
 }
 
 impl fmt::Display for AppMode {
@@ -115,6 +105,17 @@ impl Serialize for AppMode {
     /// 对外恒为 `Display`
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(self)
+    }
+}
+
+impl AppMode {
+    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Develop => "develop",
+            Self::Portable => "portable",
+            Self::Install(installer) => installer.slug(),
+        }
     }
 }
 
@@ -162,7 +163,7 @@ fn detect_mode() -> AppMode {
     #[cfg(not(debug_assertions))]
     match bundle_type() {
         None => AppMode::Portable,
-        Some(bundle) => AppMode::Install(Installer::from_bundle(bundle)),
+        Some(bundle) => AppMode::Install(bundle.into()),
     }
 }
 
@@ -326,14 +327,14 @@ mod tests {
     #[test]
     fn test_installer_from_bundle_type() {
         // 全平台总映射
-        assert_eq!(Installer::from_bundle(BundleType::Nsis), Installer::Nsis);
-        assert_eq!(Installer::from_bundle(BundleType::Msi), Installer::Msi);
-        assert_eq!(Installer::from_bundle(BundleType::App), Installer::Dmg);
-        assert_eq!(Installer::from_bundle(BundleType::Dmg), Installer::Dmg);
-        assert_eq!(Installer::from_bundle(BundleType::Rpm), Installer::Rpm);
-        assert_eq!(Installer::from_bundle(BundleType::Deb), Installer::Deb);
-        assert_eq!(Installer::from_bundle(BundleType::AppImage), Installer::AppImage);
-        assert_eq!(Installer::from_bundle(BundleType::Pacman), Installer::Pacman);
+        assert_eq!(Installer::from(BundleType::Nsis), Installer::Nsis);
+        assert_eq!(Installer::from(BundleType::Msi), Installer::Msi);
+        assert_eq!(Installer::from(BundleType::App), Installer::Dmg);
+        assert_eq!(Installer::from(BundleType::Dmg), Installer::Dmg);
+        assert_eq!(Installer::from(BundleType::Rpm), Installer::Rpm);
+        assert_eq!(Installer::from(BundleType::Deb), Installer::Deb);
+        assert_eq!(Installer::from(BundleType::AppImage), Installer::AppImage);
+        assert_eq!(Installer::from(BundleType::Pacman), Installer::Pacman);
     }
 
     #[test]
