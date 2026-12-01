@@ -1,4 +1,4 @@
-use crate::cmd::ipc_err;
+use crate::cmd::{IpcTimer, ipc_err};
 use crate::common::entity::import::SheetPreview;
 use crate::common::enums::student::StudentBatchCreateResult;
 use crate::database::database_pool;
@@ -9,6 +9,7 @@ use std::path::Path;
 /// 预览 Excel 文件：读取每张工作表的前若干行（行数见 `import_service::PREVIEW_ROWS`）
 #[tauri::command]
 pub async fn preview_excel(file_path: String) -> Result<Vec<SheetPreview>, String> {
+    let _timer = IpcTimer::new("preview_excel");
     let path = Path::new(&file_path);
     import::preview(path).map_err(|e| ipc_err("preview_excel", e))
 }
@@ -29,6 +30,7 @@ pub async fn import_excel(
     name_column: usize,
     decisions: HashMap<String, bool>,
 ) -> Result<StudentBatchCreateResult, String> {
+    let _timer = IpcTimer::new("import_excel");
     let rb = database_pool::database().await.map_err(|e| ipc_err("import_excel", e))?;
     let path = Path::new(&file_path);
     import::import(&rb, path, &sheet_name, header_rows, student_no_column, name_column, decisions)

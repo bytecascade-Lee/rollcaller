@@ -9,7 +9,7 @@
 //! - [`UPDATE_VIEW_EVENT`]（view 通道）：状态迁移帧，与各命令终态；
 //! - [`DOWNLOAD_PROGRESS_EVENT`]（download 通道）：进度窄帧。
 
-use crate::cmd::ipc_refuse;
+use crate::cmd::{IpcTimer, ipc_refuse};
 use crate::updater;
 use crate::updater::model::UpdateView;
 use crate::updater::state::UpdaterState;
@@ -30,6 +30,7 @@ fn broadcast<T: Serialize>(event: &str, app: &AppHandle, payload: &T) {
 /// 检查是否有可用更新
 #[tauri::command]
 pub async fn updater_check(app: AppHandle, state: State<'_, UpdaterState>) -> Result<UpdateView, String> {
+    let _timer = IpcTimer::new("updater_check");
     let current_version = app.package_info().version.clone();
     let view = updater::check(state.inner(), &current_version, |v| broadcast(UPDATE_VIEW_EVENT, &app, v))
         .await
@@ -41,6 +42,7 @@ pub async fn updater_check(app: AppHandle, state: State<'_, UpdaterState>) -> Re
 /// 下载已批准产物
 #[tauri::command]
 pub async fn updater_download(app: AppHandle, state: State<'_, UpdaterState>) -> Result<UpdateView, String> {
+    let _timer = IpcTimer::new("updater_download");
     let current_version = app.package_info().version.clone();
     let view = updater::download(
         state.inner(),
@@ -57,6 +59,7 @@ pub async fn updater_download(app: AppHandle, state: State<'_, UpdaterState>) ->
 /// 取消下载 / 放弃已下载产物
 #[tauri::command]
 pub async fn updater_cancel(app: AppHandle, state: State<'_, UpdaterState>) -> Result<UpdateView, String> {
+    let _timer = IpcTimer::new("updater_cancel");
     let view = updater::cancel(state.inner()).map_err(|e| ipc_refuse("updater_cancel", e))?;
     broadcast(UPDATE_VIEW_EVENT, &app, &view);
     Ok(view)
@@ -65,6 +68,7 @@ pub async fn updater_cancel(app: AppHandle, state: State<'_, UpdaterState>) -> R
 /// 安装已下载产物
 #[tauri::command]
 pub async fn updater_install(app: AppHandle, state: State<'_, UpdaterState>) -> Result<UpdateView, String> {
+    let _timer = IpcTimer::new("updater_install");
     let current_version = app.package_info().version.clone();
     let view = updater::install(state.inner(), &current_version)
         .await
@@ -76,5 +80,6 @@ pub async fn updater_install(app: AppHandle, state: State<'_, UpdaterState>) -> 
 /// 查询当前展示视图
 #[tauri::command]
 pub async fn updater_current_state(state: State<'_, UpdaterState>) -> Result<UpdateView, String> {
+    let _timer = IpcTimer::new("updater_current_state");
     Ok(state.view())
 }
