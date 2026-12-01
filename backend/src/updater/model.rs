@@ -575,19 +575,21 @@ mod tests {
             dmg: Some(artifact("dmg")),
             rpm: Some(artifact("rpm")),
             deb: Some(artifact("deb")),
+            pacman: Some(artifact("pacman")),
             appimage: Some(artifact("appimage")),
             portable: Some(artifact("portable")),
             develop: Some(artifact("develop")),
         };
         let modes = [
-            AppMode::Develop,
-            AppMode::Portable,
             AppMode::Install(Installer::Msi),
             AppMode::Install(Installer::Nsis),
             AppMode::Install(Installer::Dmg),
             AppMode::Install(Installer::Rpm),
             AppMode::Install(Installer::Deb),
+            AppMode::Install(Installer::Pacman),
             AppMode::Install(Installer::AppImage),
+            AppMode::Portable,
+            AppMode::Develop,
         ];
 
         let json = serde_json::to_value(&payloads).expect("载荷分组应可序列化");
@@ -599,9 +601,6 @@ mod tests {
             let found = payloads.get(mode).unwrap_or_else(|| panic!("{mode} 应有槽"));
             assert_eq!(found.file_name().as_deref(), Some(mode.slug()), "{mode}");
         }
-
-        // Pacman 认得但没有槽：不该 panic，只是取不到产物
-        assert!(payloads.get(AppMode::Install(Installer::Pacman)).is_none());
     }
 
     fn candidate(severity: Severity, reason: UpdateReason) -> UpdateCandidate {
