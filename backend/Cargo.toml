@@ -26,8 +26,8 @@ keyring-core = "1.1"
 parking_lot = "0.12"
 rand = "0.10"
 rbatis = { version = "4.9", features = ["debug_mode"] }
-rbs = "4.8"
 rbdc-sqlite = { version = "4.9", features = ["sqlite-bundled"] }
+rbs = "4.8"
 reqwest = { version = "0.13", features = ["json"] }
 rust_xlsxwriter = "0.105"
 secrecy = "0.10"
@@ -49,8 +49,8 @@ tracing-log = "0.2"
 tracing-subscriber = { version = "0.3", features = ["fmt", "json"] }
 ts-rs = "12.0"
 semver = { version = "1.0.28", features = ["serde"] }
-url = "2.5.8"
-uuid = { version = "1.27", features = ["v4"] }
+url = "2.5"
+uuid = { version = "1.29", features = ["v4"] }
 zip = "9.9"
 minisign-verify = "0.3"
 
