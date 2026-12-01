@@ -319,7 +319,7 @@ git branch -d fix/cnb-mirror-prune-error
 - **tag 形如 `v0.8.2`**（带 `v` 前缀）
 - 构建元数据（`+build`）不进入 tag；`prepare` 会把它静默擦除
 
-**版本号不写在仓库里的文件**。`pyproject.toml`、`backend/Cargo.toml`、`backend/tauri.conf.json5`、`frontend/package.json` 恒为占位值 `0.1.0-dev`；构建时 `build.py -v <version>` 把四处版本号与 `backend/Cargo.lock`、`uv.lock` 一并改写/同步，构建结束用 git 还原（因此本地构建要求这些文件相对 HEAD 干净）。因此本仓库不存在「提升版本号」这一动作，只存在「打 tag」。
+**版本号不写在仓库里的文件**。`pyproject.toml`、`backend/Cargo.toml`、`backend/tauri.conf.json`、`frontend/package.json` 恒为占位值 `0.1.0-dev`；构建时 `build.py -v <version>` 把四处版本号与 `backend/Cargo.lock`、`uv.lock` 一并改写/同步，构建结束用 git 还原（因此本地构建要求这些文件相对 HEAD 干净）。因此本仓库不存在「提升版本号」这一动作，只存在「打 tag」。
 
 tag 统一由 `just bump` 产出，基准是仓库里最大的 `v*` tag：
 
