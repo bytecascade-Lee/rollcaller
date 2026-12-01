@@ -1,0 +1,42 @@
+{
+    "$schema": "../docs/schema/tauri-config.schema.json",
+    "productName": "rollcaller",
+    "version": "0.1.0-dev",
+    "identifier": "com.serene.client.rollcaller",
+    "build": {
+        "beforeDevCommand": {
+            "script": "pnpm dev",
+            "cwd": "../frontend"
+        },
+        "devUrl": "http://localhost:14650",
+        "beforeBuildCommand": {
+            "script": "pnpm build",
+            "cwd": "../frontend"
+        },
+        "frontendDist": "../frontend/dist"
+    },
+    "app": {
+        "security": {
+            "csp": null
+        }
+    },
+    "bundle": {
+        "active": true,
+        "publisher": "Serene Lee",
+        "targets": "all",
+        "icon": [
+            "icons/32x32.png",
+            "icons/128x128.png",
+            "icons/128x128@2x.png",
+            "icons/icon.icns",
+            "icons/icon.ico"
+        ],
+        "resources": {
+            "../resources/help/": "help/",
+            "../README.md": "README.md",
+            "../LICENSE": "LICENSE",
+            "../CHANGELOG.md": "CHANGELOG.md",
+            "../RELEASE_NOTES.md": "RELEASE_NOTES.md"
+        }
+    }
+}
