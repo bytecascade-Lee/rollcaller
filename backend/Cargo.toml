@@ -13,7 +13,7 @@ minisign = "0.10.0"
 tiny_http = "0.12"
 
 [build-dependencies]
-tauri-build = "2.7"
+tauri-build = { version = "2.7", features = [] }
 
 [dependencies]
 anyhow = "1.0"
@@ -21,7 +21,7 @@ base64 = "0.23"
 calamine = "0.39"
 directories = "6.0"
 hex = "0.4"
-jiff = { version = "0.2", features = ["serde"] }
+jiff = { version = "1.0", features = ["serde"] }
 keyring-core = "1.1"
 parking_lot = "0.12"
 rand = "0.10"

@@ -196,7 +196,7 @@
 | 165 | jiff | 1.0.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 166 | jiff-core | 0.1.8 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 167 | jiff-core | 1.0.2 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
-| 168 | jiff-static | 0.2.46 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
+| 168 | jiff-static | 1.0.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 169 | jiff-tzdb | 0.1.10 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 170 | jiff-tzdb | 1.0.0 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
 | 171 | jiff-tzdb-platform | 0.1.3 | [MIT](#mit) | Copyright (c) 2015 Andrew Gallant |
