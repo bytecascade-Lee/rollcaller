@@ -30,6 +30,8 @@ pub enum Installer {
     Rpm,
     /// DEB 包
     Deb,
+    /// Pacman 包
+    Pacman,
     /// AppImage
     AppImage,
 }
@@ -44,6 +46,7 @@ impl Installer {
             BundleType::App | BundleType::Dmg => Self::Dmg,
             BundleType::Rpm => Self::Rpm,
             BundleType::Deb => Self::Deb,
+            BundleType::Pacman => Self::Pacman,
             BundleType::AppImage => Self::AppImage,
         }
     }
@@ -56,6 +59,7 @@ impl Installer {
             Self::Dmg => "dmg",
             Self::Rpm => "rpm",
             Self::Deb => "deb",
+            Self::Pacman => "pacman",
             Self::AppImage => "appimage",
         }
     }
@@ -70,6 +74,7 @@ impl fmt::Display for Installer {
             Self::Dmg => "DMG",
             Self::Rpm => "RPM",
             Self::Deb => "DEB",
+            Self::Pacman => "PACMAN",
             Self::AppImage => "APPIMAGE",
         };
         f.write_str(s)
@@ -86,7 +91,7 @@ pub enum AppMode {
 }
 
 impl AppMode {
-    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `appimage`
+    /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
     pub const fn slug(self) -> &'static str {
         match self {
             Self::Develop => "develop",
@@ -328,6 +333,7 @@ mod tests {
         assert_eq!(Installer::from_bundle(BundleType::Rpm), Installer::Rpm);
         assert_eq!(Installer::from_bundle(BundleType::Deb), Installer::Deb);
         assert_eq!(Installer::from_bundle(BundleType::AppImage), Installer::AppImage);
+        assert_eq!(Installer::from_bundle(BundleType::Pacman), Installer::Pacman);
     }
 
     #[test]
@@ -345,6 +351,7 @@ mod tests {
             (Installer::Rpm, "rpm", "RPM"),
             (Installer::Deb, "deb", "DEB"),
             (Installer::AppImage, "appimage", "APPIMAGE"),
+            (Installer::Pacman, "pacman", "PACMAN"),
         ];
         for (installer, slug, display) in cases {
             assert_eq!(installer.slug(), slug);

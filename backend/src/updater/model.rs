@@ -97,6 +97,9 @@ impl Payloads {
             AppMode::Install(Installer::Rpm) => self.rpm.as_ref(),
             AppMode::Install(Installer::Deb) => self.deb.as_ref(),
             AppMode::Install(Installer::AppImage) => self.appimage.as_ref(),
+            // 发布侧不产 Arch 包（`scripts/common/enums/kind.py` 里没有对应载荷），该形态恒无更新；
+            // 将来真支持 Arch，要同时在这里加字段、在清单 schema 里加槽、在 `Kind` 里加载荷
+            AppMode::Install(Installer::Pacman) => None,
         }
     }
 }
@@ -597,6 +600,9 @@ mod tests {
             let found = payloads.get(mode).unwrap_or_else(|| panic!("{mode} 应有槽"));
             assert_eq!(found.file_name().as_deref(), Some(mode.slug()), "{mode}");
         }
+
+        // Pacman 认得但没有槽：不该 panic，只是取不到产物
+        assert!(payloads.get(AppMode::Install(Installer::Pacman)).is_none());
     }
 
     fn candidate(severity: Severity, reason: UpdateReason) -> UpdateCandidate {
