@@ -79,6 +79,18 @@ def format(*, check: bool = False) -> None:
     _ = TOOL.run(args)
 
 
+def direct_dependencies() -> str:
+    """根包直接声明的依赖"""
+    args = ["metadata", "--format-version", "1", "--no-deps", "--offline"]
+    return TOOL.text(args)
+
+
+def update_preview() -> str:
+    """预览一次 `cargo update`"""
+    result = TOOL.run(["update", "--dry-run"], timeout=Timeout.NETWORK, capture=True)
+    return str(result.stderr or "").strip()
+
+
 def licenses(target: Target) -> str:
     """
     导出依赖元数据，JSON 格式：`cargo metadata --format-version 1 --offline --locked --filter-platform <triple>`
