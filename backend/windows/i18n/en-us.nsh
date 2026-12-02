@@ -1,4 +1,4 @@
-﻿LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall software"
+LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall software"
 LangString alreadyInstalled ${LANG_ENGLISH} "Already installed"
 LangString alreadyInstalledLong ${LANG_ENGLISH} "rollcaller version ${VERSION} is already installed. Select the operation you want to perform, then click Next to continue."
 LangString appRunning ${LANG_ENGLISH} "An instance of rollcaller is already running. Please close it first, then try again."

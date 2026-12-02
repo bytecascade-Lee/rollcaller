@@ -1,4 +1,4 @@
-﻿LangString addOrReinstall ${LANG_TRADCHINESE} "新增/重新安裝軟體"
+LangString addOrReinstall ${LANG_TRADCHINESE} "新增/重新安裝軟體"
 LangString alreadyInstalled ${LANG_TRADCHINESE} "已安裝"
 LangString alreadyInstalledLong ${LANG_TRADCHINESE} "自動點名軟體版本 ${VERSION} 已安裝。請選擇要執行的操作，然後點選「下一步」繼續。"
 LangString appRunning ${LANG_TRADCHINESE} "偵測到有一個自動點名軟體正在執行，請先關閉它再重試。"
