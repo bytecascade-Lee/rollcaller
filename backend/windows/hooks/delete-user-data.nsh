@@ -1,6 +1,6 @@
 ﻿; 模板内置的「删除应用程序数据」删的是 $APPDATA\$BUNDLEID 与 $LOCALAPPDATA\$BUNDLEID，
 ; 即 com.serene.client.rollcaller，而本应用的数据根目录是 $LOCALAPPDATA\serene\rollcaller，
-；两者不一致 => 内置复选框是空操作，学生名单与点名记录会永久残留。
+; 两者不一致 => 内置复选框是空操作，学生名单与点名记录会永久残留。
 ;
 ; 这里补删真实目录。
 
