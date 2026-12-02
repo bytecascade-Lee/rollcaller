@@ -5,6 +5,7 @@ pub mod policy;
 pub mod retention;
 
 use crate::config::app_paths;
+use crate::console::{self, Caps};
 use policy::{LogLevel, LoggerPolicy};
 use retention::RetentionPolicy;
 use std::path::{Path, PathBuf};
@@ -32,31 +33,32 @@ pub fn telemetry_dir() -> PathBuf {
     app_paths::logs_dir().join("telemetry")
 }
 
+/// 开发 / 生产环境的控制台日志级别
+#[cfg(debug_assertions)]
+const CONSOLE_LEVEL: LevelFilter = LevelFilter::DEBUG;
+#[cfg(not(debug_assertions))]
+const CONSOLE_LEVEL: LevelFilter = LevelFilter::INFO;
+
 /// 构建全局日志订阅器，并返回文件层的级别句柄
 ///
 /// 返回 `None` 表示文件层没建出来，降级为只输出控制台，此时句柄不存在。
 pub fn build(policy: &LoggerPolicy) -> (impl Subscriber + use<>, Option<LevelHandle>) {
-    // 开发/生产环境控制台日志级别
-    #[cfg(debug_assertions)]
-    let console_level = LevelFilter::DEBUG;
-    #[cfg(not(debug_assertions))]
-    let console_level = LevelFilter::INFO;
-
-    build_at(&file_dir(), policy, crate::console::has_output().then_some(console_level))
+    build_at(&file_dir(), policy, console::caps(), CONSOLE_LEVEL)
 }
 
 /// [`build`] 的可测试部分
 fn build_at(
     dir: &Path,
     policy: &LoggerPolicy,
-    console: Option<LevelFilter>,
+    caps: Caps,
+    console_level: LevelFilter,
 ) -> (impl Subscriber + use<>, Option<LevelHandle>) {
-    let console_layer = console.map(|level| {
+    let console_layer = caps.output.then(|| {
         layer()
             .event_format(format::LogFormat)
-            .with_ansi(crate::console::ansi_enabled())
+            .with_ansi(caps.ansi)
             .with_writer(std::io::stdout)
-            .with_filter(level)
+            .with_filter(console_level)
     });
 
     let _ = std::fs::create_dir_all(dir);
@@ -245,7 +247,7 @@ mod tests {
     fn reload_takes_effect_at_runtime() {
         let dir = scratch("reload");
         // 刻意不给控制台层：这条用例只验证文件层，输出也不会混进测试日志
-        let (subscriber, handle) = build_at(&dir, &LoggerPolicy::default(), None);
+        let (subscriber, handle) = build_at(&dir, &LoggerPolicy::default(), Caps::SILENT, LevelFilter::INFO);
         let handle = handle.expect("临时目录应能建出文件层");
         let dispatch = tracing::Dispatch::new(subscriber);
 
