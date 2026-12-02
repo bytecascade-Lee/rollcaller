@@ -1,4 +1,4 @@
-LangString addOrReinstall ${LANG_SIMPCHINESE} "添加/重新安装软件"
+﻿LangString addOrReinstall ${LANG_SIMPCHINESE} "添加/重新安装软件"
 LangString alreadyInstalled ${LANG_SIMPCHINESE} "已安装"
 LangString alreadyInstalledLong ${LANG_SIMPCHINESE} "自动点名软件版本 ${VERSION} 已安装。请选择要执行的操作，然后点击「下一步」继续。"
 LangString appRunning ${LANG_SIMPCHINESE} "检测到有一个自动点名软件正在运行，请先关闭它再重试。"
@@ -26,3 +26,5 @@ LangString webview2Downloading ${LANG_SIMPCHINESE} "正在下载 WebView2 引导
 LangString webview2InstallError ${LANG_SIMPCHINESE} "错误：WebView2 安装失败，退出代码 $Webview2InstallExitCode。请尝试重新运行安装程序或询问该软件的提供商以寻求帮助。"
 LangString webview2InstallSuccess ${LANG_SIMPCHINESE} "WebView2 运行时安装完成"
 LangString deleteAppData ${LANG_SIMPCHINESE} "同时删除个人数据，如学生名单、点名记录等。此操作不可恢复，请谨慎选择。"
+
+LangString ^Name ${LANG_SIMPCHINESE} "自动点名软件"
