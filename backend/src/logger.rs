@@ -138,10 +138,10 @@ pub fn init() {
     // 的方式打开文件，删除会成功，但后续写入静默丢失。
     // debug 模式下不进行回收
     #[cfg(not(debug_assertions))]
-    {
-        let text_report = retention::prune(&file_dir(), &policy.retention);
-        let telemetry_report = retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY);
-    }
+    let (text_report, telemetry_report) = (
+        retention::prune(&file_dir(), &policy.retention),
+        retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY),
+    );
 
     let (subscriber, level_handle) = build(&policy);
     tracing::subscriber::set_global_default(subscriber).expect("Failed to set up global log subscriber.");
