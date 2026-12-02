@@ -87,7 +87,7 @@ pub fn install(exec_path: PathBuf, opts: NsisOptions) -> anyhow::Result<()> {
     check_shell_execute_result(result as isize)
 }
 
-/// 构造完整命令行：`<界面参数> /UPDATE [/R /ARGS <逐项转义的原启动参数>] [自定义参数]`
+/// 构造完整命令行：`<界面参数> /UPDATE [/R /ARGS -- <逐项转义的原启动参数>] [自定义参数]`
 pub(crate) fn build_nsis_args(opts: &NsisOptions) -> OsString {
     let current_exe_args: Vec<OsString> = std::env::args_os().skip(1).collect();
     compose_nsis_args(opts.mode, opts.restart_after_install, &current_exe_args, &opts.args)
@@ -110,6 +110,8 @@ fn compose_nsis_args(
         escaped = current_exe_args.iter().map(escape_nsis_current_exe_arg).collect();
         parts.extend(install_mode.nsis_restart_after_install_args().iter().map(OsStr::new));
         parts.push(OsStr::new("/ARGS"));
+        // `--` 之后一律是继承参数：新版本可以不认识它们，但不能因此退 2
+        parts.push(OsStr::new("--"));
         parts.extend(escaped.iter().map(OsString::as_os_str));
     }
 
@@ -266,7 +268,7 @@ mod tests {
             &[OsString::from("--port"), OsString::from("8080")],
             &[],
         );
-        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS --port 8080"));
+        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS -- --port 8080"));
     }
 
     #[test]
@@ -295,7 +297,7 @@ mod tests {
             &[OsString::from("--arg"), OsString::from("some space")],
             &[],
         );
-        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS --arg \"some space\""));
+        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS -- --arg \"some space\""));
     }
 
     #[test]
