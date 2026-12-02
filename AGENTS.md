@@ -155,8 +155,8 @@ cd ./backend && cargo tauri build
 | `backend/src/service/student.rs`                    | Core student CRUD + conflict logic    |
 | `backend/src/service/rollcall.rs`                   | Random pick + save                    |
 | `backend/src/service/import.rs`                     | Excel import (calamine)               |
-| `backend/src/repo/student_repo.rs`                          | py_sql for update/delete/restore      |
-| `backend/src/repo/record_repo.rs`                           | py_sql JOIN queries                   |
+| `backend/src/repo/student.rs`                          | py_sql for update/delete/restore      |
+| `backend/src/repo/record.rs`                           | py_sql JOIN queries                   |
 | `backend/src/cmd/import.rs`                                 | preview_excel + import_excel commands |
 | `backend/capabilities/app.json`                             | Tauri app window permissions          |
 | `backend/capabilities/help.json`                            | Tauri help window permissions         |
