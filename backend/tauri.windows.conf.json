@@ -2,6 +2,9 @@
     "$schema": "../docs/schema/tauri-config.schema.json",
     "bundle": {
         "active": true,
+        "icon": [
+            "icons/icon.ico"
+        ],
         "targets": ["nsis"],
         "windows": {
             "nsis": {
@@ -9,7 +12,7 @@
                 "languages": ["SimpChinese", "TradChinese", "English"],
                 "installerIcon": "icons/icon.ico",
                 "uninstallerIcon": "icons/uninstall.ico",
-                "startMenuFolder": "Rollcaller",
+                "startMenuFolder": "rollcaller",
                 "displayLanguageSelector": true
             }
         }
