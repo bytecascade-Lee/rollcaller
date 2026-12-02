@@ -13,6 +13,7 @@
                 },
                 "displayLanguageSelector": true,
                 "installMode": "both",
+                "installerHooks": "windows/hooks/delete-user-data.nsh",
                 "installerIcon": "icons/icon.ico",
                 "startMenuFolder": "rollcaller",
                 "uninstallerIcon": "icons/uninstall.ico"
