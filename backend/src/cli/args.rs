@@ -1,69 +1,112 @@
-//! CLI 参数解析（纯函数：不读环境、不做 IO，参数由调用方传入，便于单测）
+//! CLI 参数解析
+//!
 //!
 //! # 规则
 //!
-//! - **命令互斥**：一次只做一件事，同时给两个命令是用法错误（旧实现取「第一个命中」，
-//!   静默吞掉冲突）；
-//! - **`--json` 是修饰符**：位置任意、重复出现无害；
-//! - **`-h/--help` 优先**：出现即返回，忽略其它参数（`rollcaller -v --help` 打帮助）；
-//! - **非 `-` 开头的参数一律忽略**：更新重启会把原启动参数经 NSIS `/ARGS` 转发回来，
-//!   对位置参数报错会变成「更新后应用起不来」；
-//! - **拼错的参数报错**：`--versionn` 以前会静默启动图形界面，现在退 2。
+//! - **命令互斥**
+//! - **`--json` 是修饰符**
+//! - **`-h/--help` 优先**
+//! - **`--` 后是继承参数**
+//!
+//! 取舍见 `docs/architect/CLI-输出契约.md`。
 
+use crate::startup::Launch;
+use std::ffi::OsString;
 use std::fmt;
 
-/// CLI 命令（互斥）
+/// CLI 命令
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Command {
     Help,
     Version,
     BuildInfo,
     AppPaths,
-    Mode,
     Doctor,
 }
 
 impl Command {
+    /// 命令总数
+    ///
+    /// 新增变体时先加进 [`SPECS`]，此常量需与 `SPECS` 长度保持一致
+    #[cfg(test)]
+    const COUNT: usize = 5;
+
     /// 从命令行标志识别命令；不是命令返回 `None`
     fn from_flag(flag: &str) -> Option<Self> {
-        match flag {
-            "-h" | "--help" => Some(Self::Help),
-            "-v" | "--version" => Some(Self::Version),
-            "--build-info" => Some(Self::BuildInfo),
-            "--app-paths" => Some(Self::AppPaths),
-            "--mode" => Some(Self::Mode),
-            "--doctor" => Some(Self::Doctor),
-            _ => None,
-        }
+        SPECS
+            .iter()
+            .find(|spec| spec.long == flag || spec.short == Some(flag))
+            .map(|spec| spec.command)
     }
 
-    /// 规范写法（错误信息里用，不引用用户实际敲的别名）
+    /// 规范写法
     pub fn flag(self) -> &'static str {
-        match self {
-            Self::Help => "--help",
-            Self::Version => "--version",
-            Self::BuildInfo => "--build-info",
-            Self::AppPaths => "--app-paths",
-            Self::Mode => "--mode",
-            Self::Doctor => "--doctor",
-        }
+        SPECS
+            .iter()
+            .find(|spec| spec.command == self)
+            .map(|spec| spec.long)
+            .expect("每个命令都必须在 SPECS 里")
     }
 }
+
+/// 命令的展示信息
+pub struct CommandSpec {
+    pub command: Command,
+    pub long: &'static str,
+    pub short: Option<&'static str>,
+    pub summary: &'static str,
+}
+
+/// 全部命令；顺序即帮助文本里的顺序
+pub const SPECS: &[CommandSpec] = &[
+    CommandSpec {
+        command: Command::Help,
+        long: "--help",
+        short: Some("-h"),
+        summary: "显示本帮助",
+    },
+    CommandSpec {
+        command: Command::Version,
+        long: "--version",
+        short: Some("-v"),
+        summary: "版本号",
+    },
+    CommandSpec {
+        command: Command::BuildInfo,
+        long: "--build-info",
+        short: None,
+        summary: "构建信息：版本 / 提交 / 构建时间 / 目标平台",
+    },
+    CommandSpec {
+        command: Command::AppPaths,
+        long: "--app-paths",
+        short: None,
+        summary: "应用路径：运行形态 / 根目录 / 数据 / 缓存 / 日志 ...",
+    },
+    CommandSpec {
+        command: Command::Doctor,
+        long: "--doctor",
+        short: None,
+        summary: "诊断：构建事实 + 自检，全部通过才退 0",
+    },
+];
 
 /// 输出格式
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
-    /// 人类可读（单值裸输出；多字段对齐的 `key : value`）
+    /// 人类可读（单值命令输出裸值；多字段命令输出对齐的 `key: value`）
     Human,
     /// 单个 JSON 对象
     Json,
 }
 
-/// 一次完整的 CLI 调用
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Invocation {
-    pub command: Command,
-    pub format: Format,
+/// 一次解析的结果
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Invocation {
+    /// 命中 CLI 命令：打印后退出
+    Command { command: Command, format: Format },
+    /// 没有 CLI 意图：启动图形界面
+    Gui(Launch),
 }
 
 /// 用法错误（调用方负责 `exit(2)`）
@@ -89,23 +132,41 @@ impl fmt::Display for UsageError {
     }
 }
 
-/// 解析参数（`args` 不含程序名）
+/// 解析参数
 ///
-/// - `Ok(None)`：没有任何 CLI 意图 ⇒ 正常启动图形界面
-/// - `Ok(Some(..))`：执行该调用后退出
-/// - `Err(..)`：用法错误
-pub fn parse<I>(args: I) -> Result<Option<Invocation>, UsageError>
+/// `std::env::args()` 遇到非 UTF-8 参数会触发 panic，因此使用 `OsString`
+///
+/// 注：`args` 不含程序名
+pub fn parse<I>(args: I) -> Result<Invocation, UsageError>
 where
-    I: IntoIterator<Item = String>,
+    I: IntoIterator<Item = OsString>,
 {
     let mut command: Option<Command> = None;
     let mut format = Format::Human;
+    let mut inherited = Vec::new();
+    let mut passthrough = false;
 
     for arg in args {
-        if let Some(parsed) = Command::from_flag(&arg) {
-            // 帮助优先：带了帮助就只打帮助，不再校验其它命令
+        if passthrough {
+            inherited.push(arg);
+            continue;
+        }
+        // 非 UTF-8 只可能来自继承或外部脚本，视为位置参数，忽略
+        let Some(text) = arg.to_str() else {
+            continue;
+        };
+        if text == "--" {
+            passthrough = true;
+            continue;
+        }
+        if text == "--json" {
+            format = Format::Json;
+            continue;
+        }
+        if let Some(parsed) = Command::from_flag(text) {
+            // 帮助优先
             if parsed == Command::Help {
-                return Ok(Some(Invocation { command: parsed, format }));
+                return Ok(Invocation::Command { command: parsed, format });
             }
             if let Some(previous) = command {
                 return Err(UsageError::Conflict(previous, parsed));
@@ -113,23 +174,16 @@ where
             command = Some(parsed);
             continue;
         }
-
-        if arg == "--json" {
-            format = Format::Json;
-            continue;
+        if text.starts_with('-') {
+            return Err(UsageError::Unknown(text.to_owned()));
         }
-
-        if arg.starts_with('-') {
-            return Err(UsageError::Unknown(arg));
-        }
-
-        // 位置参数：忽略（见模块文档：更新重启会转发原启动参数）
+        // 位置参数，忽略
     }
 
     match command {
-        Some(command) => Ok(Some(Invocation { command, format })),
+        Some(command) => Ok(Invocation::Command { command, format }),
         None if format == Format::Json => Err(UsageError::MissingCommand),
-        None => Ok(None),
+        None => Ok(Invocation::Gui(Launch { inherited })),
     }
 }
 
@@ -137,54 +191,62 @@ where
 mod tests {
     use super::*;
 
-    fn parse_str(args: &[&str]) -> Result<Option<Invocation>, UsageError> {
-        parse(args.iter().map(|s| s.to_string()))
+    fn parse_str(args: &[&str]) -> Result<Invocation, UsageError> {
+        parse(args.iter().map(OsString::from))
     }
 
-    fn invocation(command: Command, format: Format) -> Option<Invocation> {
-        Some(Invocation { command, format })
+    fn command(command: Command, format: Format) -> Invocation {
+        Invocation::Command { command, format }
+    }
+
+    fn gui(inherited: &[&str]) -> Invocation {
+        Invocation::Gui(Launch {
+            inherited: inherited.iter().map(OsString::from).collect(),
+        })
+    }
+
+    #[test]
+    fn every_command_has_exactly_one_spec() {
+        assert_eq!(SPECS.len(), Command::COUNT, "新增命令必须同时加进 SPECS 与 COUNT");
+        for spec in SPECS {
+            assert_eq!(SPECS.iter().filter(|other| other.command == spec.command).count(), 1);
+        }
     }
 
     #[test]
     fn no_args_means_launch_gui() {
-        assert_eq!(parse_str(&[]), Ok(None));
+        assert_eq!(parse_str(&[]), Ok(gui(&[])));
     }
 
     #[test]
     fn positional_args_are_ignored() {
-        // 更新重启会带回原启动参数：不认识的「非 - 开头」参数不能把应用拦下来
-        assert_eq!(parse_str(&["some-file.txt"]), Ok(None));
+        assert_eq!(parse_str(&["some-file.txt"]), Ok(gui(&[])));
         assert_eq!(
-            parse_str(&["--mode", "some-file.txt"]),
-            Ok(invocation(Command::Mode, Format::Human))
+            parse_str(&["--doctor", "some-file.txt"]),
+            Ok(command(Command::Doctor, Format::Human))
         );
     }
 
     #[test]
     fn recognizes_single_command() {
-        assert_eq!(parse_str(&["-v"]), Ok(invocation(Command::Version, Format::Human)));
-        assert_eq!(parse_str(&["--version"]), Ok(invocation(Command::Version, Format::Human)));
-        assert_eq!(
-            parse_str(&["--build-info"]),
-            Ok(invocation(Command::BuildInfo, Format::Human))
-        );
-        assert_eq!(parse_str(&["--doctor"]), Ok(invocation(Command::Doctor, Format::Human)));
+        assert_eq!(parse_str(&["-v"]), Ok(command(Command::Version, Format::Human)));
+        assert_eq!(parse_str(&["--build-info"]), Ok(command(Command::BuildInfo, Format::Human)));
+        assert_eq!(parse_str(&["--doctor"]), Ok(command(Command::Doctor, Format::Human)));
     }
 
     #[test]
     fn json_is_a_modifier_in_any_position() {
         assert_eq!(
             parse_str(&["--json", "--build-info"]),
-            Ok(invocation(Command::BuildInfo, Format::Json))
+            Ok(command(Command::BuildInfo, Format::Json))
         );
         assert_eq!(
             parse_str(&["--build-info", "--json"]),
-            Ok(invocation(Command::BuildInfo, Format::Json))
+            Ok(command(Command::BuildInfo, Format::Json))
         );
-        // 重复出现无害
         assert_eq!(
             parse_str(&["--json", "--app-paths", "--json"]),
-            Ok(invocation(Command::AppPaths, Format::Json))
+            Ok(command(Command::AppPaths, Format::Json))
         );
     }
 
@@ -198,7 +260,6 @@ mod tests {
 
     #[test]
     fn unknown_flags_are_rejected() {
-        // 老实现的坑：拼错会静默启动 GUI
         assert_eq!(parse_str(&["--versionn"]), Err(UsageError::Unknown("--versionn".into())));
         assert_eq!(parse_str(&["-x"]), Err(UsageError::Unknown("-x".into())));
     }
@@ -210,7 +271,25 @@ mod tests {
 
     #[test]
     fn help_wins_over_other_commands() {
-        assert_eq!(parse_str(&["-v", "--help"]), Ok(invocation(Command::Help, Format::Human)));
-        assert_eq!(parse_str(&["-h", "--nonsense"]), Ok(invocation(Command::Help, Format::Human)));
+        assert_eq!(parse_str(&["-v", "--help"]), Ok(command(Command::Help, Format::Human)));
+        assert_eq!(parse_str(&["-h", "--nonsense"]), Ok(command(Command::Help, Format::Human)));
+    }
+
+    /// `--` 之后是继承参数
+    #[test]
+    fn double_dash_switches_to_passthrough() {
+        assert_eq!(parse_str(&["--", "-v"]), Ok(gui(&["-v"])));
+        assert_eq!(parse_str(&["--", "--json"]), Ok(gui(&["--json"])));
+        assert_eq!(parse_str(&["--", "--", "-h"]), Ok(gui(&["--", "-h"])));
+    }
+
+    /// 继承参数不参与命令判定
+    #[test]
+    fn inherited_args_never_trigger_commands() {
+        assert_eq!(parse_str(&["--", "--doctor"]), Ok(gui(&["--doctor"])));
+        assert_eq!(
+            parse_str(&["--doctor", "--", "--version"]),
+            Ok(command(Command::Doctor, Format::Human))
+        );
     }
 }
