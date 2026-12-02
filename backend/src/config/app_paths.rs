@@ -146,7 +146,7 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
         cache_dir: user_data_dir.join("cache"),
         temp_dir: user_data_dir.join("temp"),
         logs_dir: user_data_dir.join("logs"),
-        webview_dir: user_data_dir.join("cache/webview2"),
+        webview_dir: user_data_dir.join("cache").join("webview2"),
         resources_dir: match mode {
             AppMode::Develop => root_dir.join("resources"),
             AppMode::Portable | AppMode::Install(_) => root_dir,
