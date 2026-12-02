@@ -1,4 +1,4 @@
-LangString addOrReinstall ${LANG_TRADCHINESE} "新增/重新安裝軟體"
+﻿LangString addOrReinstall ${LANG_TRADCHINESE} "新增/重新安裝軟體"
 LangString alreadyInstalled ${LANG_TRADCHINESE} "已安裝"
 LangString alreadyInstalledLong ${LANG_TRADCHINESE} "自動點名軟體版本 ${VERSION} 已安裝。請選擇要執行的操作，然後點選「下一步」繼續。"
 LangString appRunning ${LANG_TRADCHINESE} "偵測到有一個自動點名軟體正在執行，請先關閉它再重試。"
@@ -26,3 +26,5 @@ LangString webview2Downloading ${LANG_TRADCHINESE} "正在下載 WebView2 啟動
 LangString webview2InstallError ${LANG_TRADCHINESE} "錯誤：WebView2 安裝失敗，結束代碼 $Webview2InstallExitCode。請嘗試重新執行安裝程式或詢問該軟體的提供商以尋求協助。"
 LangString webview2InstallSuccess ${LANG_TRADCHINESE} "WebView2 執行階段安裝完成"
 LangString deleteAppData ${LANG_TRADCHINESE} "同時刪除個人資料，如學生名單、點名記錄等。此操作無法復原，請謹慎選擇。"
+
+LangString ^Name ${LANG_TRADCHINESE} "自動點名軟體"

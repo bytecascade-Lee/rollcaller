@@ -26,3 +26,5 @@ LangString webview2Downloading ${LANG_ENGLISH} "Downloading the WebView2 bootstr
 LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $Webview2InstallExitCode. Please try running the installer again, or contact the software provider for help."
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 runtime installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Also delete personal data such as student lists and roll-call records. This cannot be undone, so please choose carefully."
+
+LangString ^Name ${LANG_ENGLISH} "rollcaller"
