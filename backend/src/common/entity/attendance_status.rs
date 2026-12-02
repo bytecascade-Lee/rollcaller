@@ -14,11 +14,11 @@ pub struct AttendanceStatus {
     pub color: String,
     pub remark: Option<String>,
 
-    #[serde(with = "crate::util::serde_utils::bool_i64")]
+    #[serde(with = "crate::util::serde::bool_i64")]
     #[ts(type = "number")]
     pub is_deleted: bool,
 
-    #[serde(with = "crate::util::serde_utils::optional_timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::optional_timestamp_iso8601")]
     #[ts(type = "string | null")]
     pub deleted_at: Option<jiff::Timestamp>,
 }

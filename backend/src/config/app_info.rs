@@ -11,11 +11,11 @@ pub struct BuildInfo {
     pub commit_hash: String,
     pub abbreviated_hash: String,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub commit_time: jiff::Timestamp,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub build_time: jiff::Timestamp,
 }

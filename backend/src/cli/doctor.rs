@@ -4,7 +4,7 @@ use super::{Format, print_json, print_rows, profile};
 use crate::config::{app_info, app_paths};
 use crate::database::pool;
 use crate::logger;
-use crate::util::time_utils::ISO8601;
+use crate::util::time::ISO8601;
 use serde::Serialize;
 use std::fs;
 use std::path::Path;

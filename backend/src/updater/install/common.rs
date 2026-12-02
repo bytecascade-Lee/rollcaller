@@ -1,6 +1,6 @@
 //! 安装器无关的公共能力：解压、Go 更新器 config 骨架。
 
-use crate::util::path_utils;
+use crate::util::path;
 use anyhow::anyhow;
 use serde_json::{Value, json};
 use std::fs;
@@ -40,7 +40,7 @@ pub(crate) fn base_config(pid: u32, log_file: &Path, launch_path: &Path, workspa
         "runtime": {
             "headless": false,
             "log": {
-                "file": path_utils::to_slash(log_file),
+                "file": path::to_slash(log_file),
                 "level": {
                     "console": "info",
                     "file": "info",
@@ -56,10 +56,10 @@ pub(crate) fn base_config(pid: u32, log_file: &Path, launch_path: &Path, workspa
         "launch": {
             "execution": {
                 "mode": "direct",
-                "path": path_utils::to_slash(launch_path),
+                "path": path::to_slash(launch_path),
             },
             "context": {
-                "workspace": path_utils::to_slash(workspace),
+                "workspace": path::to_slash(workspace),
                 "args": [],
                 "env": {},
             },

@@ -110,7 +110,7 @@ fn print_json<T: Serialize>(value: &T) -> Result<(), String> {
 
 /// 构建信息可读视图
 fn build_info_rows() -> Vec<(&'static str, String)> {
-    use crate::util::time_utils::ISO8601;
+    use crate::util::time::ISO8601;
 
     let info = app_info::app_info();
     let build = &info.build_info;

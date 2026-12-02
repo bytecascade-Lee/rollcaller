@@ -15,7 +15,7 @@ pub struct UpdateManifest {
     pub release_notes: Option<String>,
 
     #[serde(default)]
-    #[serde(with = "crate::util::serde_utils::optional_timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::optional_timestamp_iso8601")]
     #[ts(type = "string | null")]
     pub publish_date: Option<jiff::Timestamp>,
 

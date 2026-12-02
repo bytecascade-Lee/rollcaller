@@ -3,7 +3,7 @@
 use crate::updater::model::{ManifestDigest, UpdateManifest};
 use crate::updater::remote::fetch;
 use crate::updater::verify::{verify_manifest, verify_sha256};
-use crate::util::fs_utils;
+use crate::util::fs as fs_utils;
 use anyhow::{Context, anyhow};
 use reqwest::Client;
 use std::fs;

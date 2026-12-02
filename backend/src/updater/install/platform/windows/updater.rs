@@ -7,7 +7,7 @@ use crate::updater::model::Artifact;
 use crate::updater::paths;
 use crate::updater::urls;
 use crate::updater::verify::{verify_artifact, verify_sha256};
-use crate::util::fs_utils;
+use crate::util::fs as fs_utils;
 use anyhow::{Context, anyhow};
 use std::fs;
 use std::path::{Path, PathBuf};

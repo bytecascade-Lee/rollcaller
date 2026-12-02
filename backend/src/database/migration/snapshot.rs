@@ -71,7 +71,7 @@ fn prune(source: &Path, keep: Option<usize>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time_utils::current_timestamp_millis;
+    use crate::util::time::current_timestamp_millis;
     use rbdc_sqlite::SqliteDriver;
     use std::time::{Duration, SystemTime};
 

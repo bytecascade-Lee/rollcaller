@@ -7,7 +7,7 @@ mod migrate;
 mod snapshot;
 mod sql;
 
-use crate::util::time_utils::current_iso_8601;
+use crate::util::time::current_iso_8601;
 use anyhow::{Context, Result, anyhow};
 use rbatis::RBatis;
 use std::collections::BTreeSet;
@@ -133,7 +133,7 @@ async fn restore_foreign_keys(tx: &rbatis::RBatisTxExecutor) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time_utils::current_timestamp_millis;
+    use crate::util::time::current_timestamp_millis;
     use rbdc_sqlite::SqliteDriver;
     use std::path::PathBuf;
 

@@ -6,7 +6,7 @@
 use crate::config::app_paths::AppMode;
 use crate::updater::install::common::{base_config, extract_zip};
 use crate::updater::paths;
-use crate::util::path_utils;
+use crate::util::path;
 use anyhow::anyhow;
 use semver::Version;
 use serde_json::json;
@@ -14,7 +14,7 @@ use std::path::Path;
 
 /// 便携版完整安装编排（返回即表示更新器已启动，调用方应随即退出）
 pub fn install_portable(zip_path: &Path, from: &Version, to: &Version) -> anyhow::Result<()> {
-    let exe_path = path_utils::current_exe_clean()?;
+    let exe_path = path::current_exe_clean()?;
     let target_dir = exe_path
         .parent()
         .map(Path::to_path_buf)
@@ -52,20 +52,20 @@ fn compose_config(
 ) -> serde_json::Value {
     let mut config = base_config(pid, log_file, exe_path, target_dir);
     config["update"] = json!({
-        "source": path_utils::to_slash(source_dir),
-        "target": path_utils::to_slash(target_dir),
-        "preserve": [path_utils::to_slash(data_dir)],
+        "source": path::to_slash(source_dir),
+        "target": path::to_slash(target_dir),
+        "preserve": [path::to_slash(data_dir)],
         "cleanBeforeCopy": true,
         "backup": {
             "enabled": true,
-            "location": path_utils::to_slash(backup_dir),
-            "exclude": [path_utils::to_slash(data_dir)],
+            "location": path::to_slash(backup_dir),
+            "exclude": [path::to_slash(data_dir)],
             "cleanupOnSuccess": false,
         },
     });
     config["rollback"] = json!({
         "enabled": true,
-        "fallbackExecutable": path_utils::to_slash(exe_path),
+        "fallbackExecutable": path::to_slash(exe_path),
         "maxAttempts": 2,
     });
     config
