@@ -1,6 +1,7 @@
 use crate::config::{app_info, app_paths};
 use crate::database::{bootstrap, pool};
 use crate::logger;
+use crate::startup::Launch;
 use anyhow::{Context, Result, anyhow};
 use std::fs;
 use std::io;
@@ -20,9 +21,9 @@ use tracing::{debug, info};
 ///
 /// 任一步骤失败都会返回错误，由调用方（Tauri setup 钩子）弹出原生对话框提示，
 /// 避免打包后应用启动失败却无任何报错输出。
-pub async fn init() -> Result<()> {
+pub async fn init(launch: &Launch) -> Result<()> {
     logger::init();
-    log_identity();
+    log_identity(launch);
     debug!("应用路径：{}", serde_json::to_string(app_paths::paths()).unwrap_or_default());
 
     ensure_directories()?;
@@ -35,7 +36,7 @@ pub async fn init() -> Result<()> {
 /// 启动身份行：版本 / 形态 / 构建提交
 ///
 /// 排障时用户能给的第一份材料，也是「换了个版本以后就不对」这类反馈唯一的判断依据。
-fn log_identity() {
+fn log_identity(launch: &Launch) {
     let meta = app_info::app_info();
     info!(
         version = %meta.version,
@@ -44,6 +45,9 @@ fn log_identity() {
         commit = %meta.build_info.abbreviated_hash,
         "启动"
     );
+    if !launch.inherited.is_empty() {
+        info!(inherited = ?launch.inherited, "继承的启动参数");
+    }
 }
 
 /// 注册进程退出前的清理钩子（供更新安装链路 spawn 成功后统一执行）
