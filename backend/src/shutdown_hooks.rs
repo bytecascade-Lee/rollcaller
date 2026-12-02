@@ -76,6 +76,36 @@ pub async fn finish_and_exit(code: i32) -> ! {
     std::process::exit(code);
 }
 
+/// 注册 Ctrl+C / Ctrl+Break 处理
+pub fn install_interrupt_handler() {
+    use windows_sys::Win32::System::Console::SetConsoleCtrlHandler;
+    unsafe { SetConsoleCtrlHandler(Some(on_console_ctrl), 1) };
+}
+
+/// 回调在系统线程上，必须立刻返回，收尾挪到独立线程
+unsafe extern "system" fn on_console_ctrl(event: u32) -> i32 {
+    use windows_sys::Win32::System::Console::{CTRL_BREAK_EVENT, CTRL_C_EVENT};
+    match event {
+        CTRL_C_EVENT | CTRL_BREAK_EVENT => {
+            std::thread::spawn(shutdown_from_console);
+            1
+        }
+        _ => 0,
+    }
+}
+
+fn shutdown_from_console() {
+    static INTERRUPTED: AtomicBool = AtomicBool::new(false);
+
+    // 第二次 Ctrl+C 表示不再等待收尾
+    if INTERRUPTED.swap(true, Ordering::SeqCst) {
+        std::process::exit(0);
+    }
+
+    tracing::info!("收到控制台中断信号，正在退出");
+    tauri::async_runtime::block_on(finish_and_exit(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
