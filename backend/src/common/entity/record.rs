@@ -15,7 +15,7 @@ pub struct Record {
     pub attendance_status: i8,
     pub remark: Option<String>,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub rollcall_at: jiff::Timestamp,
     pub session_id: String,
@@ -45,25 +45,25 @@ pub struct RecordTable {
     pub attendance_status: i8,
     pub remark: Option<String>,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub rollcall_at: jiff::Timestamp,
 
     pub session_id: String,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub created_at: jiff::Timestamp,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub updated_at: jiff::Timestamp,
 
-    #[serde(with = "crate::util::serde_utils::bool_i64")]
+    #[serde(with = "crate::util::serde::bool_i64")]
     #[ts(type = "number")]
     pub is_deleted: bool,
 
-    #[serde(with = "crate::util::serde_utils::optional_timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::optional_timestamp_iso8601")]
     #[ts(type = "string | null")]
     pub deleted_at: Option<jiff::Timestamp>,
 }
@@ -78,7 +78,7 @@ pub struct RollcallRecord {
     pub attendance_status: i8,
     pub remark: Option<String>,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub rollcall_at: jiff::Timestamp,
 

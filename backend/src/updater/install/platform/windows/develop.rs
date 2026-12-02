@@ -7,7 +7,7 @@ use crate::config::app_paths::AppMode;
 use crate::updater::constant::DEVELOP_UPDATE_BIN_NAME;
 use crate::updater::install::common::{base_config, extract_zip};
 use crate::updater::paths;
-use crate::util::path_utils;
+use crate::util::path;
 use anyhow::anyhow;
 use semver::Version;
 use serde_json::json;
@@ -18,7 +18,7 @@ const PAYLOAD_BIN_NAME: &str = "rollcaller.exe";
 
 /// Develop 更新：解压 → 载荷归一 → 组装 config → spawn updater（返回即表示调用方应退出）
 pub fn install_develop(zip_path: &Path, from: &Version, to: &Version) -> anyhow::Result<()> {
-    let exe_path = path_utils::current_exe_clean()?;
+    let exe_path = path::current_exe_clean()?;
     let target_dir = exe_path
         .parent()
         .map(Path::to_path_buf)
@@ -87,8 +87,8 @@ fn compose_config(pid: u32, source_dir: &Path, target_dir: &Path, launch_path: &
 
     let mut config = base_config(pid, log_file, launch_path, workspace);
     config["update"] = json!({
-        "source": path_utils::to_slash(source_dir),
-        "target": path_utils::to_slash(target_dir),
+        "source": path::to_slash(source_dir),
+        "target": path::to_slash(target_dir),
         "preserve": [],
         "cleanBeforeCopy": false,
         "backup": {
