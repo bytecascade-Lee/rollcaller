@@ -1,7 +1,7 @@
 use crate::common::entity::student::Student;
 use crate::common::entity::student::StudentTable;
 use crate::common::enums::student::{StudentBatchCreateResult, StudentSingleCreateResult, StudentSingleUpdate};
-use crate::repo::student_repo;
+use crate::repo::student;
 use anyhow::anyhow;
 use rbatis::RBatis;
 use rbatis::executor::Executor;
@@ -70,7 +70,7 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
             //* 3.1.2 已删除且其他字段相同
             // 执行恢复
             if exist.name == student.name {
-                student_repo::restore(&mut tx, vec![exist.id]).await?;
+                student::restore(&mut tx, vec![exist.id]).await?;
                 tx.commit().await?;
                 debug!(id = exist.id, student_no = %student.student_no, "恢复已删除的学生");
                 //~ 此处的查询可不必，只需要将exist的is_deleted设为false，deleted_at设为None即可
@@ -82,8 +82,8 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
                 Some(decision) => {
                     if decision {
                         //* 3.1.3 用户同意覆写
-                        student_repo::update_name(&mut tx, exist.id, &student.name).await?;
-                        student_repo::restore(&mut tx, vec![exist.id]).await?;
+                        student::update_name(&mut tx, exist.id, &student.name).await?;
+                        student::restore(&mut tx, vec![exist.id]).await?;
                         tx.commit().await?;
                         debug!(id = exist.id, student_no = %student.student_no, name = %student.name, "覆写并恢复已删除的学生");
                         //~ 此处的查询可不必，只需要将exist的name设为新值即可
@@ -306,16 +306,16 @@ pub async fn batch_create(
     // 执行恢复操作
     let restored_ids: Vec<i64> = to_restore.iter().map(|s| s.id).collect();
     if !to_restore.is_empty() {
-        student_repo::restore(&mut tx, restored_ids.clone()).await?;
+        student::restore(&mut tx, restored_ids.clone()).await?;
     }
 
     // 执行覆写事务
     let override_ids: Vec<i64> = to_override.iter().map(|(_, st)| st.id).collect();
     if !to_override.is_empty() {
         for (s, st) in to_override {
-            student_repo::update_name(&mut tx, st.id, &s.name).await?;
+            student::update_name(&mut tx, st.id, &s.name).await?;
         }
-        student_repo::restore(&mut tx, override_ids.clone()).await?;
+        student::restore(&mut tx, override_ids.clone()).await?;
     }
 
     // 提交事务
@@ -386,7 +386,7 @@ pub async fn update(rb: &RBatis, student: Student) -> anyhow::Result<StudentSing
 pub async fn delete(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
     let count = ids.len();
     let mut tx = rb.acquire_begin().await?;
-    student_repo::delete(&mut tx, ids).await?;
+    student::delete(&mut tx, ids).await?;
     tx.commit().await?;
     info!(count, "删除学生（软删除）");
     Ok(())
@@ -396,7 +396,7 @@ pub async fn delete(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
 pub async fn restore(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
     let count = ids.len();
     let mut tx = rb.acquire_begin().await?;
-    student_repo::restore(&mut tx, ids).await?;
+    student::restore(&mut tx, ids).await?;
     tx.commit().await?;
     info!(count, "恢复学生");
     Ok(())
