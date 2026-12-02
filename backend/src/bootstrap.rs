@@ -1,5 +1,5 @@
 use crate::config::{app_info, app_paths};
-use crate::database::{database_bootstrap, database_pool};
+use crate::database::{bootstrap, pool};
 use crate::logger;
 use anyhow::{Context, Result, anyhow};
 use std::fs;
@@ -27,7 +27,7 @@ pub async fn init() -> Result<()> {
 
     ensure_directories()?;
     ensure_data_dir_writable()?;
-    database_bootstrap::init().await?;
+    bootstrap::init().await?;
     register_exit_hooks();
     Ok(())
 }
@@ -52,7 +52,7 @@ fn log_identity() {
 /// 无需注册。
 fn register_exit_hooks() {
     crate::shutdown_hooks::register(|| async {
-        if let Err(e) = database_pool::close().await {
+        if let Err(e) = pool::close().await {
             tracing::error!("退出前关闭数据库失败：{e}");
         }
     });

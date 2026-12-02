@@ -148,7 +148,7 @@ cd ./backend && cargo tauri build
 | File                                                        | Role                                  |
 |-------------------------------------------------------------|---------------------------------------|
 | `backend/src/main.rs` + `lib.rs`                            | App entry + Tauri bootstrap           |
-| `backend/src/database/database_pool.rs`                     | DB connection singleton               |
+| `backend/src/database/pool.rs`                     | DB connection singleton               |
 | `backend/src/common/entity/student.rs`                      | Student + StudentTable                |
 | `backend/src/common/entity/record.rs`                       | Record + RecordTable + RollcallRecord |
 | `backend/src/common/enums/student.rs`                       | Create/update result enums            |
