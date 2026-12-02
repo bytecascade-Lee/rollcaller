@@ -1,7 +1,7 @@
 use crate::cmd::{IpcTimer, ipc_err};
 use crate::common::entity::import::SheetPreview;
 use crate::common::enums::student::StudentBatchCreateResult;
-use crate::database::database_pool;
+use crate::database::pool;
 use crate::service::import;
 use std::collections::HashMap;
 use std::path::Path;
@@ -31,7 +31,7 @@ pub async fn import_excel(
     decisions: HashMap<String, bool>,
 ) -> Result<StudentBatchCreateResult, String> {
     let _timer = IpcTimer::new("import_excel");
-    let rb = database_pool::database().await.map_err(|e| ipc_err("import_excel", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("import_excel", e))?;
     let path = Path::new(&file_path);
     import::import(&rb, path, &sheet_name, header_rows, student_no_column, name_column, decisions)
         .await

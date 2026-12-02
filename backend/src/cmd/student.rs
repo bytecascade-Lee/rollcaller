@@ -1,14 +1,14 @@
 use crate::cmd::{IpcTimer, ipc_err};
 use crate::common::entity::student::{Student, StudentTable};
 use crate::common::enums::student::{StudentSingleCreateResult, StudentSingleUpdate};
-use crate::database::database_pool;
+use crate::database::pool;
 use crate::service::student;
 
 /// 列出所有活跃学生
 #[tauri::command]
 pub async fn student_list() -> Result<Vec<StudentTable>, String> {
     let _timer = IpcTimer::new("student_list");
-    let rb = database_pool::database().await.map_err(|e| ipc_err("student_list", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("student_list", e))?;
     student::get_all(&*rb).await.map_err(|e| ipc_err("student_list", e))
 }
 
@@ -21,9 +21,7 @@ pub async fn student_list() -> Result<Vec<StudentTable>, String> {
 #[tauri::command]
 pub async fn student_single_create(student: Student, overwrite: Option<bool>) -> Result<StudentSingleCreateResult, String> {
     let _timer = IpcTimer::new("student_single_create");
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_single_create", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("student_single_create", e))?;
     student::create(&rb, student, overwrite)
         .await
         .map_err(|e| ipc_err("student_single_create", e))
@@ -35,9 +33,7 @@ pub async fn student_single_create(student: Student, overwrite: Option<bool>) ->
 #[tauri::command]
 pub async fn student_single_update(student: Student) -> Result<StudentSingleUpdate, String> {
     let _timer = IpcTimer::new("student_single_update");
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_single_update", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("student_single_update", e))?;
     student::update(&rb, student)
         .await
         .map_err(|e| ipc_err("student_single_update", e))
@@ -47,9 +43,7 @@ pub async fn student_single_update(student: Student) -> Result<StudentSingleUpda
 #[tauri::command]
 pub async fn student_batch_delete(ids: Vec<i64>) -> Result<(), String> {
     let _timer = IpcTimer::new("student_batch_delete");
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_batch_delete", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("student_batch_delete", e))?;
     student::delete(&rb, ids)
         .await
         .map_err(|e| ipc_err("student_batch_delete", e))
@@ -59,9 +53,7 @@ pub async fn student_batch_delete(ids: Vec<i64>) -> Result<(), String> {
 #[tauri::command]
 pub async fn student_batch_restore(ids: Vec<i64>) -> Result<(), String> {
     let _timer = IpcTimer::new("student_batch_restore");
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_batch_restore", e))?;
+    let rb = pool::database().await.map_err(|e| ipc_err("student_batch_restore", e))?;
     //~ 恢复后不必再次查询，直接修改 is_deleted 为 0、deleted_at 为 None 即可
     student::restore(&rb, ids)
         .await

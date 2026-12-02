@@ -2,7 +2,7 @@
 
 use super::{app_paths_rows, build_info_rows, print_json, print_rows};
 use crate::config::{app_info, app_paths};
-use crate::database::database_pool;
+use crate::database::pool;
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
@@ -104,7 +104,7 @@ fn writable_dir(name: &'static str, dir: &Path) -> Check {
 /// - 存在 -> 说明大小
 /// - 不存在 -> 首次启动前的正常状态
 fn database_file() -> Check {
-    let path = database_pool::db_path();
+    let path = pool::db_path();
     match fs::metadata(&path) {
         Ok(meta) => Check {
             name: "database_file",

@@ -1,6 +1,6 @@
 use crate::config::app_paths;
-use crate::database::database_pool::{database, db_path};
 use crate::database::migration;
+use crate::database::pool::{database, db_path};
 use anyhow::{Context, Result};
 
 pub async fn init() -> Result<()> {
