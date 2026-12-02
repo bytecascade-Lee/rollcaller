@@ -1,3 +1,4 @@
+use crate::startup::Launch;
 use crate::state::nav::NavState;
 use crate::windows::app_window;
 use crate::windows::common::WindowKind;
@@ -5,32 +6,42 @@ use tauri::Manager;
 use updater::state::UpdaterState;
 
 mod bootstrap;
-pub mod cli;
+mod cli;
 mod cmd;
 mod common;
 mod config;
-pub mod console;
+mod console;
 mod credential;
 mod database;
 mod logger;
 mod repo;
 mod service;
 mod shutdown_hooks;
+mod startup;
 mod state;
-pub mod updater;
+mod updater;
 mod util;
 mod windows;
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub async fn run() {
+/// 进程入口
+///
+/// 首先解释命令行参数，未命中时进入图形界面
+pub fn start() -> ! {
+    let launch = cli::parse_or_exit();
+    console::attach(console::Policy::OptIn);
+    tauri::async_runtime::block_on(run(launch));
+    std::process::exit(0)
+}
+
+async fn run(launch: Launch) {
     tauri::Builder::default()
-        // 更新管线共享状态（最近一次 check 结果 + 防重入标志）
+        // 更新管线共享状态
         .manage(UpdaterState::default())
-        // 跨窗口导航的待取载荷（每个窗口一个单槽）
+        // 跨窗口导航的待取载荷
         .manage(NavState::default())
-        .setup(|app| init(app))
+        .setup(move |app| init(app, launch))
         .on_window_event(|window, event| {
-            // 窗口销毁时清掉它的待取载荷：否则窗口重建后的首帧会应用一个早就过期的导航
+            // 窗口销毁时清掉待取载荷
             if let tauri::WindowEvent::Destroyed = event
                 && let Some(kind) = WindowKind::from_host(window.label())
             {
@@ -94,17 +105,13 @@ pub async fn run() {
         .expect("error while running tauri application");
 }
 
-/// Tauri setup 钩子：创建主窗口并异步执行启动初始化
-///
-/// 初始化（目录准备、数据目录读写校验、数据库迁移）通过
-/// `tauri::async_runtime::spawn` 异步执行，避免阻塞主线程；
-/// 失败时弹出原生错误对话框提示，解决打包后启动失败无任何报错输出的问题。
-fn init(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    console::install_interrupt_handler();
+/// Tauri setup 钩子，创建主窗口并异步执行启动初始化
+fn init(app: &mut tauri::App, launch: Launch) -> Result<(), Box<dyn std::error::Error>> {
+    shutdown_hooks::install_interrupt_handler();
 
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = bootstrap::init().await {
+        if let Err(e) = bootstrap::init(&launch).await {
             bootstrap::show_fatal_error(&handle, e);
         }
     });
