@@ -134,8 +134,12 @@ pub fn init() {
     // 回收必须在 `build()` 之前，appender 一旦构造就会创建 0 字节当期文件，
     // 之后回收会把它当空文件删掉；而 Rust 在 Windows 上采用 `FILE_SHARE_DELETE`
     // 的方式打开文件，删除会成功，但后续写入静默丢失。
-    let text_report = retention::prune(&file_dir(), &policy.retention);
-    let telemetry_report = retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY);
+    // debug 模式下不进行回收
+    #[cfg(not(debug_assertions))]
+    {
+        let text_report = retention::prune(&file_dir(), &policy.retention);
+        let telemetry_report = retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY);
+    }
 
     let (subscriber, level_handle) = build(&policy);
     tracing::subscriber::set_global_default(subscriber).expect("Failed to set up global log subscriber.");
@@ -144,8 +148,13 @@ pub fn init() {
     LogTracer::init().expect("Failed to bridge log to tracing.");
 
     // 订阅器装好后报告
-    report("f", &text_report, &policy.retention);
-    report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+    #[cfg(debug_assertions)]
+    tracing::debug!("debug 模式下不进行日志回收");
+    #[cfg(not(debug_assertions))]
+    {
+        report("f", &text_report, &policy.retention);
+        report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+    }
 
     tracing::info!(
         level = %policy.level,
