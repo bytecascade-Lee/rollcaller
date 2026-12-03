@@ -2,6 +2,7 @@ use crate::config::{app_info, app_paths};
 use crate::database::{bootstrap, pool};
 use crate::logger;
 use crate::startup::Launch;
+use crate::state::identity;
 use anyhow::{Context, Result, anyhow};
 use std::fs;
 use std::io;
@@ -33,9 +34,7 @@ pub async fn init(launch: &Launch) -> Result<()> {
     Ok(())
 }
 
-/// 启动身份行：版本 / 形态 / 构建提交
-///
-/// 排障时用户能给的第一份材料，也是「换了个版本以后就不对」这类反馈唯一的判断依据。
+/// 启动身份行：版本 / 形态 / 构建提交 / 本机标识
 fn log_identity(launch: &Launch) {
     let meta = app_info::app_info();
     info!(
@@ -43,6 +42,7 @@ fn log_identity(launch: &Launch) {
         mode = %app_paths::current_mode().slug(),
         target = %meta.target,
         commit = %meta.build_info.abbreviated_hash,
+        identity = %identity::get().id,
         "启动"
     );
     if !launch.inherited.is_empty() {

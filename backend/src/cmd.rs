@@ -3,6 +3,7 @@ pub mod app_paths;
 pub mod attendance_status;
 pub mod export;
 pub mod help;
+pub mod identity;
 pub mod import;
 pub mod logger;
 pub mod nav;
