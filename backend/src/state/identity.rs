@@ -148,16 +148,16 @@ fn rotate(path: &Path, previous: Option<Uuid>) -> Result<Identity> {
 mod tests {
     use super::*;
 
-    /// 每个测试一个独立目录：互不干扰，也不碰 `app_paths` 的测试分支
-    fn temp_dir() -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-identity-{}", Uuid::new_v4()));
-        fs::create_dir_all(&dir).expect("创建临时目录失败");
+    /// 每次调用一个独立子目录
+    fn test_dir() -> PathBuf {
+        let dir = app_paths::config_dir().join(format!("identity-{}", &Uuid::new_v4().to_string()[..8]));
+        fs::create_dir_all(&dir).expect("创建测试目录失败");
         dir
     }
 
     #[test]
     fn creates_then_reuses() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
 
         let first = load_or_create(&path);
         assert!(path.is_file(), "首次加载应写盘");
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn corrupt_file_is_replaced() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         fs::write(&path, "{ 这不是 JSON").unwrap();
 
         let identity = load_or_create(&path);
@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn empty_file_is_replaced() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         fs::write(&path, "").unwrap();
 
         let identity = load_or_create(&path);
@@ -189,7 +189,7 @@ mod tests {
 
     #[test]
     fn invalid_uuid_is_replaced() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         fs::write(
             &path,
             r#"{"version":1,"id":"not-a-uuid","created_at":"2026-12-03T13:00:00.000Z"}"#,
@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn newer_version_is_still_used() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         let id = Uuid::new_v4();
         fs::write(
             &path,
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn rotate_replaces_id_on_disk() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         let first = load_or_create(&path);
 
         let second = rotate(&path, Some(first.id)).unwrap();
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn json_shape() {
-        let path = temp_dir().join(FILENAME);
+        let path = test_dir().join(FILENAME);
         let identity = load_or_create(&path);
 
         let text = fs::read_to_string(&path).unwrap();
