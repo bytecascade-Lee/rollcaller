@@ -1,13 +1,13 @@
 //! 自定义 serde 适配器
 
-use crate::util::time::ISO8601;
-use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::str::FromStr;
 
 /// `Timestamp` <-> 规范 ISO 8601
 pub mod timestamp_iso8601 {
     use super::*;
+    use crate::util::time::ISO8601;
+    use jiff::Timestamp;
 
     pub fn serialize<S>(value: &Timestamp, serializer: S) -> Result<S::Ok, S::Error>
     where
@@ -28,6 +28,8 @@ pub mod timestamp_iso8601 {
 /// `Option<Timestamp>` <-> 规范 ISO 8601 或 `null`
 pub mod optional_timestamp_iso8601 {
     use super::*;
+    use crate::util::time::ISO8601;
+    use jiff::Timestamp;
 
     struct ISOStr<'a>(&'a Timestamp);
 
@@ -60,6 +62,28 @@ pub mod optional_timestamp_iso8601 {
     }
 }
 
+/// `Uuid` <-> 小写带连字符的字符串
+pub mod uuid_string {
+    use super::*;
+    use uuid::Uuid;
+
+    pub fn serialize<S>(uuid: &Uuid, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        // Uuid 的 Display 实现默认就是小写带连字符的格式
+        serializer.collect_str(uuid)
+    }
+
+    pub fn deserialize<'de, D>(deserializer: D) -> Result<Uuid, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let text = String::deserialize(deserializer)?;
+        Uuid::from_str(&text).map_err(serde::de::Error::custom)
+    }
+}
+
 /// `bool` <-> `0` / `1`
 pub mod bool_i64 {
     use super::*;
@@ -88,9 +112,12 @@ pub mod bool_i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::util::time::ISO8601;
+    use jiff::Timestamp;
     use serde::{Deserialize, Serialize};
+    use uuid::Uuid;
 
-    /// 测试用的结构体，应用三个适配器
+    /// 测试用的结构体，应用四个适配器
     #[derive(Debug, Serialize, Deserialize, PartialEq)]
     struct TestStruct {
         #[serde(with = "timestamp_iso8601")]
@@ -98,6 +125,9 @@ mod tests {
 
         #[serde(with = "optional_timestamp_iso8601")]
         pub opt_ts: Option<Timestamp>,
+
+        #[serde(with = "uuid_string")]
+        pub uuid: Uuid,
 
         #[serde(with = "bool_i64")]
         pub flag: bool,
@@ -108,6 +138,7 @@ mod tests {
         let original = TestStruct {
             ts: Timestamp::from_millisecond(1_700_000_000_000).unwrap(),
             opt_ts: Some(Timestamp::from_millisecond(1_700_000_000_001).unwrap()),
+            uuid: Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").expect("此处 UUID 必须可以解析"),
             flag: true,
         };
 
@@ -115,6 +146,7 @@ mod tests {
         let expected = serde_json::json!({
             "ts": "2023-11-14T22:13:20.000Z",
             "opt_ts": "2023-11-14T22:13:20.001Z",
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
             "flag": 1,
         });
         assert_eq!(json, expected);
@@ -128,6 +160,7 @@ mod tests {
         let original = TestStruct {
             ts: Timestamp::from_millisecond(1_700_000_000_000).unwrap(),
             opt_ts: None,
+            uuid: Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").expect("此处 UUID 必须可以解析"),
             flag: false,
         };
 
@@ -135,6 +168,7 @@ mod tests {
         let expected = serde_json::json!({
             "ts": "2023-11-14T22:13:20.000Z",
             "opt_ts": null,
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
             "flag": 0,
         });
         assert_eq!(json, expected);
@@ -152,10 +186,48 @@ mod tests {
             ("2023-11-15T06:13:20+08:00", "2023-11-14T22:13:20.000Z"),
         ];
         for (input, expected) in cases {
-            let json = serde_json::json!({ "ts": input, "opt_ts": null, "flag": 1 });
+            let json = serde_json::json!({
+                "ts": input,
+                "opt_ts": null,
+                "uuid": "550e8400-e29b-41d4-a716-446655440000",
+                "flag": 1
+            });
             let parsed: TestStruct = serde_json::from_value(json).unwrap();
             assert_eq!(ISO8601(&parsed.ts).to_string(), expected, "输入 {input}");
         }
+    }
+
+    #[test]
+    fn test_deserialize_invalid_timestamp() {
+        // 必填字段非法即报错
+        let json = serde_json::json!({
+            "ts": "not-a-date",
+            "opt_ts": null,
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+            "flag": 1,
+        });
+        assert!(serde_json::from_value::<TestStruct>(json).is_err());
+
+        // 可选字段非法按 None 处理
+        let json = serde_json::json!({
+            "ts": "2023-11-14T22:13:20.000Z",
+            "opt_ts": "not-a-date",
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
+            "flag": 1,
+        });
+        let parsed: TestStruct = serde_json::from_value(json).unwrap();
+        assert_eq!(parsed.opt_ts, None);
+    }
+
+    #[test]
+    fn test_deserialize_invalid_uuid() {
+        let json = serde_json::json!({
+            "ts": "2023-11-14T22:13:20.000Z",
+            "opt_ts": null,
+            "uuid": "not-a-uuid",
+            "flag": 1,
+        });
+        assert!(serde_json::from_value::<TestStruct>(json).is_err());
     }
 
     #[test]
@@ -163,6 +235,7 @@ mod tests {
         let json = serde_json::json!({
             "ts": "2023-11-14T22:13:20.000Z",
             "opt_ts": null,
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
             "flag": 42,  // 非法值
         });
 
@@ -173,30 +246,11 @@ mod tests {
     }
 
     #[test]
-    fn test_deserialize_invalid_timestamp() {
-        // 必填字段非法即报错
-        let json = serde_json::json!({
-            "ts": "not-a-date",
-            "opt_ts": null,
-            "flag": 1,
-        });
-        assert!(serde_json::from_value::<TestStruct>(json).is_err());
-
-        // 可选字段非法按 None 处理
-        let json = serde_json::json!({
-            "ts": "2023-11-14T22:13:20.000Z",
-            "opt_ts": "not-a-date",
-            "flag": 1,
-        });
-        let parsed: TestStruct = serde_json::from_value(json).unwrap();
-        assert_eq!(parsed.opt_ts, None);
-    }
-
-    #[test]
     fn test_millisecond_integer_is_rejected() {
         let json = serde_json::json!({
             "ts": 1_700_000_000_000_i64,
             "opt_ts": null,
+            "uuid": "550e8400-e29b-41d4-a716-446655440000",
             "flag": 1,
         });
         assert!(serde_json::from_value::<TestStruct>(json).is_err());
