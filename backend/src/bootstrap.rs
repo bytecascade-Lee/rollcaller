@@ -3,7 +3,7 @@ use crate::database::{bootstrap, pool};
 use crate::logger;
 use crate::startup::Launch;
 use crate::state::identity;
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Result, anyhow};
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -66,19 +66,35 @@ fn register_exit_hooks() {
 
 /// 创建应用运行所需的全部目录
 fn ensure_directories() -> Result<()> {
-    let dirs = [
+    let mut created: Vec<&Path> = Vec::new();
+    let mut failed: Vec<(&Path, io::Error)> = Vec::new();
+
+    for dir in [
         app_paths::config_dir(),
         app_paths::data_dir(),
         app_paths::cache_dir(),
         app_paths::temp_dir(),
         app_paths::logs_dir(),
         app_paths::webview2_dir(),
-    ];
-    for dir in dirs {
-        fs::create_dir_all(dir).with_context(|| format!("创建目录失败: {}", dir.display()))?;
-        info!("目录已就绪: {}", dir.display());
+    ] {
+        match fs::create_dir_all(dir) {
+            Ok(()) => created.push(dir),
+            Err(error) => failed.push((dir, error)),
+        }
     }
-    Ok(())
+
+    info!(count = created.len(), "目录已就绪");
+
+    if failed.is_empty() {
+        return Ok(());
+    }
+
+    let detail = failed
+        .iter()
+        .map(|(dir, error)| format!("{} ({error})", dir.display()))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Err(anyhow!("创建目录失败: {detail}"))
 }
 
 /// 校验数据目录可读可写
