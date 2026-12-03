@@ -1,5 +1,6 @@
 export * from "./AttendanceStatus"
 export * from "./AppInfo"
+export * from "./Identity";
 export * from "./AppMode";
 export * from "./Installer";
 export * from "./NavItem";
