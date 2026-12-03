@@ -111,9 +111,12 @@ async fn run(launch: Launch) {
 fn init(app: &mut tauri::App, launch: Launch) -> Result<(), Box<dyn std::error::Error>> {
     shutdown_hooks::install_interrupt_handler();
 
+    // 同步段，日志与本机身份必须在窗口存在之前就位
+    bootstrap::prepare(&launch);
+
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = bootstrap::init(&launch).await {
+        if let Err(e) = bootstrap::init().await {
             bootstrap::show_fatal_error(&handle, e);
         }
     });

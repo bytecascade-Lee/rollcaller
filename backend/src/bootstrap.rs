@@ -9,22 +9,23 @@ use std::io;
 use std::path::Path;
 use tracing::{debug, info};
 
-/// 启动初始化：统筹整个启动流程
+/// 启动前段（同步）：日志与启动身份行
+pub fn prepare(launch: &Launch) {
+    logger::init();
+    information(launch);
+}
+
+/// 启动后段（异步）：统筹目录、数据目录与数据库
 ///
 /// 执行顺序：
-/// 1. 初始化日志系统——最先，之后每一步的输出与失败原因都能落进日志；也可先于
-///    目录准备调用（`crate::logger::build` 建不出文件层时降级，不 panic）
-/// 2. 打印启动身份行（版本 / 形态 / 构建提交）
-/// 3. 回显应用路径（与 `--app-paths` 同形的单行 JSON，debug 级）
-/// 4. 创建应用运行所需的全部目录（config / data / cache / temp / logs / webview）
-/// 5. 校验数据目录可读可写（打包后的常见失败点：安装目录不可写）
-/// 6. 初始化数据库连接池并执行迁移
+/// 1. 回显应用路径
+/// 2. 创建应用运行所需的全部目录
+/// 3. 校验数据目录可读可写
+/// 4. 初始化数据库连接池并执行迁移
 ///
 /// 任一步骤失败都会返回错误，由调用方（Tauri setup 钩子）弹出原生对话框提示，
 /// 避免打包后应用启动失败却无任何报错输出。
-pub async fn init(launch: &Launch) -> Result<()> {
-    logger::init();
-    log_identity(launch);
+pub async fn init() -> Result<()> {
     debug!("应用路径：{}", serde_json::to_string(app_paths::paths()).unwrap_or_default());
 
     ensure_directories()?;
@@ -34,8 +35,9 @@ pub async fn init(launch: &Launch) -> Result<()> {
     Ok(())
 }
 
-/// 启动身份行：版本 / 形态 / 构建提交 / 本机标识
-fn log_identity(launch: &Launch) {
+/// 启动信息行：版本 / 形态 / 构建提交 / 本机标识
+fn information(launch: &Launch) {
+    identity::init();
     let meta = app_info::app_info();
     info!(
         version = %meta.version,
