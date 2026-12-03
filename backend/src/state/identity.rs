@@ -10,7 +10,7 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 use tracing::{debug, info, warn};
 use ts_rs::TS;
 use uuid::Uuid;
@@ -51,26 +51,25 @@ impl Identity {
     }
 }
 
-/// 进程内缓存
-static IDENTITY: LazyLock<RwLock<Option<Identity>>> = LazyLock::new(|| RwLock::new(None));
+/// 进程内身份
+///
+/// `init` 填好之后不再变动，直到 `reset`
+static IDENTITY: RwLock<Option<Identity>> = RwLock::new(None);
+
+/// 读盘并填入缓存
+///
+/// 启动链路调用一次，须早于任何 `get`
+pub fn init() {
+    let identity = load_or_create(&path());
+    *write() = Some(identity);
+}
 
 /// 当前身份
 pub fn get() -> Identity {
-    if let Some(identity) = cached() {
-        return identity;
-    }
-
-    let mut guard = write();
-    // 两次取锁之间可能已有别的线程填好了
-    if let Some(identity) = *guard {
-        return identity;
-    }
-    let identity = load_or_create(&path());
-    *guard = Some(identity);
-    identity
+    cached().expect("身份标识尚未初始化：init 必须先于任何读取")
 }
 
-/// 换一个新 UUID 并立即写入本地
+/// 换一个新 UUID 并立即写入本地，写入失败时保持不变
 pub fn reset() -> Result<Identity> {
     let mut guard = write();
     let identity = rotate(&path(), guard.as_ref().map(|identity| identity.id))?;
@@ -108,8 +107,7 @@ fn load_or_create(path: &Path) -> Identity {
 
     let identity = Identity::generate();
     if let Err(error) = save(path, &identity) {
-        // 一次运行只记一次：结果已进缓存，后续调用不再重试写盘
-        tracing::error!("身份标识无法落盘，本次运行使用临时标识：{error:#}");
+        tracing::error!("身份标识无法写入磁盘，本次运行使用临时标识：{error:#}");
     }
     identity
 }
@@ -119,7 +117,6 @@ fn load(path: &Path) -> Result<Identity> {
     let text = fs::read_to_string(path).with_context(|| format!("读取 {} 失败", path.display()))?;
     let identity: Identity = serde_json::from_str(&text).with_context(|| format!("解析 {} 失败", path.display()))?;
     if identity.version != VERSION {
-        // 版本比本程序新也照用：宁可留着一个能用的 id，也好过把它删掉重发一个
         warn!(
             version = identity.version,
             expected = VERSION,
