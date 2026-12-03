@@ -69,6 +69,8 @@ async fn run(launch: Launch) {
             crate::cmd::app_paths::resources_dir,
             crate::cmd::app_paths::app_mode,
             crate::cmd::app_paths::is_customized_dir,
+            crate::cmd::identity::identity_get,
+            crate::cmd::identity::identity_reset,
             crate::cmd::help::help_load_markdown,
             crate::cmd::help::help_load_readme,
             crate::cmd::help::help_load_license,
