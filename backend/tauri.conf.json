@@ -23,7 +23,7 @@
     "bundle": {
         "copyright": "Copyright © 2026 Serene Lee",
         "homepage": "https://github.com/bytecascade-Lee/rollcaller",
-        "publisher": "Serene Lee",
+        "publisher": "Serene",
         "resources": {
             "../resources/help/": "help/",
             "../README.md": "README.md",
