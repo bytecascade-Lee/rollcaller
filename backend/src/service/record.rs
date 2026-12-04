@@ -6,10 +6,8 @@ use tracing::{debug, info};
 
 /// 查询最近 100 条点名记录（含学生姓名、学号）
 pub async fn list_all(rb: &RBatis) -> anyhow::Result<Vec<RollcallRecord>> {
-    let mut tx = rb.acquire_begin().await?;
-    let records = record::select_all(&mut tx).await?;
-    tx.commit().await?;
-    Ok(records)
+    // 纯读取：直接使用连接池执行，不开启事务
+    Ok(record::select_all(rb).await?)
 }
 
 pub async fn create(rb: &RBatis, record: Record) -> anyhow::Result<RollcallRecord> {
@@ -21,10 +19,11 @@ pub async fn create(rb: &RBatis, record: Record) -> anyhow::Result<RollcallRecor
         status = record.attendance_status,
         "创建点名记录"
     );
-    let mut tx = rb.acquire_begin().await?;
-    let records = record::select_by_ids(&mut tx, vec![id]).await?;
-    tx.commit().await?;
-    records.into_iter().next().ok_or_else(|| anyhow!("通过id[{id}]查询失败"))
+    record::select_by_ids(rb, vec![id])
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| anyhow!("通过id[{id}]查询失败"))
 }
 
 pub async fn update(
@@ -34,18 +33,15 @@ pub async fn update(
     remark: String,
 ) -> anyhow::Result<Vec<RollcallRecord>> {
     let count = ids.len();
-    let mut tx = rb.acquire_begin().await?;
-    let result = record::update(&mut tx, &ids, attendance_status, &remark).await?;
+    let tx = rb.acquire_begin().await?;
+    let result = record::update(&tx, &ids, attendance_status, &remark).await?;
     if result.rows_affected != count as u64 {
         tx.rollback().await?;
         return Err(anyhow!("影响行不正确：应为{count}，实为{0}，已回滚", result.rows_affected));
     }
     tx.commit().await?;
     info!(count, status = attendance_status, "批量更新考勤（状态 + 备注）");
-    let mut select_tx = rb.acquire_begin().await?;
-    let records = record::select_by_ids(&mut select_tx, ids).await?;
-    select_tx.commit().await?;
-    Ok(records)
+    Ok(record::select_by_ids(rb, ids).await?)
 }
 
 pub async fn update_attendance_status(
@@ -54,32 +50,26 @@ pub async fn update_attendance_status(
     attendance_status: i8,
 ) -> anyhow::Result<Vec<RollcallRecord>> {
     let count = ids.len();
-    let mut tx = rb.acquire_begin().await?;
-    let result = record::update_attendance_status(&mut tx, &ids, attendance_status).await?;
+    let tx = rb.acquire_begin().await?;
+    let result = record::update_attendance_status(&tx, &ids, attendance_status).await?;
     if result.rows_affected != count as u64 {
         tx.rollback().await?;
         return Err(anyhow!("影响行不正确：应为{count}，实为{0}，已回滚", result.rows_affected));
     }
     tx.commit().await?;
     info!(count, ?ids, status = attendance_status, "批量更新考勤状态");
-    let mut select_tx = rb.acquire_begin().await?;
-    let records = record::select_by_ids(&mut select_tx, ids).await?;
-    select_tx.commit().await?;
-    Ok(records)
+    Ok(record::select_by_ids(rb, ids).await?)
 }
 
 pub async fn update_remark(rb: &RBatis, ids: Vec<i64>, remark: String) -> anyhow::Result<Vec<RollcallRecord>> {
     let count = ids.len();
-    let mut tx = rb.acquire_begin().await?;
-    let result = record::update_remark(&mut tx, &ids, &remark).await?;
+    let tx = rb.acquire_begin().await?;
+    let result = record::update_remark(&tx, &ids, &remark).await?;
     if result.rows_affected != count as u64 {
         tx.rollback().await?;
         return Err(anyhow!("影响行不正确：应为{count}，实为{0}，已回滚", result.rows_affected));
     }
     tx.commit().await?;
     info!(count, ?ids, length = remark.chars().count(), "批量更新备注");
-    let mut select_tx = rb.acquire_begin().await?;
-    let records = record::select_by_ids(&mut select_tx, ids).await?;
-    select_tx.commit().await?;
-    Ok(records)
+    Ok(record::select_by_ids(rb, ids).await?)
 }
