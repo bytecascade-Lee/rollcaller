@@ -214,10 +214,10 @@ fn detect_user_data_dir(mode: AppMode, root_dir: &Path) -> PathBuf {
     }
 }
 
-/// 获取用户数据根目录，测试构建：指向 data/test/{uuid}
+/// 获取用户数据根目录，测试构建：指向 data/tests/test-{uuid[..8]}
 #[cfg(test)]
 fn detect_user_data_dir(_mode: AppMode, root_dir: &Path) -> PathBuf {
-    root_dir.join(format!("data/test/{}", &uuid::Uuid::new_v4().to_string()[..6]))
+    root_dir.join(format!("data/tests/test-{}", &uuid::Uuid::new_v4().to_string()[..8]))
 }
 
 /// 获取项目/软件根目录
