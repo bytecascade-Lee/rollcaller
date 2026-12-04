@@ -5,7 +5,7 @@ use rbatis::RBatis;
 use rbdc_sqlite::SqliteDriver;
 use std::fs::File;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use tracing::info;
 
@@ -21,6 +21,22 @@ pub fn db_path() -> PathBuf {
     {
         app_paths::data_dir().join("sqlite.db")
     }
+}
+
+/// 用给定路径新建并连接一个 SQLite 连接池
+///
+/// 生产单例与测试夹具共用同一段 link 逻辑，避免两边的连接参数各写一套后漂移。
+async fn link(path: &Path) -> anyhow::Result<RBatis> {
+    let rb = RBatis::new();
+    let path = path
+        .to_str()
+        .ok_or_else(|| anyhow!("数据库路径不是合法 UTF-8: {}", path.display()))?;
+
+    rb.link(SqliteDriver {}, &format!("sqlite:{path}"))
+        .await
+        .with_context(|| format!("连接 SQLite 数据库失败, 数据库文件: {path}"))?;
+
+    Ok(rb)
 }
 
 /// 数据库连接池单例
@@ -65,7 +81,6 @@ impl DatabasePool {
     ///
     /// 使用 [`db_path`] 获取数据库文件路径，连接 SQLite 数据库并返回 `RBatis` 实例。
     async fn create_pool() -> anyhow::Result<RBatis> {
-        let rb = RBatis::new();
         let db_path = db_path();
         match File::create_new(&db_path) {
             Ok(_) => info!("数据库文件不存在，已创建: {}", db_path.display()),
@@ -74,16 +89,7 @@ impl DatabasePool {
             }
             Err(e) => anyhow::bail!("创建数据库文件失败: {} ({})", db_path.display(), e),
         }
-        let db_path = db_path
-            .to_str()
-            .ok_or_else(|| anyhow!("数据库路径不是合法 UTF-8: {}", db_path.display()))?
-            .to_string();
-
-        rb.link(SqliteDriver {}, format!("sqlite:{}", db_path).as_str())
-            .await
-            .with_context(|| format!("连接 SQLite 数据库失败, 数据库文件: {}", db_path))?;
-
-        Ok(rb)
+        link(&db_path).await
     }
 
     /// 获取连接池（内部使用）
@@ -141,4 +147,59 @@ pub async fn close() -> anyhow::Result<()> {
         drop(pool);
     }
     Ok(())
+}
+
+/// 测试夹具：每个用例一个独立数据库
+///
+/// 不用 `sqlite::memory:`：连接池按需新建连接，每条内存连接各有一个独立的空库，
+/// 迁移建的表只在第一条连接里存在。文件库更接近生产，也天然支持并行测试。
+///
+/// 库文件落在 `data/test/{6}`（`app_paths` 的测试分支）下，命名用 8 位 UUID；
+#[cfg(test)]
+pub mod fixture {
+    use super::link;
+    use crate::config::app_paths;
+    use crate::database::migration;
+    use anyhow::Context;
+    use rbatis::RBatis;
+    use std::path::PathBuf;
+
+    /// 一个跑完全部迁移的空库，`Drop` 时删除库文件
+    pub struct Fixture {
+        rb: Option<RBatis>,
+        path: PathBuf,
+    }
+
+    impl std::ops::Deref for Fixture {
+        type Target = RBatis;
+
+        fn deref(&self) -> &Self::Target {
+            self.rb.as_ref().expect("夹具的连接池已被释放")
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            drop(self.rb.take());
+        }
+    }
+
+    /// 同步入口：用 tauri 的全局 runtime，避免每个测试各建一个 runtime
+    ///
+    /// rbatis 的部分 API 会把任务 spawn 到「当前」runtime，`#[tokio::test]` 建出来的
+    /// runtime 在测试结束时销毁，悬空任务会丢失提交或回滚。
+    pub fn setup() -> Fixture {
+        tauri::async_runtime::block_on(create()).expect("创建测试数据库失败")
+    }
+
+    async fn create() -> anyhow::Result<Fixture> {
+        let dir = app_paths::data_dir();
+        std::fs::create_dir_all(dir).with_context(|| format!("创建测试数据目录失败: {}", dir.display()))?;
+
+        let path = dir.join(format!("{}.db", &uuid::Uuid::new_v4().to_string()[..8]));
+        let rb = link(&path).await?;
+        migration::run(&rb, &path).await?;
+
+        Ok(Fixture { rb: Some(rb), path })
+    }
 }
