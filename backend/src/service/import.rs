@@ -125,7 +125,7 @@ mod tests {
             .collect()
     }
 
-    /// CSV 转 xlsx，落在本次测试的 `data/test/{6}` 下
+    /// CSV 转 xlsx，生成到 `data/tests/test-{uuid[..8]}` 下
     ///
     /// 不直接读 CSV 而绕一趟 xlsx：导入真正会踩的是表头行数与列索引，
     /// 这两样只有走 calamine 才能验证。
