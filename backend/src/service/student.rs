@@ -203,6 +203,13 @@ pub async fn batch_create(
 ) -> anyhow::Result<StudentBatchCreateResult> {
     //? 可能存在的bug：学号的首位包含空白字符
 
+    // 空输入直接返回：既不必查库（`student_no IN ()` 是非法 SQL），
+    // 也避免下面按 `len() - 1` 遍历时 usize 下溢。
+    // 导入端不校验解析结果非空，只有表头的 Excel 会走到这里。
+    if students.is_empty() {
+        return Ok(StudentBatchCreateResult::Upsert(Vec::new()));
+    }
+
     // 准备工作：提取学号
     let student_nos: Vec<String> = students.iter().map(|s| s.student_no.clone()).collect();
 
@@ -211,11 +218,11 @@ pub async fn batch_create(
     sorted.sort();
     let mut duplicates = Vec::new();
     let mut i = 0;
-    while i < sorted.len() - 1 {
+    while i + 1 < sorted.len() {
         if sorted[i] == sorted[i + 1] {
             duplicates.push(sorted[i].clone());
             // 跳过所有相同的元素
-            while i < sorted.len() - 1 && sorted[i] == sorted[i + 1] {
+            while i + 1 < sorted.len() && sorted[i] == sorted[i + 1] {
                 i += 1;
             }
         }
@@ -400,4 +407,207 @@ pub async fn restore(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
     tx.commit().await?;
     info!(count, "恢复学生");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::enums::student::StudentBatchCreateResult;
+    use crate::database::pool::fixture;
+
+    /// 统一切到 tauri 的全局 runtime，理由见 `pool::fixture::setup`
+    fn run<T>(future: impl std::future::Future<Output = T>) -> T {
+        tauri::async_runtime::block_on(future)
+    }
+
+    fn seed_active(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
+        match run(create(fx, Student::new(student_no, name), None)).expect("种子学生应创建成功") {
+            StudentSingleCreateResult::Insert(row) => row.id,
+            other => panic!("种子学生应走 Insert，实际 {other:?}"),
+        }
+    }
+
+    /// 造一条已软删除的记录
+    fn seed_deleted(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
+        let id = seed_active(fx, student_no, name);
+        run(delete(fx, vec![id])).expect("种子学生应删除成功");
+        id
+    }
+
+    #[test]
+    fn create_inserts_new_student() {
+        let fx = fixture::setup();
+        match run(create(&fx, Student::new("2024001", "张三"), None)).expect("应创建成功") {
+            StudentSingleCreateResult::Insert(row) => {
+                assert_eq!(row.student_no, "2024001");
+                assert_eq!(row.name, "张三");
+                assert!(!row.is_deleted);
+            }
+            other => panic!("期望 Insert，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn create_restores_deleted_with_same_name() {
+        let fx = fixture::setup();
+        let id = seed_deleted(&fx, "2024001", "张三");
+
+        match run(create(&fx, Student::new("2024001", "张三"), None)).expect("应恢复成功") {
+            StudentSingleCreateResult::Restore(row) => {
+                assert_eq!(row.id, id);
+                assert!(!row.is_deleted);
+            }
+            other => panic!("期望 Restore，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn create_conflicts_when_name_differs_without_decision() {
+        let fx = fixture::setup();
+        let id = seed_deleted(&fx, "2024001", "张三");
+
+        match run(create(&fx, Student::new("2024001", "李四"), None)).expect("应返回冲突而非报错") {
+            StudentSingleCreateResult::Conflict(row) => {
+                assert_eq!(row.id, id);
+                assert_eq!(row.name, "张三", "冲突返回的应是库里那条已删除记录");
+                assert!(row.is_deleted);
+            }
+            other => panic!("期望 Conflict，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn create_overrides_when_allowed() {
+        let fx = fixture::setup();
+        let id = seed_deleted(&fx, "2024001", "张三");
+
+        match run(create(&fx, Student::new("2024001", "李四"), Some(true))).expect("应覆写成功") {
+            StudentSingleCreateResult::Override(row) => {
+                assert_eq!(row.id, id);
+                assert_eq!(row.name, "李四");
+                assert!(!row.is_deleted);
+            }
+            other => panic!("期望 Override，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn create_retains_when_denied() {
+        let fx = fixture::setup();
+        let id = seed_deleted(&fx, "2024001", "张三");
+
+        match run(create(&fx, Student::new("2024001", "李四"), Some(false))).expect("应保留原记录") {
+            StudentSingleCreateResult::Retain(row) => {
+                assert_eq!(row.id, id);
+                assert_eq!(row.name, "张三");
+                assert!(row.is_deleted, "拒绝覆写后应仍处于删除态");
+            }
+            other => panic!("期望 Retain，实际 {other:?}"),
+        }
+    }
+
+    /// 活跃冲突优先于覆写决策：传 `Some(true)` 也不该动到活跃记录
+    #[test]
+    fn create_rejects_active_duplicate() {
+        let fx = fixture::setup();
+        let id = seed_active(&fx, "2024001", "张三");
+
+        match run(create(&fx, Student::new("2024001", "李四"), Some(true))).expect("应返回 ActiveExists") {
+            StudentSingleCreateResult::ActiveExists(row) => {
+                assert_eq!(row.id, id);
+                assert!(!row.is_deleted);
+            }
+            other => panic!("期望 ActiveExists，实际 {other:?}"),
+        }
+    }
+
+    /// 回归：空输入曾因 `len() - 1` 下溢 panic，导入只有表头的表就会踩到
+    #[test]
+    fn batch_create_accepts_empty_input() {
+        let fx = fixture::setup();
+        match run(batch_create(&fx, Vec::new(), HashMap::new())).expect("空输入不应报错") {
+            StudentBatchCreateResult::Upsert(rows) => assert!(rows.is_empty()),
+            other => panic!("期望空 Upsert，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn batch_create_reports_duplicate_input() {
+        let fx = fixture::setup();
+        let students = vec![Student::new("2024001", "张三"), Student::new("2024001", "张三")];
+
+        match run(batch_create(&fx, students, HashMap::new())).expect("应返回重复而不报错") {
+            StudentBatchCreateResult::DuplicateInput(nos) => assert_eq!(nos, vec!["2024001".to_string()]),
+            other => panic!("期望 DuplicateInput，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn batch_create_inserts_when_no_conflict() {
+        let fx = fixture::setup();
+        let students = vec![Student::new("2024001", "张三"), Student::new("2024002", "李四")];
+
+        match run(batch_create(&fx, students, HashMap::new())).expect("应全部插入") {
+            StudentBatchCreateResult::Insert(rows) => {
+                assert_eq!(rows.len(), 2);
+                assert!(rows.iter().all(|row| !row.is_deleted));
+            }
+            other => panic!("期望 Insert，实际 {other:?}"),
+        }
+    }
+
+    /// 同名自动恢复 + 异名按决策覆写，两条路径在同一次批量里
+    #[test]
+    fn batch_create_restores_and_overrides() {
+        let fx = fixture::setup();
+        seed_deleted(&fx, "2024001", "张三");
+        seed_deleted(&fx, "2024002", "李四");
+
+        let students = vec![Student::new("2024001", "张三"), Student::new("2024002", "王五")];
+        let mut decisions = HashMap::new();
+        decisions.insert("2024002".to_string(), true);
+
+        match run(batch_create(&fx, students, decisions)).expect("应完成恢复与覆写") {
+            StudentBatchCreateResult::Upsert(rows) => {
+                assert_eq!(rows.len(), 2);
+                let names: Vec<&str> = rows.iter().map(|row| row.name.as_str()).collect();
+                assert!(names.contains(&"张三"));
+                assert!(names.contains(&"王五"));
+            }
+            other => panic!("期望 Upsert，实际 {other:?}"),
+        }
+    }
+
+    #[test]
+    fn batch_create_conflicts_on_active_student() {
+        let fx = fixture::setup();
+        seed_active(&fx, "2024001", "张三");
+        let students = vec![Student::new("2024001", "张三"), Student::new("2024002", "李四")];
+
+        match run(batch_create(&fx, students, HashMap::new())).expect("应返回冲突") {
+            StudentBatchCreateResult::Conflict(rows) => {
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].student_no, "2024001");
+            }
+            other => panic!("期望 Conflict，实际 {other:?}"),
+        }
+
+        // 冲突时整体回滚：同批里的新学号也不该被写入
+        let all = run(get_all(&*fx)).expect("查询学生");
+        assert_eq!(all.len(), 1, "冲突时不应写入任何新记录");
+    }
+
+    #[test]
+    fn batch_create_requires_decision() {
+        let fx = fixture::setup();
+        seed_deleted(&fx, "2024001", "张三");
+
+        match run(batch_create(&fx, vec![Student::new("2024001", "李四")], HashMap::new())).expect("应返回待决策") {
+            StudentBatchCreateResult::DecisionRequired(rows) => {
+                assert_eq!(rows.len(), 1);
+                assert_eq!(rows[0].name, "张三");
+            }
+            other => panic!("期望 DecisionRequired，实际 {other:?}"),
+        }
+    }
 }
