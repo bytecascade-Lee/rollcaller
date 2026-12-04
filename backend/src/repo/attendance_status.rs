@@ -1,6 +1,7 @@
+use rbatis::executor::Executor;
+use rbatis::py_sql;
 use rbatis::rbatis_codegen::IntoSql;
 use rbatis::rbdc::ExecResult;
-use rbatis::{RBatisTxExecutor, py_sql};
 use rbs::Error;
 
 #[py_sql(
@@ -14,7 +15,7 @@ WHERE id = #{id}
 "
 )]
 pub async fn update(
-    tx: &mut RBatisTxExecutor,
+    rb: &dyn Executor,
     id: i8,
     name: &str,
     background: &str,
@@ -25,11 +26,11 @@ pub async fn update(
 }
 
 #[py_sql("UPDATE attendance_status_definition SET is_deleted = 1 WHERE id IN ${ids.sql()}")]
-pub async fn delete(tx: &mut RBatisTxExecutor, id: Vec<i64>) -> Result<ExecResult, Error> {
+pub async fn delete(rb: &dyn Executor, id: Vec<i64>) -> Result<ExecResult, Error> {
     impled!()
 }
 
 #[py_sql("UPDATE attendance_status_definition SET is_deleted = 0 WHERE id IN ${ids.sql()}")]
-pub async fn restore(tx: &mut RBatisTxExecutor, id: Vec<i64>) -> Result<ExecResult, Error> {
+pub async fn restore(rb: &dyn Executor, id: Vec<i64>) -> Result<ExecResult, Error> {
     impled!()
 }
