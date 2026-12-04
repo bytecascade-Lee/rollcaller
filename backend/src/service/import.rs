@@ -94,3 +94,110 @@ pub async fn import(
     info!(sheet = %sheet_name, parsed = students.len(), "解析工作表");
     student::batch_create(rb, students, decisions).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::database::pool::fixture;
+    use crate::service::export;
+    use rust_xlsxwriter::Workbook;
+    use std::path::PathBuf;
+
+    fn run<T>(future: impl std::future::Future<Output = T>) -> T {
+        tauri::async_runtime::block_on(future)
+    }
+
+    /// 源数据目录：CSV 是唯一受版本管理的形态
+    fn fixtures_dir() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("backend 应有父目录")
+            .join("resources/tests/fixtures")
+    }
+
+    /// 只支持无引号、无逗号单元格——fixture 由我们自己维护，够用
+    fn read_csv(path: &Path) -> Vec<Vec<String>> {
+        std::fs::read_to_string(path)
+            .unwrap_or_else(|err| panic!("读取 {} 失败: {err}", path.display()))
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .map(|line| line.split(',').map(|cell| cell.trim().to_string()).collect())
+            .collect()
+    }
+
+    /// CSV 转 xlsx，落在本次测试的 `data/test/{6}` 下
+    ///
+    /// 不直接读 CSV 而绕一趟 xlsx：导入真正会踩的是表头行数与列索引，
+    /// 这两样只有走 calamine 才能验证。
+    fn csv_to_xlsx(name: &str, sheet: &str) -> PathBuf {
+        let rows = read_csv(&fixtures_dir().join(name));
+        let dir = crate::config::app_paths::data_dir();
+        std::fs::create_dir_all(dir).expect("创建测试数据目录");
+        let xlsx = dir.join(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
+
+        let mut workbook = Workbook::new();
+        let worksheet = workbook.add_worksheet().set_name(sheet).expect("设置工作表名");
+        for (row_index, row) in rows.iter().enumerate() {
+            for (col_index, cell) in row.iter().enumerate() {
+                worksheet
+                    .write_string(row_index as u32, col_index as u16, cell.as_str())
+                    .expect("写入单元格");
+            }
+        }
+        workbook.save(&xlsx).expect("保存 xlsx");
+        xlsx
+    }
+
+    fn read_xlsx(path: &Path) -> Vec<Vec<String>> {
+        let mut workbook: Sheets<BufReader<File>> = calamine::open_workbook_auto(path).expect("打开 xlsx");
+        workbook
+            .worksheet_range_at(0)
+            .expect("应有工作表")
+            .expect("读取工作表失败")
+            .rows()
+            .map(|row| row.iter().map(|cell| cell.to_string()).collect())
+            .collect()
+    }
+
+    /// 跨层流程：CSV -> xlsx -> 导入 -> 落库 -> 导出 -> 读回
+    #[test]
+    fn csv_fixture_imports_then_exports() {
+        let fx = fixture::setup();
+        let source = read_csv(&fixtures_dir().join("students.csv"));
+        let mut expected: Vec<(String, String)> = source[1..].iter().map(|row| (row[1].clone(), row[2].clone())).collect();
+
+        let xlsx = csv_to_xlsx("students.csv", "学生");
+        match run(import(&fx, &xlsx, "学生", 1, 1, 2, HashMap::new())).expect("导入应成功") {
+            StudentBatchCreateResult::Insert(rows) => assert_eq!(rows.len(), expected.len()),
+            other => panic!("期望 Insert，实际 {other:?}"),
+        }
+
+        let students = run(student::get_all(&*fx)).expect("查询学生");
+        assert_eq!(students.len(), expected.len());
+        let ids: Vec<i64> = students.iter().map(|row| row.id).collect();
+
+        let exported = xlsx.with_file_name(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
+        run(export::export_students(&fx, &exported, ids)).expect("导出应成功");
+
+        let rows = read_xlsx(&exported);
+        assert_eq!(rows[0], vec!["序号", "学号", "姓名"]);
+        let mut got: Vec<(String, String)> = rows[1..].iter().map(|row| (row[1].clone(), row[2].clone())).collect();
+        got.sort();
+        expected.sort();
+        assert_eq!(got, expected);
+    }
+
+    /// 回归：只有表头的表曾让 `batch_create` 因 usize 下溢 panic
+    #[test]
+    fn header_only_sheet_imports_nothing() {
+        let fx = fixture::setup();
+        let xlsx = csv_to_xlsx("students-header-only.csv", "学生");
+
+        match run(import(&fx, &xlsx, "学生", 1, 1, 2, HashMap::new())).expect("空表不应报错") {
+            StudentBatchCreateResult::Upsert(rows) => assert!(rows.is_empty()),
+            other => panic!("期望空 Upsert，实际 {other:?}"),
+        }
+
+        assert!(run(student::get_all(&*fx)).expect("查询学生").is_empty());
+    }
+}

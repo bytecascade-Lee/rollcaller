@@ -3,7 +3,6 @@
 //! 注：`student::create` 一类需要在 `Ok` 分支里主动回滚的决策型流程不适用 [`write`]
 
 use anyhow::Context;
-use rbatis::executor::Executor;
 use rbatis::{RBatis, RBatisTxExecutor};
 use std::future::Future;
 use std::pin::Pin;

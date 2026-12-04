@@ -126,3 +126,95 @@ pub async fn update_attendance_status(
 pub async fn update_remark(rb: &RBatis, ids: Vec<i64>, remark: String) -> anyhow::Result<Vec<RollcallRecord>> {
     apply_update(rb, ids, Patch::Remark(remark)).await
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::entity::student::Student;
+    use crate::common::enums::student::StudentSingleCreateResult;
+    use crate::database::pool::fixture;
+    use crate::service::student;
+
+    fn run<T>(future: impl std::future::Future<Output = T>) -> T {
+        tauri::async_runtime::block_on(future)
+    }
+
+    fn seed_student(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
+        match run(student::create(fx, Student::new(student_no, name), None)).expect("种子学生应创建成功") {
+            StudentSingleCreateResult::Insert(row) => row.id,
+            other => panic!("种子学生应走 Insert，实际 {other:?}"),
+        }
+    }
+
+    /// 建学生 + 一条点名记录，返回记录 id
+    fn seed_record(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
+        let student_id = seed_student(fx, student_no, name);
+        run(create(fx, Record::new(student_id, "session-1")))
+            .expect("种子记录应创建成功")
+            .id
+    }
+
+    #[test]
+    fn create_returns_joined_record() {
+        let fx = fixture::setup();
+        let student_id = seed_student(&fx, "2024001", "张三");
+
+        let created = run(create(&fx, Record::new(student_id, "session-1"))).expect("应创建成功");
+        assert_eq!(created.student_id, student_id);
+        assert_eq!(created.student_no, "2024001");
+        assert_eq!(created.name, "张三", "回查必须走 JOIN，带上学生信息");
+        assert_eq!(created.session_id, "session-1");
+    }
+
+    #[test]
+    fn list_all_skips_records_of_deleted_students() {
+        let fx = fixture::setup();
+        let kept = seed_record(&fx, "2024001", "张三");
+        let removed = seed_record(&fx, "2024002", "李四");
+
+        let target = run(student::get_by_student_nos(&*fx, vec!["2024002".to_string()])).expect("查询学生");
+        let deleted_id = target.into_iter().next().expect("应查到被删学生").id;
+        run(student::delete(&fx, vec![deleted_id])).expect("软删除学生");
+
+        let records = run(list_all(&fx)).expect("查询记录");
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].id, kept);
+        assert_ne!(records[0].id, removed);
+    }
+
+    /// 回归：同一 id 重复出现时 `IN` 只命中一次，去重前会被判成「有行没更新」
+    #[test]
+    fn update_accepts_duplicate_ids() {
+        let fx = fixture::setup();
+        let id = seed_record(&fx, "2024001", "张三");
+
+        let updated = run(update(&fx, vec![id, id, id], 3, "迟到".to_string())).expect("重复 id 不应触发回滚");
+        assert_eq!(updated.len(), 1);
+        assert_eq!(updated[0].attendance_status, 3);
+        assert_eq!(updated[0].remark.as_deref(), Some("迟到"));
+    }
+
+    #[test]
+    fn update_rolls_back_when_any_id_missing() {
+        let fx = fixture::setup();
+        let id = seed_record(&fx, "2024001", "张三");
+
+        let err = run(update(&fx, vec![id, 999_999], 3, "迟到".to_string())).expect_err("应整体回滚");
+        assert!(err.to_string().contains("影响行不正确"), "实际错误: {err}");
+
+        let records = run(list_all(&fx)).expect("查询记录");
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].attendance_status, 1, "回滚后不应留下半更新");
+        assert_eq!(records[0].remark.as_deref(), Some("develop-test"));
+    }
+
+    #[test]
+    fn update_remark_leaves_status_untouched() {
+        let fx = fixture::setup();
+        let id = seed_record(&fx, "2024001", "张三");
+
+        let updated = run(update_remark(&fx, vec![id], "请假".to_string())).expect("应更新成功");
+        assert_eq!(updated[0].remark.as_deref(), Some("请假"));
+        assert_eq!(updated[0].attendance_status, 1, "只改备注不应动到状态");
+    }
+}
