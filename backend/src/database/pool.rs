@@ -154,7 +154,7 @@ pub async fn close() -> anyhow::Result<()> {
 /// 不用 `sqlite::memory:`：连接池按需新建连接，每条内存连接各有一个独立的空库，
 /// 迁移建的表只在第一条连接里存在。文件库更接近生产，也天然支持并行测试。
 ///
-/// 库文件落在 `data/test/{6}`（`app_paths` 的测试分支）下，命名用 8 位 UUID；
+/// 库文件在 `data/tests/test-{uuid[..8]}`
 #[cfg(test)]
 pub mod fixture {
     use super::link;
