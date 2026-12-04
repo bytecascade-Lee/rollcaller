@@ -8,9 +8,9 @@ pub async fn create(rb: &RBatis, attendance_status: AttendanceStatus) -> anyhow:
 }
 
 pub async fn update(rb: &RBatis, attendance_status: AttendanceStatus) -> anyhow::Result<()> {
-    let mut tx = rb.acquire_begin().await?;
+    let tx = rb.acquire_begin().await?;
     attendance_status::update(
-        &mut tx,
+        &tx,
         attendance_status.id,
         &attendance_status.name,
         &attendance_status.background,
