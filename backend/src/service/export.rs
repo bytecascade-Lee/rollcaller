@@ -99,9 +99,8 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
     }
     let started = Instant::now();
 
-    let mut tx = rb.acquire_begin().await?;
-    let records = record::select_by_ids(&mut tx, ids).await?;
-    tx.commit().await?;
+    // 纯读取：直接使用连接池执行，不开启事务
+    let records = record::select_by_ids(rb, ids).await?;
 
     let mut workbook = Workbook::new();
     let header_format = header_format();

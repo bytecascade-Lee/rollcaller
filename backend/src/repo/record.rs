@@ -1,7 +1,8 @@
 use crate::common::entity::record::RollcallRecord;
+use rbatis::executor::Executor;
+use rbatis::py_sql;
 use rbatis::rbatis_codegen::IntoSql;
 use rbatis::rbdc::ExecResult;
-use rbatis::{RBatisTxExecutor, py_sql};
 
 #[py_sql(
     "
@@ -24,7 +25,7 @@ ORDER BY
     rc.rollcall_at DESC
 "
 )]
-pub async fn select_all(tx: &mut RBatisTxExecutor) -> Result<Vec<RollcallRecord>, rbatis::Error> {
+pub async fn select_all(rb: &dyn Executor) -> Result<Vec<RollcallRecord>, rbatis::Error> {
     impled!()
 }
 
@@ -48,13 +49,13 @@ WHERE
     AND st.is_deleted = 0
 "
 )]
-pub async fn select_by_ids(tx: &mut RBatisTxExecutor, ids: Vec<i64>) -> Result<Vec<RollcallRecord>, rbatis::Error> {
+pub async fn select_by_ids(rb: &dyn Executor, ids: Vec<i64>) -> Result<Vec<RollcallRecord>, rbatis::Error> {
     impled!()
 }
 
 #[py_sql("UPDATE records SET attendance_status = #{attendance_status}, remark = #{remark} WHERE id IN ${ids.sql()}")]
 pub async fn update(
-    tx: &mut RBatisTxExecutor,
+    rb: &dyn Executor,
     ids: &Vec<i64>,
     attendance_status: i8,
     remark: &str,
@@ -64,7 +65,7 @@ pub async fn update(
 
 #[py_sql("UPDATE records SET attendance_status = #{attendance_status} WHERE id IN ${ids.sql()}")]
 pub async fn update_attendance_status(
-    tx: &mut RBatisTxExecutor,
+    rb: &dyn Executor,
     ids: &Vec<i64>,
     attendance_status: i8,
 ) -> Result<ExecResult, rbatis::Error> {
@@ -72,6 +73,6 @@ pub async fn update_attendance_status(
 }
 
 #[py_sql("UPDATE records SET remark = #{remark} WHERE id IN ${ids.sql()}")]
-pub async fn update_remark(tx: &mut RBatisTxExecutor, ids: &Vec<i64>, remark: &str) -> Result<ExecResult, rbatis::Error> {
+pub async fn update_remark(rb: &dyn Executor, ids: &Vec<i64>, remark: &str) -> Result<ExecResult, rbatis::Error> {
     impled!()
 }
