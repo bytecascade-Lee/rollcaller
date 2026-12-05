@@ -1,4 +1,6 @@
-#[cfg(not(test))]
+use crate::common::constant;
+#[cfg(test)]
+use crate::util::{fs, path, time};
 use directories::ProjectDirs;
 use serde::{Serialize, Serializer};
 use std::path::{Path, PathBuf};
@@ -144,6 +146,10 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
     let form = detect_form();
     let root_dir = detect_root_dir(form);
     let user_data_dir = detect_user_data_dir(form, &root_dir);
+
+    #[cfg(test)]
+    record_test_run(&user_data_dir);
+
     AppPaths {
         form,
         root_dir: root_dir.clone(),
@@ -193,7 +199,7 @@ fn detect_root_dir(form: AppForm) -> PathBuf {
 fn detect_user_data_dir(form: AppForm, root_dir: &Path) -> PathBuf {
     // 此处使用 #[cfg(test)] 宏会导致下方的 match 被 IDE 提示为 unreachable-code
     if cfg!(test) {
-        return root_dir.join(format!("data/tests/test-{}", &uuid::Uuid::new_v4().to_string()[..8]));
+        return root_dir.join(format!("data/tests/test-{}", &TEST_RUN_ID.as_str()[..8]));
     };
 
     // not test
@@ -277,6 +283,55 @@ pub fn paths() -> &'static AppPaths {
 /// 使用已初始化的 PATHS 而不是重新探测。
 pub fn is_customized_dir() -> bool {
     matches!(current_form(), AppForm::Develop | AppForm::Production(Distribution::Portable))
+}
+
+/// 测试态的运行标识
+#[cfg(test)]
+static TEST_RUN_ID: LazyLock<String> = LazyLock::new(|| uuid::Uuid::new_v4().to_string());
+
+/// 测试数据目录的自述文件（`test.json`）
+#[cfg(test)]
+#[derive(Serialize)]
+struct TestRun {
+    /// 运行标识，完整 uuid
+    run_id: &'static str,
+    /// 目录名字，供 `data/tests/tests.jsonl` 关联
+    dir_name: String,
+    /// 目录的绝对路径
+    test_dir: String,
+    /// 目录生成的时刻，规范 ISO 8601
+    started_at: String,
+    /// 编译目标三元组
+    target: &'static str,
+    pid: u32,
+    exe: Option<String>,
+    /// 测试进程的 argv
+    argv: Vec<String>,
+}
+
+/// 向测试数据目录写一次 `test.json`
+#[cfg(test)]
+fn record_test_run(test_dir: &Path) {
+    let record = TestRun {
+        run_id: TEST_RUN_ID.as_str(),
+        dir_name: test_dir
+            .file_name()
+            .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+        test_dir: path::to_slash(test_dir),
+        started_at: time::current_iso_8601(),
+        target: constant::sys::TARGET,
+        pid: std::process::id(),
+        exe: env::current_exe().ok().map(|exe| path::to_slash(&exe)),
+        argv: env::args().skip(1).collect(),
+    };
+
+    let Ok(bytes) = serde_json::to_string(&record) else {
+        return;
+    };
+    let file = test_dir.join("test.json");
+    if let Err(error) = std::fs::create_dir_all(test_dir).and_then(|()| fs::write_atomic(&file, (&bytes).as_ref())) {
+        eprintln!("写入测试元数据失败，已忽略: {} ({error})", path::to_slash(&file));
+    }
 }
 
 // 单元测试
