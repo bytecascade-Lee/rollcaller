@@ -17,6 +17,8 @@
   import {attendanceStatusStore, recordStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
   import TriSwitch from "$components/common/TriSwitch.svelte";
+  import {appNavigate} from "$routing/app/navigate";
+  import {AppEntry} from "$routing/app/entries.generated";
 
   const engine = rollcallEngine;
   let {active = $bindable(false)} = $props();
@@ -55,6 +57,10 @@
       sortKey = key;
       isAsc = true;
     }
+  }
+
+  function startStudentManagement() {
+    appNavigate.enter(AppEntry.studentManagement);
   }
 
   $effect(() => {
@@ -279,7 +285,10 @@
                 {#if studentStore.students.length === 0 && !studentStore.isLoading}
                   <UsersIcon size="28" weight="duotone" />
                   <p class="title">还没有学生</p>
-                  <p class="detail">转到「学生管理」添加学生或导入名单，然后开始点名</p>
+                  <p class="detail">转到「学生管理」添加学生，然后开始点名</p>
+                  <div class="button-group">
+                    <button class="button yes" onclick={startStudentManagement}>学生管理</button>
+                  </div>
                 {:else}
                   <DiceFourIcon size="28" weight="duotone" />
                   <p class="title">还没有点名记录</p>
@@ -369,6 +378,17 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+  }
+
+  /* 空态多了「学生管理」按钮后，全局空态留白（上下各 --space-xl = 28px）已把表格撑出纵向滚动条。
+     本页表格高度被姓名区压到 58% 的份额里，只有这里需要收紧；
+     `.table-section` 自带作用域哈希，特异性高于 table.css 里的 `.table .empty`。 */
+  .table-section :global(.table .empty) {
+    padding: var(--space-xs) 0;
+  }
+
+  .table-section :global(.table .empty .button-group) {
+    padding-top: var(--space-xs);
   }
 
   .field {
