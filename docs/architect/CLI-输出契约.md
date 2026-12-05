@@ -83,7 +83,7 @@ CLI 模式下**没有日志，而且结构上不可能有**：`parse_or_exit` �
 就 `exit`，而 `logger::init()` 在 `bootstrap::init()` 里。唯一的纪律是**不要让 CLI 命令调 `bootstrap::*`**。
 `app_info()` / `app_paths()` 都是纯 `LazyLock`（读文件 / 算路径），不碰日志、不碰数据库。
 
-### 3.1 样例（debug 构建实测）
+### 3.1 样例（dev 构建实测）
 
 ```
 $ rollcaller --build-info
@@ -92,12 +92,12 @@ commit      : develop@9891ef6f62 (2546)
 commit_time : 2026-12-01T14:52:54.000Z
 build_time  : 2026-12-01T14:58:36.961Z
 target      : x86_64-pc-windows-msvc
-profile     : debug
+mode        : dev
 ```
 
 ```
 $ rollcaller --doctor
-rollcaller 0.1.0-dev · Develop · debug · x86_64-pc-windows-msvc
+rollcaller 0.1.0-dev · Develop · dev · x86_64-pc-windows-msvc
 exe   : D:\Rust\rollcaller\backend\target\x86_64-pc-windows-msvc\debug\rollcaller.exe
 build : develop@9891ef6f62 · 2026-12-01T14:58:36.961Z
 root  : D:\Rust\rollcaller
@@ -127,7 +127,7 @@ JSON 里没有的键**。
 
 | 命令 | 省略的键 | 合成的键 | 理由 |
 |:---|:---|:---|:---|
-| `--build-info` | `os`、`arch`、`commit_hash`、`abbreviated_hash` | `commit`（`ref@短hash (次数)`）、`profile`（`debug`/`release`） | 一个事实只说一遍；`profile` 来自 `cfg!(debug_assertions)`，**不进 `AppInfo`**，否则 ts-rs 生成物与前端要同批改 |
+| `--build-info` | `os`、`arch`、`commit_hash`、`abbreviated_hash` | `commit`（`ref@短hash (次数)`）、`mode`（`dev`/`prod`） | 一个事实只说一遍；`mode` 来自 `cfg!(mode = "prod")`（build.rs 由 `PROFILE` 推导），**不进 `AppInfo`**，否则 ts-rs 生成物与前端要同批改 |
 | `--app-paths` | 无 | 无 | 九个路径都是独立事实 |
 
 对应两条测试：`human_view_is_a_subset_of_json`（`--app-paths` 仍要求键集完全相等，`--build-info` 允许
@@ -226,7 +226,7 @@ JSON 里没有的键**。
 1. **不引 clap**。需要的是「一个结构体 + 一张表」（`SPECS` 约 40 行），不是命令树框架；`--json` 这种
    「全局修饰符 + 一次只跑一条命令」的形态在 clap 里反而要额外拆。等真需要 `--flag=value`、`-abc`
    组合、shell 补全时再引，`Invocation` 可以原样留着。
-2. **不要给 `AppInfo` 加展示字段**（如 `profile`）。它是 IPC 类型，动一下 ts-rs 生成物与前端要同批改。
+2. **不要给 `AppInfo` 加展示字段**（如 `mode`）。它是 IPC 类型，动一下 ts-rs 生成物与前端要同批改。
 3. **不要对位置参数报错**。NSIS 会转发原启动参数。
 4. **不要让 `--doctor` 复制 `--app-paths` 的清单**。要看完整路径就再跑一条命令。
 5. **不要给 `--doctor` 加 `--fix`**。修目录、装运行时不属于 CLI 的职责，且这类动作在只读诊断里最容易
