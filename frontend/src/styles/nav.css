@@ -1,7 +1,42 @@
 .nav {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+}
+
+/* 顶部三个图标互斥（点名 / 学生管理 / 历史记录）：蓝底不挂在按钮上，而是这块共享指示块，
+   切换时靠 transform 上下滑动过去。尺寸与 `.nav-icon` 严格对齐（同宽 95%、同为正方形）。 */
+.nav::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 95%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    background: var(--color-primary);
+    /* 没有选中项时（例如切到帮助页）整块淡出，不留在原位 */
+    opacity: 0;
+    transition:
+        transform var(--transition-duration-md) var(--transition-ease),
+        opacity var(--transition-duration-fast) var(--transition-ease);
+    pointer-events: none;
+}
+
+/* 三档位置：0 / 一个图标高 + 一个间距 / 两倍。百分比按指示块自身高度解析，随侧栏宽度自适应 */
+.nav:has(> .nav-icon:nth-child(1).active)::before {
+    opacity: 1;
+}
+
+.nav:has(> .nav-icon:nth-child(2).active)::before {
+    opacity: 1;
+    transform: translateY(calc(100% + var(--space-xs)));
+}
+
+.nav:has(> .nav-icon:nth-child(3).active)::before {
+    opacity: 1;
+    transform: translateY(calc(200% + 2 * var(--space-xs)));
 }
 
 .nav-icon {
@@ -34,6 +69,31 @@
 .nav-icon:active,
 .nav-icon:focus,
 .nav-icon.active {
+    background: var(--color-primary);
+    color: var(--color-page);
+}
+
+/* 以下四条只作用于顶栏（`.nav >`）。底色已交给共享指示块，按钮本体必须透明才露得出来；
+   页面底色本来就由 `.sidebar` 提供，所以观感不变。同时抬到指示块之上，图标才不会被盖住。 */
+.nav > .nav-icon {
+    position: relative;
+    z-index: var(--layer-card);
+    background: transparent;
+}
+
+/* 按下、鼠标点出来的聚焦也会染蓝，那会盖住正在滑动的指示块 ⇒ 顶栏只保留键盘的 :focus-visible */
+.nav > .nav-icon:active,
+.nav > .nav-icon:focus:not(:focus-visible) {
+    background: transparent;
+    color: var(--text-color-primary);
+}
+
+.nav > .nav-icon.active {
+    background: transparent;
+    color: var(--color-page);
+}
+
+.nav > .nav-icon:focus-visible {
     background: var(--color-primary);
     color: var(--color-page);
 }
