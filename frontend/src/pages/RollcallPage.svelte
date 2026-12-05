@@ -17,6 +17,8 @@
   import {attendanceStatusStore, recordStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
   import TriSwitch from "$components/common/TriSwitch.svelte";
+  import {appNavigate} from "$routing/app/navigate";
+  import {AppEntry} from "$routing/app/entries.generated";
 
   const engine = rollcallEngine;
   let {active = $bindable(false)} = $props();
@@ -55,6 +57,10 @@
       sortKey = key;
       isAsc = true;
     }
+  }
+
+  function startStudentManagement() {
+    appNavigate.enter(AppEntry.studentManagement);
   }
 
   $effect(() => {
@@ -279,7 +285,10 @@
                 {#if studentStore.students.length === 0 && !studentStore.isLoading}
                   <UsersIcon size="28" weight="duotone" />
                   <p class="title">还没有学生</p>
-                  <p class="detail">转到「学生管理」添加学生或导入名单，然后开始点名</p>
+                  <p class="detail">转到「学生管理」添加学生，然后开始点名</p>
+                  <div class="button-group">
+                    <button class="button yes" onclick={startStudentManagement}>学生管理</button>
+                  </div>
                 {:else}
                   <DiceFourIcon size="28" weight="duotone" />
                   <p class="title">还没有点名记录</p>
