@@ -5,7 +5,7 @@ mod doctor;
 
 pub use args::{Command, Format, Invocation};
 
-use crate::config::{app_info, app_paths};
+use crate::config::{app_info, app_paths, mode};
 use crate::console;
 use crate::startup::Launch;
 use serde::Serialize;
@@ -123,7 +123,7 @@ fn build_info_rows() -> Vec<(&'static str, String)> {
         ("commit_time", ISO8601(&build.commit_time).to_string()),
         ("build_time", ISO8601(&build.build_time).to_string()),
         ("target", info.target.clone()),
-        ("profile", profile().to_string()),
+        ("mode", mode::MODE.to_string()),
     ]
 }
 
@@ -140,11 +140,6 @@ fn app_paths_rows() -> Vec<(&'static str, String)> {
         ("webview_dir", app_paths::webview2_dir().display().to_string()),
         ("resources_dir", app_paths::resources_dir().display().to_string()),
     ]
-}
-
-/// 构建档位
-pub(super) fn profile() -> &'static str {
-    if cfg!(debug_assertions) { "debug" } else { "release" }
 }
 
 /// 帮助文本
@@ -200,7 +195,7 @@ mod tests {
     fn human_view_is_a_subset_of_json() {
         let info = serde_json::to_value(app_info::app_info()).unwrap();
         let mut allowed = sorted_keys(&info);
-        allowed.extend(["commit".to_string(), "profile".to_string()]);
+        allowed.extend(["commit".to_string(), "mode".to_string()]);
         allowed.sort_unstable();
         let shown = sorted_row_keys(&build_info_rows());
         assert!(

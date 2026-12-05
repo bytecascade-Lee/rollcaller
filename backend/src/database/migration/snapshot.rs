@@ -2,6 +2,7 @@
 //!
 //! 用 `VACUUM INTO` 生成独立副本，连同 WAL 里尚未回写的页；备份失败只告警，不阻断迁移
 
+use crate::config::mode;
 use rbatis::RBatis;
 use std::path::{Path, PathBuf};
 use tracing::{info, warn};
@@ -9,7 +10,7 @@ use tracing::{info, warn};
 /// 发布版同类快照的保留份数
 const KEEP: usize = 3;
 
-const KEEP_LIMIT: Option<usize> = if cfg!(debug_assertions) { None } else { Some(KEEP) };
+const KEEP_LIMIT: Option<usize> = if mode::IS_PROD { Some(KEEP) } else { None };
 
 /// 打一份快照，并按当前构建的保留策略清理过旧备份
 pub(crate) async fn database(rb: &RBatis, source: &Path) {

@@ -11,13 +11,13 @@ use tracing::info;
 
 /// 数据库文件路径
 pub fn db_path() -> PathBuf {
-    #[cfg(debug_assertions)]
+    #[cfg(mode = "dev")]
     {
         let name = env!("DEVELOP_DATABASE_FILENAME");
         assert!(!name.is_empty(), "DEVELOP_DATABASE_FILENAME not set");
         app_paths::data_dir().join(name)
     }
-    #[cfg(not(debug_assertions))]
+    #[cfg(mode = "prod")]
     {
         app_paths::data_dir().join("sqlite.db")
     }

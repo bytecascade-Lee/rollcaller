@@ -4,7 +4,7 @@ pub mod format;
 pub mod policy;
 pub mod retention;
 
-use crate::config::app_paths;
+use crate::config::{app_paths, mode};
 use crate::console::{self, Caps};
 use policy::{LogLevel, LoggerPolicy};
 use retention::RetentionPolicy;
@@ -34,10 +34,11 @@ pub fn telemetry_dir() -> PathBuf {
 }
 
 /// 开发 / 生产环境的控制台日志级别
-#[cfg(debug_assertions)]
-const CONSOLE_LEVEL: LevelFilter = LevelFilter::DEBUG;
-#[cfg(not(debug_assertions))]
-const CONSOLE_LEVEL: LevelFilter = LevelFilter::INFO;
+const CONSOLE_LEVEL: LevelFilter = if mode::IS_PROD {
+    LevelFilter::INFO
+} else {
+    LevelFilter::DEBUG
+};
 
 /// 构建全局日志订阅器，并返回文件层的级别句柄
 ///
@@ -136,12 +137,13 @@ pub fn init() {
     // 回收必须在 `build()` 之前，appender 一旦构造就会创建 0 字节当期文件，
     // 之后回收会把它当空文件删掉；而 Rust 在 Windows 上采用 `FILE_SHARE_DELETE`
     // 的方式打开文件，删除会成功，但后续写入静默丢失。
-    // debug 模式下不进行回收
-    #[cfg(not(debug_assertions))]
-    let (text_report, telemetry_report) = (
-        retention::prune(&file_dir(), &policy.retention),
-        retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY),
-    );
+    // 非发布态不进行回收
+    let reports = mode::IS_PROD.then(|| {
+        (
+            retention::prune(&file_dir(), &policy.retention),
+            retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY),
+        )
+    });
 
     let (subscriber, level_handle) = build(&policy);
     tracing::subscriber::set_global_default(subscriber).expect("Failed to set up global log subscriber.");
@@ -150,12 +152,12 @@ pub fn init() {
     LogTracer::init().expect("Failed to bridge log to tracing.");
 
     // 订阅器装好后报告
-    #[cfg(debug_assertions)]
-    tracing::debug!("debug 模式下不进行日志回收");
-    #[cfg(not(debug_assertions))]
-    {
-        report("f", &text_report, &policy.retention);
-        report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+    match reports {
+        Some((text_report, telemetry_report)) => {
+            report("f", &text_report, &policy.retention);
+            report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+        }
+        None => tracing::debug!("非发布态不进行日志回收"),
     }
 
     tracing::info!(

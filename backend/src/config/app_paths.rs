@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::{env, fmt};
 use tauri::utils::config::BundleType;
-#[cfg(not(debug_assertions))]
+#[cfg(mode = "prod")]
 use tauri::utils::platform::bundle_type;
 use ts_rs::TS;
 
@@ -156,11 +156,12 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
 
 /// 模式检测
 fn detect_mode() -> AppMode {
-    // 开发模式: debug 构建自动启用
-    #[cfg(debug_assertions)]
+    // 开发态从源码树运行，不区分便携与安装
+    #[cfg(mode = "dev")]
     return AppMode::Develop;
 
-    #[cfg(not(debug_assertions))]
+    // 只有发布态才需要区分便携与安装
+    #[cfg(mode = "prod")]
     match bundle_type() {
         None => AppMode::Portable,
         Some(bundle) => AppMode::Install(bundle.into()),
@@ -301,15 +302,14 @@ mod tests {
 
     #[test]
     fn test_mode_detection() {
-        let mode = current_mode();
-        // 在 debug 模式下应该是 Develop
-        #[cfg(debug_assertions)]
-        assert_eq!(mode, AppMode::Develop);
+        let app_mode = current_mode();
+        // 开发态从源码树运行，一定是 Develop
+        #[cfg(mode = "dev")]
+        assert_eq!(app_mode, AppMode::Develop);
 
-        // 在 release 模式下不是 Develop
-        if !cfg!(debug_assertions) {
-            assert_ne!(mode, AppMode::Develop);
-        }
+        // 发布态走 bundle_type 判定，不会是 Develop
+        #[cfg(mode = "prod")]
+        assert_ne!(app_mode, AppMode::Develop);
     }
 
     #[test]

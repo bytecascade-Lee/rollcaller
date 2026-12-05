@@ -1,7 +1,7 @@
 //! `--doctor`：一次输出排障需要的全部事实与判定
 
-use super::{Format, print_json, print_rows, profile};
-use crate::config::{app_info, app_paths};
+use super::{Format, print_json, print_rows};
+use crate::config::{app_info, app_paths, mode};
 use crate::database::pool;
 use crate::logger;
 use crate::util::time::ISO8601;
@@ -81,7 +81,7 @@ fn print_report(checks: &[Check], ok: bool) {
         env!("CARGO_PKG_NAME"),
         info.version,
         app_paths::current_mode(),
-        profile(),
+        mode::MODE,
         info.target
     );
     print_rows(&[
