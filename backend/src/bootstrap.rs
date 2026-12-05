@@ -41,7 +41,7 @@ fn information(launch: &Launch) {
     let meta = app_info::app_info();
     info!(
         version = %meta.version,
-        mode = %app_paths::current_mode().slug(),
+        form = %app_paths::current_form().slug(),
         target = %meta.target,
         commit = %meta.build_info.abbreviated_hash,
         identity = %identity::get().id,
