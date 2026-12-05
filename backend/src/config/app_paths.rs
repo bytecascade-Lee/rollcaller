@@ -84,7 +84,7 @@ impl Installer {
 
 /// 运行形态
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
-#[ts(export, type = "`Develop` | `Portable` | `Install(${string})`")]
+#[ts(export)]
 pub enum AppForm {
     Develop,
     Portable,
