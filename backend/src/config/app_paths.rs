@@ -7,7 +7,6 @@ use std::{env, fmt};
 use tauri::utils::config::BundleType;
 #[cfg(mode = "prod")]
 use tauri::utils::platform::bundle_type;
-use ts_rs::TS;
 
 /// 应用信息常量
 const APP_QUALIFIER: &str = "com";
@@ -16,10 +15,9 @@ const APP_NAME: &str = "rollcaller";
 
 const ROOT_MARKER: &str = "pyproject.toml";
 
-/// 安装形态
-#[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
-#[ts(export)]
-pub enum Installer {
+/// 分发形态
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Distribution {
     /// NSIS 安装包
     Nsis,
     /// Windows Installer
@@ -34,25 +32,14 @@ pub enum Installer {
     Pacman,
     /// AppImage
     AppImage,
+    /// 便携版压缩包
+    Portable,
 }
 
-impl From<BundleType> for Installer {
-    /// 由 `bundle_type()` 的返回值收敛到分发形态；`App` 与 `Dmg` 同为 macOS 分发
-    fn from(bundle: BundleType) -> Self {
-        match bundle {
-            BundleType::Nsis => Self::Nsis,
-            BundleType::Msi => Self::Msi,
-            BundleType::App | BundleType::Dmg => Self::Dmg,
-            BundleType::Rpm => Self::Rpm,
-            BundleType::Deb => Self::Deb,
-            BundleType::Pacman => Self::Pacman,
-            BundleType::AppImage => Self::AppImage,
-        }
-    }
-}
-
-impl fmt::Display for Installer {
-    /// 对外展示形态
+impl fmt::Display for Distribution {
+    /// 对外展示形态：`NSIS` / `MSI` / `DMG` / `RPM` / `DEB` / `PACMAN` / `APPIMAGE` / `Portable`
+    ///
+    /// `Portable` 为特殊情况，全大写的 PORTABLE 不符合习惯
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let s = match self {
             Self::Nsis => "NSIS",
@@ -62,13 +49,34 @@ impl fmt::Display for Installer {
             Self::Deb => "DEB",
             Self::Pacman => "PACMAN",
             Self::AppImage => "APPIMAGE",
+            Self::Portable => "Portable",
         };
         f.write_str(s)
     }
 }
 
-impl Installer {
-    /// 文件名安全标识
+impl From<BundleType> for Distribution {
+    fn from(bundle: BundleType) -> Self {
+        match bundle {
+            BundleType::Nsis => Self::Nsis,
+            BundleType::Msi => Self::Msi,
+            BundleType::Dmg | BundleType::App => Self::Dmg,
+            BundleType::Rpm => Self::Rpm,
+            BundleType::Deb => Self::Deb,
+            BundleType::Pacman => Self::Pacman,
+            BundleType::AppImage => Self::AppImage,
+        }
+    }
+}
+
+impl From<Option<BundleType>> for Distribution {
+    fn from(bundle: Option<BundleType>) -> Self {
+        bundle.map_or(Self::Portable, Self::from)
+    }
+}
+
+impl Distribution {
+    /// 文件名安全标识：`nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage` / `portable`
     const fn slug(self) -> &'static str {
         match self {
             Self::Nsis => "nsis",
@@ -78,25 +86,24 @@ impl Installer {
             Self::Deb => "deb",
             Self::Pacman => "pacman",
             Self::AppImage => "appimage",
+            Self::Portable => "portable",
         }
     }
 }
 
 /// 运行形态
-#[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
-#[ts(export)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppForm {
     Develop,
-    Portable,
-    Install(Installer),
+    Production(Distribution),
 }
 
 impl fmt::Display for AppForm {
+    /// 对外展示形态：`Develop` / `NSIS` / `MSI` / `DMG` / `RPM` / `DEB` / `PACMAN` / `APPIMAGE` / `Portable`
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Develop => f.write_str("Develop"),
-            Self::Portable => f.write_str("Portable"),
-            Self::Install(installer) => write!(f, "Install({installer})"),
+            Self::Production(distribution) => write!(f, "{distribution}"),
         }
     }
 }
@@ -113,8 +120,7 @@ impl AppForm {
     pub const fn slug(self) -> &'static str {
         match self {
             Self::Develop => "develop",
-            Self::Portable => "portable",
-            Self::Install(installer) => installer.slug(),
+            Self::Production(distribution) => distribution.slug(),
         }
     }
 }
@@ -149,23 +155,19 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
         webview_dir: user_data_dir.join("cache").join("webview2"),
         resources_dir: match mode {
             AppForm::Develop => root_dir.join("resources"),
-            AppForm::Portable | AppForm::Install(_) => root_dir,
+            AppForm::Production(_) => root_dir,
         },
     }
 });
 
 /// 模式检测
 fn detect_mode() -> AppForm {
-    // 开发态从源码树运行，不区分便携与安装
     #[cfg(mode = "dev")]
     return AppForm::Develop;
 
-    // 只有发布态才需要区分便携与安装
+    // 发布态需要区分 Distribution
     #[cfg(mode = "prod")]
-    match bundle_type() {
-        None => AppForm::Portable,
-        Some(bundle) => AppForm::Install(bundle.into()),
-    }
+    AppForm::Production(bundle_type().into())
 }
 
 fn detect_root_dir(mode: AppForm) -> PathBuf {
@@ -183,7 +185,7 @@ fn detect_root_dir(mode: AppForm) -> PathBuf {
                 .map(Path::to_path_buf)
                 .expect("无法找到项目根目录")
         }
-        AppForm::Portable | AppForm::Install(_) => exe_path,
+        AppForm::Production(_) => exe_path,
     }
 }
 
@@ -192,10 +194,10 @@ fn detect_root_dir(mode: AppForm) -> PathBuf {
 fn detect_user_data_dir(mode: AppForm, root_dir: &Path) -> PathBuf {
     match mode {
         // 根目录下的 data 文件夹
-        AppForm::Develop | AppForm::Portable => root_dir.join("data"),
+        AppForm::Develop | AppForm::Production(Distribution::Portable) => root_dir.join("data"),
 
         // 使用 directories 库获取各平台规范路径
-        AppForm::Install(_) => {
+        AppForm::Production(_) => {
             let data_dir = ProjectDirs::from(APP_QUALIFIER, APP_ORG, APP_NAME)
                 .map(|proj_dirs| proj_dirs.data_local_dir().to_path_buf())
                 .expect("无法确定数据目录");
@@ -275,7 +277,7 @@ pub fn paths() -> &'static AppPaths {
 ///
 /// 使用已初始化的 PATHS 而不是重新检测
 pub fn is_customized_dir() -> bool {
-    matches!(current_mode(), AppForm::Develop | AppForm::Portable)
+    matches!(current_mode(), AppForm::Develop | AppForm::Production(Distribution::Portable))
 }
 
 // 单元测试
@@ -319,46 +321,46 @@ mod tests {
 
         // 验证 is_customized_dir 和 current_mode 的一致性
         match mode {
-            AppForm::Develop | AppForm::Portable => assert!(is_customized),
-            AppForm::Install(_) => assert!(!is_customized),
+            AppForm::Develop | AppForm::Production(Distribution::Portable) => assert!(is_customized),
+            AppForm::Production(_) => assert!(!is_customized),
         }
     }
 
     #[test]
-    fn test_installer_from_bundle_type() {
+    fn test_distribution_from_bundle_type() {
         // 全平台总映射
-        assert_eq!(Installer::from(BundleType::Nsis), Installer::Nsis);
-        assert_eq!(Installer::from(BundleType::Msi), Installer::Msi);
-        assert_eq!(Installer::from(BundleType::App), Installer::Dmg);
-        assert_eq!(Installer::from(BundleType::Dmg), Installer::Dmg);
-        assert_eq!(Installer::from(BundleType::Rpm), Installer::Rpm);
-        assert_eq!(Installer::from(BundleType::Deb), Installer::Deb);
-        assert_eq!(Installer::from(BundleType::AppImage), Installer::AppImage);
-        assert_eq!(Installer::from(BundleType::Pacman), Installer::Pacman);
+        assert_eq!(Distribution::from(BundleType::Nsis), Distribution::Nsis);
+        assert_eq!(Distribution::from(BundleType::Msi), Distribution::Msi);
+        assert_eq!(Distribution::from(BundleType::App), Distribution::Dmg);
+        assert_eq!(Distribution::from(BundleType::Dmg), Distribution::Dmg);
+        assert_eq!(Distribution::from(BundleType::Rpm), Distribution::Rpm);
+        assert_eq!(Distribution::from(BundleType::Deb), Distribution::Deb);
+        assert_eq!(Distribution::from(BundleType::Pacman), Distribution::Pacman);
+        assert_eq!(Distribution::from(BundleType::AppImage), Distribution::AppImage);
+        assert_eq!(Distribution::from(None), Distribution::Portable);
     }
 
     #[test]
     fn test_slug_and_display() {
         // slug 参与中间产物命名，Display 是对外 wire 形式
         assert_eq!(AppForm::Develop.slug(), "develop");
-        assert_eq!(AppForm::Portable.slug(), "portable");
         assert_eq!(AppForm::Develop.to_string(), "Develop");
-        assert_eq!(AppForm::Portable.to_string(), "Portable");
 
         let cases = [
-            (Installer::Nsis, "nsis", "NSIS"),
-            (Installer::Msi, "msi", "MSI"),
-            (Installer::Dmg, "dmg", "DMG"),
-            (Installer::Rpm, "rpm", "RPM"),
-            (Installer::Deb, "deb", "DEB"),
-            (Installer::AppImage, "appimage", "APPIMAGE"),
-            (Installer::Pacman, "pacman", "PACMAN"),
+            (Distribution::Nsis, "nsis", "NSIS"),
+            (Distribution::Msi, "msi", "MSI"),
+            (Distribution::Dmg, "dmg", "DMG"),
+            (Distribution::Rpm, "rpm", "RPM"),
+            (Distribution::Deb, "deb", "DEB"),
+            (Distribution::Pacman, "pacman", "PACMAN"),
+            (Distribution::AppImage, "appimage", "APPIMAGE"),
+            (Distribution::Portable, "portable", "Portable"),
         ];
-        for (installer, slug, display) in cases {
-            assert_eq!(installer.slug(), slug);
-            assert_eq!(installer.to_string(), display);
-            assert_eq!(AppForm::Install(installer).slug(), slug);
-            assert_eq!(AppForm::Install(installer).to_string(), format!("Install({display})"));
+        for (distribution, slug, display) in cases {
+            assert_eq!(distribution.slug(), slug);
+            assert_eq!(distribution.to_string(), display);
+            assert_eq!(AppForm::Production(distribution).slug(), slug);
+            assert_eq!(AppForm::Production(distribution).to_string(), display);
         }
     }
 
