@@ -67,7 +67,7 @@ async fn run(launch: Launch) {
             crate::cmd::app_paths::temp_dir,
             crate::cmd::app_paths::webview2_dir,
             crate::cmd::app_paths::resources_dir,
-            crate::cmd::app_paths::app_mode,
+            crate::cmd::app_paths::app_form,
             crate::cmd::app_paths::is_customized_dir,
             crate::cmd::identity::identity_get,
             crate::cmd::identity::identity_reset,
