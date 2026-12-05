@@ -380,6 +380,17 @@
     gap: var(--space-xs);
   }
 
+  /* 空态多了「学生管理」按钮后，全局空态留白（上下各 --space-xl = 28px）已把表格撑出纵向滚动条。
+     本页表格高度被姓名区压到 58% 的份额里，只有这里需要收紧；
+     `.table-section` 自带作用域哈希，特异性高于 table.css 里的 `.table .empty`。 */
+  .table-section :global(.table .empty) {
+    padding: var(--space-xs) 0;
+  }
+
+  .table-section :global(.table .empty .button-group) {
+    padding-top: var(--space-xs);
+  }
+
   .field {
     flex-direction: column;
     align-items: center;
