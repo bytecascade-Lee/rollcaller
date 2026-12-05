@@ -1,7 +1,7 @@
 //! 更新检查：拉版本索引挑"最高可安装版本" -> 拉该版本清单（缓存优先）-> 一致性复判 -> 组装命中结果
 
 use crate::common::constant::sys::{ARCH, OS};
-use crate::config::app_paths::AppMode;
+use crate::config::app_paths::AppForm;
 use crate::updater::model::{
     FoundUpdate, Policy, UpdateCandidate, UpdateDecision, UpdateInfo, UpdateManifest, UpdateSource,
 };
@@ -19,7 +19,7 @@ pub async fn check(
     source: UpdateSource,
     current: &Version,
     policy: &Policy,
-    mode: AppMode,
+    mode: AppForm,
 ) -> anyhow::Result<Option<FoundUpdate>> {
     let index_text = fetch::fetch_json_text(client, &versions_index_url(source)).await?;
     let candidates = index::parse_index(&index_text)?;
@@ -44,7 +44,7 @@ fn validate(
     policy: &Policy,
     expected: &Version,
     manifest: &UpdateManifest,
-    mode: AppMode,
+    mode: AppForm,
 ) -> anyhow::Result<Option<FoundUpdate>> {
     if manifest.version != *expected {
         return Err(anyhow!(

@@ -6,7 +6,7 @@ mod portable;
 mod process;
 mod updater;
 
-use crate::config::app_paths::{AppMode, Installer};
+use crate::config::app_paths::{AppForm, Distribution};
 use crate::updater::install::common;
 use crate::updater::paths;
 use anyhow::anyhow;
@@ -19,12 +19,12 @@ pub async fn ensure_updater() -> anyhow::Result<()> {
 }
 
 /// 按安装形态启动对应安装器
-pub fn launch(mode: AppMode, artifact_path: &Path, from: &Version, to: &Version) -> anyhow::Result<()> {
+pub fn launch(mode: AppForm, artifact_path: &Path, from: &Version, to: &Version) -> anyhow::Result<()> {
     match mode {
-        AppMode::Install(Installer::Nsis) => nsis::install(artifact_path.to_path_buf(), nsis::NsisOptions::default()),
-        AppMode::Install(installer) => Err(anyhow!("当前安装形态（{installer}）暂不支持自动更新")),
-        AppMode::Portable => portable::install_portable(artifact_path, from, to),
-        AppMode::Develop => develop::install_develop(artifact_path, from, to),
+        AppForm::Production(Distribution::Nsis) => nsis::install(artifact_path.to_path_buf(), nsis::NsisOptions::default()),
+        AppForm::Production(Distribution::Portable) => portable::install_portable(artifact_path, from, to),
+        AppForm::Production(distribution) => Err(anyhow!("当前分发形态 {distribution} 暂不支持自动更新")),
+        AppForm::Develop => develop::install_develop(artifact_path, from, to),
     }
 }
 
@@ -32,7 +32,7 @@ pub fn launch(mode: AppMode, artifact_path: &Path, from: &Version, to: &Version)
 ///
 /// `build` 拿到本次会话的日志路径（config 里的 `runtime.log.file`），由各形态补齐差异段。
 fn start_updater(
-    mode: AppMode,
+    mode: AppForm,
     from: &Version,
     to: &Version,
     build: impl FnOnce(&Path) -> serde_json::Value,

@@ -6,7 +6,7 @@
 //! 三条贯穿全文件的约定：产物路径由凭据现推（磁盘是事实源，路径不入会话）；进度只落
 //! 原子槽、不进会话；入口拒绝返回 `Err`，业务失败折叠成 `UpdateView::Error`。
 
-use crate::config::app_paths::{AppMode, current_mode};
+use crate::config::app_paths::{AppForm, current_mode};
 use crate::state::http_client;
 use crate::updater::download::Cancelled;
 use model::{Artifact, DownloadProgress, Policy, UpdateError, UpdateSession, UpdateSource, UpdateStatus, UpdateView};
@@ -58,8 +58,8 @@ pub async fn check(
     let policy = current_policy();
     let mode = current_mode();
     let source = match mode {
-        AppMode::Develop => UpdateSource::Local,
-        AppMode::Portable | AppMode::Install(_) => UpdateSource::CNB,
+        AppForm::Develop => UpdateSource::Local,
+        AppForm::Production(_) => UpdateSource::CNB,
     };
     info!(current = %current_version, source = ?source, mode = %mode.slug(), "检查更新");
     let outcome = check::check(http_client::client(), source, current_version, &policy, mode).await;
