@@ -286,7 +286,6 @@ pub fn is_customized_dir() -> bool {
 }
 
 /// 测试态的运行标识
-#[cfg(test)]
 static TEST_RUN_ID: LazyLock<String> = LazyLock::new(|| uuid::Uuid::new_v4().to_string());
 
 /// 测试数据目录的自述文件（`test.json`）
