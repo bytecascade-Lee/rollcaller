@@ -141,7 +141,7 @@
 }
 
 /* 帮助文档左侧树：蓝条挂在选中项内部，于是分支折叠只是普通布局动画，节点被推着走、
-   蓝条跟着走，天然同步；只有"换条目"时才由 NavTree 用行内 transform 做一次 FLIP 滑动。
+   蓝条跟着走，天然同步；只有"换条目"时才由 NavTree 用 Web Animations 做一次 FLIP 滑动。
    放在 z-index: -1 是为了只压住条目自己的底色，不盖字（`.nav-item` 已建好层叠上下文）。 */
 .nav-pill {
     position: absolute;
@@ -150,13 +150,6 @@
     border-radius: inherit;
     background: var(--color-primary);
     pointer-events: none;
-    transition: transform var(--transition-duration-fast) var(--transition-ease);
-}
-
-/* 蓝条正在飞过来时，白字等它落地再翻色：位置与字重都是瞬时的，只有蓝条在补间，
-   同步翻色就会出现"白字跑得比蓝条快"。写 1ms 的时长只为让 delay 生效（0s 不算过渡）。 */
-.nav-item.is-sliding {
-    transition: color 1ms var(--transition-duration-fast);
 }
 
 /* 分支折叠：子级常驻，靠 grid-template-rows 0fr ↔ 1fr 过渡，与蓝条的过渡共用同一组

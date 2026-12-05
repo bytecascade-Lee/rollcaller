@@ -73,8 +73,16 @@
   let treeEl = $state<HTMLDivElement | null>(null);
   /** 上一次选中的条目节点；同一个节点上的位置变化不滑动 */
   let lastItem: HTMLElement | null = null;
+  /** 正在飞的蓝条动画：换目标时先取消，避免两个动画叠在同一节点上 */
+  let slide: Animation | null = null;
+  /** 被加了"延迟翻白"的那一项，便于把行内 transition 清干净 */
+  let delayedItem: HTMLElement | null = null;
   let slideTimer = 0;
-  let rafId = 0;
+
+  /** 设计令牌里的缓动曲线（`--ease-3` 是 open-props 的原始值，可直接喂给 WAAPI） */
+  function easeOf(el: HTMLElement): string {
+    return getComputedStyle(el).getPropertyValue("--ease-3").trim() || "ease-in-out";
+  }
 
   $effect(() => {
     void activeId;
@@ -89,19 +97,24 @@
     lastItem = item;
     if (from === 0) return;
 
-    // FLIP：先无过渡地摆回旧位置并强制回流，下一帧放开过渡，蓝条就滑回 0
-    pill.style.transition = "none";
-    pill.style.transform = `translateY(${from}px)`;
-    void pill.offsetWidth;
-    // 蓝条在飞的时候字先压在深色、落地再翻白，否则会出现"白字跑得比蓝条快"
-    item.classList.add("is-sliding");
-    cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(() => {
-      pill.style.transition = "";
-      pill.style.transform = "";
-      clearTimeout(slideTimer);
-      slideTimer = window.setTimeout(() => item.classList.remove("is-sliding"), 200);
+    // 时长随距离缩放：定长时长扫过几百像素会快到看不清，近距离又不需要拖沓。
+    // ≈1.2ms/px，下限 160ms 保近距离干脆，上限 480ms 防远距离磨蹭。
+    const duration = Math.round(Math.min(480, Math.max(160, Math.abs(from) * 1.2)));
+
+    // 用 WAAPI 而不是 transition：蓝条是每次换选中才新建的元素，没有"上一个计算值"，
+    // transition 往往根本不触发 —— 看起来就是蓝条直接闪现到目的地。
+    slide?.cancel();
+    slide = pill.animate([{transform: `translateY(${from}px)`}, {transform: "translateY(0px)"}], {
+      duration,
+      easing: easeOf(pill),
     });
+
+    // 白字等蓝条落地再翻色：位置与字重都是瞬时的，只有蓝条在补间
+    if (delayedItem && delayedItem !== item) delayedItem.style.transition = "";
+    delayedItem = item;
+    item.style.transition = `color 1ms ${duration}ms`;
+    clearTimeout(slideTimer);
+    slideTimer = window.setTimeout(() => (item.style.transition = ""), duration + 60);
   });
 </script>
 
