@@ -18,8 +18,9 @@
     background: var(--color-primary);
     /* 没有选中项时（例如切到帮助页）整块淡出，不留在原位 */
     opacity: 0;
-    transition: transform var(--transition-duration-md) var(--transition-ease),
-    opacity var(--transition-duration-fast) var(--transition-ease);
+    transition:
+        transform var(--transition-duration-md) var(--transition-ease),
+        opacity var(--transition-duration-fast) var(--transition-ease);
     pointer-events: none;
 }
 
@@ -50,8 +51,9 @@
     background: var(--color-page);
     color: var(--text-color-primary);
     cursor: pointer;
-    transition: background-color var(--transition-duration-md) var(--transition-ease),
-    color var(--transition-duration-md) var(--transition-ease-in);
+    transition:
+        background-color var(--transition-duration-md) var(--transition-ease),
+        color var(--transition-duration-md) var(--transition-ease-in);
 }
 
 .nav-icon:hover {
@@ -99,6 +101,9 @@
 }
 
 .nav-item {
+    position: relative;
+    /* 抬到共享蓝条之上，否则绝对定位的蓝条会盖住文字 */
+    z-index: var(--layer-card);
     display: flex;
     align-items: center;
     gap: var(--space-xxs);
@@ -110,20 +115,63 @@
     color: var(--text-color-content);
     font-family: var(--font-family-sans);
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
     text-align: left;
     cursor: pointer;
     user-select: none;
-    transition: background-color var(--transition-duration-md) var(--transition-ease),
-    color var(--transition-duration-md) var(--transition-ease-in);
+    transition: color var(--transition-duration-fast) var(--transition-ease-in);
 }
 
+/* 顶层节点固定加粗（原来写在内联样式里，会压掉悬浮/选中时的字重） */
+.nav-item.is-root {
+    font-weight: var(--font-weight-bold);
+}
+
+/* 悬浮不铺底色、也不加粗（加粗不可过渡，会先"变粗"再"变蓝"，看起来是两步） */
 .nav-item:hover {
-    background: var(--color-hover);
-    color: var(--color-primary);
-}
-
-.nav-item.is-active {
     background: transparent;
     color: var(--color-primary);
+}
+
+/* 当前节点：蓝底由内部那条 `.nav-pill` 承担，这里只负责白字与加粗 */
+.nav-item.is-active {
+    background: transparent;
+    color: var(--color-page);
     font-weight: var(--font-weight-bold);
+}
+
+/* 帮助文档左侧树：蓝条挂在选中项内部，于是分支折叠只是普通布局动画，节点被推着走、
+   蓝条跟着走，天然同步；只有"换条目"时才由 NavTree 用行内 transform 做一次 FLIP 滑动。
+   放在 z-index: -1 是为了只压住条目自己的底色，不盖字（`.nav-item` 已建好层叠上下文）。 */
+.nav-pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-primary);
+    pointer-events: none;
+    transition: transform var(--transition-duration-fast) var(--transition-ease);
+}
+
+/* 蓝条正在飞过来时，白字等它落地再翻色：位置与字重都是瞬时的，只有蓝条在补间，
+   同步翻色就会出现"白字跑得比蓝条快"。写 1ms 的时长只为让 delay 生效（0s 不算过渡）。 */
+.nav-item.is-sliding {
+    transition: color 1ms var(--transition-duration-fast);
+}
+
+/* 分支折叠：子级常驻，靠 grid-template-rows 0fr ↔ 1fr 过渡，与蓝条的过渡共用同一组
+   时长/缓动 —— 收缩时下方节点连蓝条一起被"折"上去，展开时一起"铺"下来。 */
+.tree-children {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--transition-duration-fast) var(--transition-ease);
+}
+
+.tree-children.is-open {
+    grid-template-rows: 1fr;
+}
+
+.tree-children-inner {
+    min-height: 0;
+    overflow: hidden;
 }

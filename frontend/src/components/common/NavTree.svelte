@@ -64,9 +64,48 @@
       }
     }
   });
+
+  /**
+   * 蓝条挂在选中项内部（见 `.nav-pill`），分支折叠/展开的布局动画会自动带着它一起走，
+   * 不需要任何坐标测量、也就不会出现"蓝条停在旧位置"。
+   * 只有"换选中条目"时才用 FLIP 把蓝条从旧条目那里滑过来。
+   */
+  let treeEl = $state<HTMLDivElement | null>(null);
+  /** 上一次选中的条目节点；同一个节点上的位置变化不滑动 */
+  let lastItem: HTMLElement | null = null;
+  let slideTimer = 0;
+  let rafId = 0;
+
+  $effect(() => {
+    void activeId;
+    const item = treeEl?.querySelector<HTMLElement>(".nav-item.is-active") ?? null;
+    const pill = item?.querySelector<HTMLElement>(".nav-pill") ?? null;
+    if (!item || !pill) {
+      lastItem = null;
+      return;
+    }
+    // 旧条目此刻的位置就是蓝条当前所在（折叠还没改布局，它还没来得及动）
+    const from = lastItem && lastItem !== item ? lastItem.offsetTop - item.offsetTop : 0;
+    lastItem = item;
+    if (from === 0) return;
+
+    // FLIP：先无过渡地摆回旧位置并强制回流，下一帧放开过渡，蓝条就滑回 0
+    pill.style.transition = "none";
+    pill.style.transform = `translateY(${from}px)`;
+    void pill.offsetWidth;
+    // 蓝条在飞的时候字先压在深色、落地再翻白，否则会出现"白字跑得比蓝条快"
+    item.classList.add("is-sliding");
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      pill.style.transition = "";
+      pill.style.transform = "";
+      clearTimeout(slideTimer);
+      slideTimer = window.setTimeout(() => item.classList.remove("is-sliding"), 200);
+    });
+  });
 </script>
 
-<div class="tree-nav">
+<div class="tree-nav" bind:this={treeEl}>
   {#each navTree as item (item.id)}
     {@render treeItem(item, 0)}
   {/each}
@@ -85,10 +124,14 @@
       class:is-leaf={!hasChildren}
       class:is-parent={hasChildren}
       class:is-expanded={isExpanded}
-      style:font-weight={level == 0 ? "var(--font-weight-bold)" : "var(--font-weight-medium)"}
+      class:is-root={level == 0}
       style:padding-left={`${level * 8}px`}
       onclick={() => (hasChildren ? toggleExpand(item.id) : handleSelect(item))}
     >
+      {#if isActive}
+        <span class="nav-pill"></span>
+      {/if}
+
       {#if hasChildren}
         <span class="arrow">
           {#if isExpanded}
@@ -104,11 +147,15 @@
       <span class="title">{item.title}</span>
     </div>
 
-    {#if hasChildren && isExpanded}
-      <div class="tree-children">
-        {#each item.children as child (child.id)}
-          {@render treeItem(child, level + 1)}
-        {/each}
+    <!-- 子级始终渲染，靠 grid-template-rows 0fr ↔ 1fr 做折叠动画：
+         收缩高度会像布局动画一样把下方节点一起推上去，蓝条挂在节点内部，自然同步 -->
+    {#if hasChildren}
+      <div class="tree-children" class:is-open={isExpanded}>
+        <div class="tree-children-inner">
+          {#each item.children as child (child.id)}
+            {@render treeItem(child, level + 1)}
+          {/each}
+        </div>
       </div>
     {/if}
   </div>
