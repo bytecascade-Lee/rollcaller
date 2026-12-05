@@ -3,7 +3,7 @@
 //! Go updater 不会自动解压 zip，`update.source` 必须是已解压目录；config 与解压内容必须分居
 //! 两个目录，否则会被当作 source 一起复制进 target。
 
-use crate::config::app_paths::AppForm;
+use crate::config::app_paths::{AppForm, Distribution};
 use crate::updater::install::common::{base_config, extract_zip};
 use crate::updater::paths;
 use crate::util::path;
@@ -20,11 +20,14 @@ pub fn install_portable(zip_path: &Path, from: &Version, to: &Version) -> anyhow
         .map(Path::to_path_buf)
         .ok_or_else(|| anyhow!("无法获取当前可执行文件目录"))?;
     let data_dir = target_dir.join("data");
-    let source_dir = extract_zip(zip_path, &paths::zip_staging(&AppForm::Portable, to))?;
+    let source_dir = extract_zip(
+        zip_path,
+        &paths::zip_staging(&AppForm::Production(Distribution::Portable), to),
+    )?;
     // 备份目录不必预建：Go updater 复制前会自行 MkdirAll
-    let backup_dir = paths::backup(&AppForm::Portable, from, to);
+    let backup_dir = paths::backup(&AppForm::Production(Distribution::Portable), from, to);
 
-    super::start_updater(AppForm::Portable, from, to, |log_file| {
+    super::start_updater(AppForm::Production(Distribution::Portable), from, to, |log_file| {
         compose_config(
             std::process::id(),
             &source_dir,

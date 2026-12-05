@@ -59,7 +59,7 @@ pub async fn check(
     let mode = current_mode();
     let source = match mode {
         AppForm::Develop => UpdateSource::Local,
-        AppForm::Portable | AppForm::Install(_) => UpdateSource::CNB,
+        AppForm::Production(_) => UpdateSource::CNB,
     };
     info!(current = %current_version, source = ?source, mode = %mode.slug(), "检查更新");
     let outcome = check::check(http_client::client(), source, current_version, &policy, mode).await;

@@ -1,5 +1,5 @@
 use crate::common::enums;
-use crate::config::app_paths::{AppForm, Installer};
+use crate::config::app_paths::{AppForm, Distribution};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -91,14 +91,14 @@ impl Payloads {
     pub fn get(&self, mode: AppForm) -> Option<&Artifact> {
         match mode {
             AppForm::Develop => self.develop.as_ref(),
-            AppForm::Portable => self.portable.as_ref(),
-            AppForm::Install(Installer::Msi) => self.msi.as_ref(),
-            AppForm::Install(Installer::Nsis) => self.nsis.as_ref(),
-            AppForm::Install(Installer::Dmg) => self.dmg.as_ref(),
-            AppForm::Install(Installer::Rpm) => self.rpm.as_ref(),
-            AppForm::Install(Installer::Deb) => self.deb.as_ref(),
-            AppForm::Install(Installer::Pacman) => self.pacman.as_ref(),
-            AppForm::Install(Installer::AppImage) => self.appimage.as_ref(),
+            AppForm::Production(Distribution::Msi) => self.msi.as_ref(),
+            AppForm::Production(Distribution::Nsis) => self.nsis.as_ref(),
+            AppForm::Production(Distribution::Dmg) => self.dmg.as_ref(),
+            AppForm::Production(Distribution::Rpm) => self.rpm.as_ref(),
+            AppForm::Production(Distribution::Deb) => self.deb.as_ref(),
+            AppForm::Production(Distribution::Pacman) => self.pacman.as_ref(),
+            AppForm::Production(Distribution::AppImage) => self.appimage.as_ref(),
+            AppForm::Production(Distribution::Portable) => self.portable.as_ref(),
         }
     }
 }
@@ -491,23 +491,38 @@ mod tests {
             (
                 OS::Windows,
                 Arch::X86_64,
-                AppForm::Install(Installer::Nsis),
+                AppForm::Production(Distribution::Nsis),
                 "win-x86_64-nsis.exe",
             ),
-            (OS::Windows, Arch::X86_64, AppForm::Portable, "win-x86_64-portable.zip"),
+            (
+                OS::Windows,
+                Arch::X86_64,
+                AppForm::Production(Distribution::Portable),
+                "win-x86_64-portable.zip",
+            ),
             (OS::Windows, Arch::X86_64, AppForm::Develop, "win-x86_64-develop.zip"),
             (
                 OS::Windows,
                 Arch::Arm64,
-                AppForm::Install(Installer::Nsis),
+                AppForm::Production(Distribution::Nsis),
                 "win-arm64-nsis.exe",
             ),
-            (OS::MacOS, Arch::Arm64, AppForm::Install(Installer::Dmg), "mac-arm64.dmg"),
-            (OS::Linux, Arch::X86_64, AppForm::Install(Installer::Deb), "linux-x86_64.deb"),
+            (
+                OS::MacOS,
+                Arch::Arm64,
+                AppForm::Production(Distribution::Dmg),
+                "mac-arm64.dmg",
+            ),
             (
                 OS::Linux,
                 Arch::X86_64,
-                AppForm::Install(Installer::AppImage),
+                AppForm::Production(Distribution::Deb),
+                "linux-x86_64.deb",
+            ),
+            (
+                OS::Linux,
+                Arch::X86_64,
+                AppForm::Production(Distribution::AppImage),
                 "linux-x86_64.AppImage",
             ),
             (OS::Linux, Arch::X86_64, AppForm::Develop, "linux-x86_64-develop.tar.gz"),
@@ -527,18 +542,18 @@ mod tests {
         let manifest = parse(MULTI_PLATFORM);
         assert!(
             manifest
-                .get_artifact(OS::MacOS, Arch::X86_64, AppForm::Install(Installer::Dmg))
+                .get_artifact(OS::MacOS, Arch::X86_64, AppForm::Production(Distribution::Dmg))
                 .is_none()
         );
         assert!(
             manifest
-                .get_artifact(OS::Linux, Arch::Arm64, AppForm::Install(Installer::Deb))
+                .get_artifact(OS::Linux, Arch::Arm64, AppForm::Production(Distribution::Deb))
                 .is_none()
         );
         assert!(manifest.get_artifact(OS::Windows, Arch::Arm64, AppForm::Develop).is_none());
         assert!(
             manifest
-                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Install(Installer::Msi))
+                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Production(Distribution::Msi))
                 .is_none()
         );
     }
@@ -547,17 +562,31 @@ mod tests {
     #[test]
     fn windows_only_manifest_still_parses() {
         let manifest = parse(
-            r#"{"version":"0.8.0","platforms":{"windows":{"x86_64":{"nsis":
-               {"url":"https://example.com/win-nsis.exe","sha256":"00","signature":"s","size":1}}}}}"#,
+            r#"
+{
+    "version": "0.8.0",
+    "platforms": {
+        "windows": {
+            "x86_64":{
+                "nsis": {
+                    "url":"https://example.com/win-nsis.exe",
+                    "sha256":"00",
+                    "signature":"s",
+                    "size":1
+                }
+            }
+        }
+    }
+}"#,
         );
         assert!(
             manifest
-                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Install(Installer::Nsis))
+                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Production(Distribution::Nsis))
                 .is_some()
         );
         assert!(
             manifest
-                .get_artifact(OS::MacOS, Arch::Arm64, AppForm::Install(Installer::Dmg))
+                .get_artifact(OS::MacOS, Arch::Arm64, AppForm::Production(Distribution::Dmg))
                 .is_none()
         );
         assert!(manifest.get_artifact(OS::Linux, Arch::X86_64, AppForm::Develop).is_none());
@@ -581,21 +610,21 @@ mod tests {
             develop: Some(artifact("develop")),
         };
         let modes = [
-            AppForm::Install(Installer::Msi),
-            AppForm::Install(Installer::Nsis),
-            AppForm::Install(Installer::Dmg),
-            AppForm::Install(Installer::Rpm),
-            AppForm::Install(Installer::Deb),
-            AppForm::Install(Installer::Pacman),
-            AppForm::Install(Installer::AppImage),
-            AppForm::Portable,
+            AppForm::Production(Distribution::Msi),
+            AppForm::Production(Distribution::Nsis),
+            AppForm::Production(Distribution::Dmg),
+            AppForm::Production(Distribution::Rpm),
+            AppForm::Production(Distribution::Deb),
+            AppForm::Production(Distribution::Pacman),
+            AppForm::Production(Distribution::AppImage),
+            AppForm::Production(Distribution::Portable),
             AppForm::Develop,
         ];
 
         let json = serde_json::to_value(&payloads).expect("载荷分组应可序列化");
         let keys: BTreeSet<&str> = json.as_object().expect("应为对象").keys().map(String::as_str).collect();
         let expected: BTreeSet<&str> = modes.iter().map(|mode| mode.slug()).collect();
-        assert_eq!(keys, expected, "槽名必须与 AppMode::slug() 一致");
+        assert_eq!(keys, expected, "槽名必须与 AppForm::slug() 一致");
 
         for mode in modes {
             let found = payloads.get(mode).unwrap_or_else(|| panic!("{mode} 应有槽"));

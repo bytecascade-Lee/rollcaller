@@ -3,15 +3,15 @@
 mod common;
 mod platform;
 
-use crate::config::app_paths::AppForm;
+use crate::config::app_paths::{AppForm, Distribution};
 use semver::Version;
 use std::path::Path;
 
 /// 安装前准备更新器（只有便携 / 直更需要；NSIS 安装包自带安装器）
 pub async fn ensure_updater(mode: AppForm) -> anyhow::Result<()> {
     match mode {
-        AppForm::Portable | AppForm::Develop => platform::ensure_updater().await,
-        AppForm::Install(_) => Ok(()),
+        AppForm::Production(Distribution::Portable) | AppForm::Develop => platform::ensure_updater().await,
+        AppForm::Production(_) => Ok(()),
     }
 }
 

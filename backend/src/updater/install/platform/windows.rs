@@ -6,7 +6,7 @@ mod portable;
 mod process;
 mod updater;
 
-use crate::config::app_paths::{AppForm, Installer};
+use crate::config::app_paths::{AppForm, Distribution};
 use crate::updater::install::common;
 use crate::updater::paths;
 use anyhow::anyhow;
@@ -21,9 +21,9 @@ pub async fn ensure_updater() -> anyhow::Result<()> {
 /// 按安装形态启动对应安装器
 pub fn launch(mode: AppForm, artifact_path: &Path, from: &Version, to: &Version) -> anyhow::Result<()> {
     match mode {
-        AppForm::Install(Installer::Nsis) => nsis::install(artifact_path.to_path_buf(), nsis::NsisOptions::default()),
-        AppForm::Install(installer) => Err(anyhow!("当前安装形态（{installer}）暂不支持自动更新")),
-        AppForm::Portable => portable::install_portable(artifact_path, from, to),
+        AppForm::Production(Distribution::Nsis) => nsis::install(artifact_path.to_path_buf(), nsis::NsisOptions::default()),
+        AppForm::Production(Distribution::Portable) => portable::install_portable(artifact_path, from, to),
+        AppForm::Production(distribution) => Err(anyhow!("当前分发形态 {distribution} 暂不支持自动更新")),
         AppForm::Develop => develop::install_develop(artifact_path, from, to),
     }
 }
