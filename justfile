@@ -56,7 +56,7 @@ preview:
 
 # 运行前后端测试，用法: just test x86_64-pc-windows-msvc
 test target:
-    {{ uv }} run python {{ scripts_dir }}/test.py -t {{ target }}
+    {{ uv }} run python {{ scripts_dir }}/test.py -t {{ target }} -m local
 
 # 仅运行前端单元测试（后端测试请用 just test，它还会先刷新生成物）
 test-fe:

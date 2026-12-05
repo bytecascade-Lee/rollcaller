@@ -67,4 +67,4 @@ jobs:
             -   name: Run tests
                 env:
                     MIMO_TTS_API_KEY: ${{ secrets.MIMO_TTS_API_KEY }}
-                run: uv run --frozen ./scripts/test.py -t ${{ env.TRIPLE }}
+                run: uv run --frozen ./scripts/test.py -t ${{ env.TRIPLE }} -m ci
