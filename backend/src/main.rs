@@ -1,5 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
+#![cfg_attr(mode = "prod", windows_subsystem = "windows")]
 fn main() {
     rollcaller_lib::start()
 }
