@@ -1,4 +1,4 @@
-//! CLI：解析结果落地为输出与退出码
+//! 命令行前端：把解析结果落成输出与退出码
 
 mod args;
 mod doctor;
@@ -13,17 +13,19 @@ use serde_json::json;
 use std::fmt::Write as _;
 use std::process::exit;
 
-/// 用法错误的指路行（不重复整份帮助）
-const USAGE_HINT: &str = "用法：rollcaller <命令> [--json]，详见 `rollcaller --help`";
+/// 用法错误的指路行，只给一行，不重复整份帮助
+const USAGE_HINT: &str = "用法：rollcaller <命令> [--json]；全部命令见 rollcaller --help";
+
+/// 帮助左侧列的宽度，命令名与选项共用同一列
+const LABEL_WIDTH: usize = 16;
 
 const EXIT_OK: i32 = 0;
 const EXIT_FAILURE: i32 = 1;
 const EXIT_USAGE: i32 = 2;
 
-/// 解析 argv
+/// 解析 argv，命中命令则打印后退出，否则返回图形界面启动参数
 ///
-/// 命中命令就打印并退出，没有 CLI 意图就返回图形界面启动参数，
-/// 确认要输出之后，再进行控制台附着，图形界面是否接管终端由调用方决定。
+/// 控制台附着只发生在确认要输出之后；图形界面是否接管终端，由调用方决定。
 pub fn parse_or_exit() -> Launch {
     match args::parse(std::env::args_os().skip(1)) {
         Ok(Invocation::Gui(launch)) => launch,
@@ -51,7 +53,7 @@ fn print(command: Command, format: Format) -> i32 {
     }
 }
 
-/// 返回「是否一切正常」，只有 `--doctor` 会返回 `false`
+/// 返回是否一切正常；当前只有 `--doctor` 可能返回 `false`
 fn run(command: Command, format: Format) -> Result<bool, String> {
     match command {
         Command::Help => {
@@ -118,7 +120,7 @@ fn build_info_rows() -> Vec<(&'static str, String)> {
         ("version", info.version.to_string()),
         (
             "commit",
-            format!("{}@{} ({})", build.ref_name, build.abbreviated_hash, build.commit_count),
+            format!("{}@{}-{}", build.ref_name, build.abbreviated_hash, build.commit_count),
         ),
         ("commit_time", ISO8601(&build.commit_time).to_string()),
         ("build_time", ISO8601(&build.build_time).to_string()),
@@ -130,7 +132,7 @@ fn build_info_rows() -> Vec<(&'static str, String)> {
 /// 应用路径的人类可读视图（键名与 `--json` 的 `AppPaths` 一致）
 fn app_paths_rows() -> Vec<(&'static str, String)> {
     vec![
-        ("mode", app_paths::current_mode().to_string()),
+        ("form", app_paths::current_form().to_string()),
         ("root_dir", app_paths::root_dir().display().to_string()),
         ("config_dir", app_paths::config_dir().display().to_string()),
         ("data_dir", app_paths::data_dir().display().to_string()),
@@ -144,14 +146,16 @@ fn app_paths_rows() -> Vec<(&'static str, String)> {
 
 /// 帮助文本
 ///
-/// 命令段由 [`args::SPECS`] 生成，环境变量名取自各自的常量
+/// 命令段由 [`args::SPECS`] 生成，环境变量名取自各自的常量。分段顺序即用户的理解顺序：
 fn help_text() -> String {
     let mut out = String::new();
     let _ = writeln!(out, "rollcaller — 自动点名");
     let _ = writeln!(out);
     let _ = writeln!(out, "用法：");
-    let _ = writeln!(out, "  rollcaller                启动图形界面");
+    let _ = writeln!(out, "  rollcaller");
     let _ = writeln!(out, "  rollcaller <命令> [--json]");
+    let _ = writeln!(out);
+    let _ = writeln!(out, "不带命令时启动图形界面；带命令时输出结果，并按退出码表示成败。");
     let _ = writeln!(out);
     let _ = writeln!(out, "命令：");
     for spec in args::SPECS {
@@ -159,18 +163,21 @@ fn help_text() -> String {
             Some(short) => format!("{short}, {}", spec.long),
             None => spec.long.to_string(),
         };
-        let _ = writeln!(out, "  {flags:<16} {}", spec.summary);
+        let _ = writeln!(out, "  {flags:<LABEL_WIDTH$}{}", spec.summary);
     }
     let _ = writeln!(out);
     let _ = writeln!(out, "选项：");
-    let _ = writeln!(out, "  {:<16} 输出 JSON（对 --help 无效果）", "--json");
+    let _ = writeln!(out, "  {:<LABEL_WIDTH$}输出单个 JSON 对象；对 --help 无效果", "--json");
     let _ = writeln!(out);
     let _ = writeln!(out, "环境变量：");
     let _ = writeln!(out, "  {}", console::ATTACH_ENV);
-    let _ = writeln!(out, "      在终端里启动图形界面时把日志打到该终端。默认关闭；");
-    let _ = writeln!(out, "      0 / false / off / no / not / 空 视为关闭。");
+    let _ = writeln!(out, "    在终端中启动图形界面时，把日志同时写到该终端。默认关闭；");
+    let _ = writeln!(out, "    取值为 0、false、off、no、not 或空串时视为关闭。");
     let _ = writeln!(out);
-    let _ = writeln!(out, "退出码：0 成功 · 2 用法错误 · 1 运行失败或自检未通过");
+    let _ = writeln!(out, "退出码：");
+    let _ = writeln!(out, "  0  命令执行成功");
+    let _ = writeln!(out, "  1  运行失败，或自检存在失败项");
+    let _ = writeln!(out, "  2  用法错误");
     out
 }
 
