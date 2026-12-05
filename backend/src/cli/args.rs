@@ -1,14 +1,11 @@
-//! CLI 参数解析
+//! 命令行参数解析
 //!
+//! 1. 命令互斥。同时给出两个命令记作用法错误，不猜调用方的意图。
+//! 2. `--json` 是修饰符。它只改变输出格式，不能单独成立。
+//! 3. `--help` 优先。与其它命令同时出现时直接生效，不判冲突——用户要的是帮助。
+//! 4. `--` 之后的项属于继承参数，不再参与解析。
 //!
-//! # 规则
-//!
-//! - **命令互斥**
-//! - **`--json` 是修饰符**
-//! - **`-h/--help` 优先**
-//! - **`--` 后是继承参数**
-//!
-//! 取舍见 `docs/architect/CLI-输出契约.md`。
+//! 取舍理由见 `docs/architect/CLI-输出契约.md`。
 
 use crate::startup::Launch;
 use std::ffi::OsString;
@@ -39,7 +36,7 @@ impl Command {
             .map(|spec| spec.command)
     }
 
-    /// 规范写法
+    /// 命令在帮助与错误信息中的规范写法
     pub fn flag(self) -> &'static str {
         SPECS
             .iter()
@@ -50,6 +47,8 @@ impl Command {
 }
 
 /// 命令的展示信息
+///
+/// [`SPECS`] 既是解析表，也是帮助文本的唯一来源：新增命令只需在这里加一条。
 pub struct CommandSpec {
     pub command: Command,
     pub long: &'static str,
@@ -63,31 +62,31 @@ pub const SPECS: &[CommandSpec] = &[
         command: Command::Help,
         long: "--help",
         short: Some("-h"),
-        summary: "显示本帮助",
+        summary: "显示用法、命令与选项",
     },
     CommandSpec {
         command: Command::Version,
         long: "--version",
         short: Some("-v"),
-        summary: "版本号",
+        summary: "显示版本号",
     },
     CommandSpec {
         command: Command::BuildInfo,
         long: "--build-info",
         short: None,
-        summary: "构建信息：版本 / 提交 / 构建时间 / 目标平台",
+        summary: "显示构建信息：版本、提交、构建时间、构建态与目标平台",
     },
     CommandSpec {
         command: Command::AppPaths,
         long: "--app-paths",
         short: None,
-        summary: "应用路径：运行形态 / 根目录 / 数据 / 缓存 / 日志 ...",
+        summary: "显示运行形态与全部目录",
     },
     CommandSpec {
         command: Command::Doctor,
         long: "--doctor",
         short: None,
-        summary: "诊断：构建事实 + 自检，全部通过才退 0",
+        summary: "输出诊断报告；存在失败项时以 1 退出",
     },
 ];
 
@@ -123,11 +122,11 @@ pub enum UsageError {
 impl fmt::Display for UsageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unknown(arg) => write!(f, "未知参数 `{arg}`"),
+            Self::Unknown(arg) => write!(f, "无法识别的参数 {arg}"),
             Self::Conflict(first, second) => {
-                write!(f, "命令不能同时使用：`{}` 与 `{}`", first.flag(), second.flag())
+                write!(f, "命令互斥：{} 与 {} 不能同时使用", first.flag(), second.flag())
             }
-            Self::MissingCommand => write!(f, "`--json` 需要搭配一个命令"),
+            Self::MissingCommand => write!(f, "--json 缺少要修饰的命令"),
         }
     }
 }
@@ -136,7 +135,7 @@ impl fmt::Display for UsageError {
 ///
 /// `std::env::args()` 遇到非 UTF-8 参数会触发 panic，因此使用 `OsString`
 ///
-/// 注：`args` 不含程序名
+/// `args` 不含程序名，调用方需自行跳过。
 pub fn parse<I>(args: I) -> Result<Invocation, UsageError>
 where
     I: IntoIterator<Item = OsString>,

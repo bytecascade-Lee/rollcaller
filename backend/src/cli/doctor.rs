@@ -1,7 +1,7 @@
-//! `--doctor`：一次输出排障需要的全部事实与判定
+//! `--doctor` 一次性给出排障所需的事实与判定
 
 use super::{Format, print_json, print_rows};
-use crate::config::{app_info, app_paths, mode};
+use crate::config::{app_info, app_paths};
 use crate::database::pool;
 use crate::logger;
 use crate::util::time::ISO8601;
@@ -76,30 +76,26 @@ fn verdict(checks: &[Check]) -> bool {
 fn print_report(checks: &[Check], ok: bool) {
     let info = app_info::app_info();
     let build = &info.build_info;
-    println!(
-        "{} {} · {} · {} · {}",
-        env!("CARGO_PKG_NAME"),
-        info.version,
-        app_paths::current_mode(),
-        mode::MODE,
-        info.target
-    );
+    println!("{} {}", env!("CARGO_PKG_NAME"), info.version);
+    println!();
+    // 运行形态已隐含构建态：`Develop` 只出现在 dev 档，`Production(_)` 只出现在 prod 档
     print_rows(&[
+        ("form", app_paths::current_form().to_string()),
+        ("target", info.target.clone()),
         ("exe", exe_path()),
         (
-            "build",
+            "commit",
             format!(
-                "{}@{} · {}",
-                build.ref_name,
-                build.abbreviated_hash,
-                ISO8601(&build.build_time)
+                "{}@{}（{} 次提交）",
+                build.ref_name, build.abbreviated_hash, build.commit_count
             ),
         ),
+        ("build_time", ISO8601(&build.build_time).to_string()),
         ("root", app_paths::root_dir().display().to_string()),
     ]);
 
     println!();
-    println!("自检  {}", summary(checks));
+    println!("自检：{}", summary(checks));
     let width = checks.iter().map(|check| check.name.chars().count()).max().unwrap_or(0);
     for check in checks {
         println!(
@@ -111,16 +107,16 @@ fn print_report(checks: &[Check], ok: bool) {
     }
 
     println!();
-    println!("路径详情：rollcaller --app-paths");
+    println!("目录清单见 rollcaller --app-paths，构建细节见 rollcaller --build-info。");
     if !ok {
-        println!("结论：存在 [FAIL] 项，按上面的提示逐条处理");
+        println!("结论：存在失败项，请逐条处理后重跑。");
     }
 }
 
 fn summary(checks: &[Check]) -> String {
     let count = |level| checks.iter().filter(|check| check.level == level).count();
     format!(
-        "{} 通过 · {} 警告 · {} 失败",
+        "通过 {} 项，警告 {} 项，失败 {} 项",
         count(Level::Ok),
         count(Level::Warn),
         count(Level::Fail)
@@ -135,7 +131,7 @@ fn exe_path() -> String {
 
 fn collect() -> Vec<Check> {
     vec![
-        writable_dir("data_dir_writable", app_paths::data_dir(), "首次启动时创建"),
+        writable_dir("data_dir_writable", app_paths::data_dir(), "首次启动时自动创建"),
         logs_dir(),
         database_file(),
         webview2_runtime(),
@@ -143,13 +139,15 @@ fn collect() -> Vec<Check> {
     ]
 }
 
-/// 目录可写探针；目录不存在多半是还没首次启动，不算失败
+/// 目录可写探针
+///
+/// 目录尚未创建多半是还没首次启动过，记警告而非失败。
 fn writable_dir(name: &'static str, dir: &Path, missing: &str) -> Check {
     if !dir.is_dir() {
         return Check {
             name,
             level: Level::Warn,
-            detail: format!("{}（不存在，{missing}）", dir.display()),
+            detail: format!("{}（尚未创建；{missing}）", dir.display()),
         };
     }
     let probe = dir.join(".doctor-write-probe");
@@ -169,10 +167,10 @@ fn writable_dir(name: &'static str, dir: &Path, missing: &str) -> Check {
     }
 }
 
-/// 日志目录：可写性之外，把「有多少、多大、最新一条多久前」一并报出来
+/// 日志目录：在可写性之外，一并报出文件数、总大小与最新一条的写入时间
 fn logs_dir() -> Check {
     let dir = logger::file_dir();
-    let base = writable_dir("logs_dir", &dir, "首次启动时创建");
+    let base = writable_dir("logs_dir", &dir, "首次启动时自动创建");
     if base.level != Level::Ok {
         return base;
     }
@@ -181,7 +179,7 @@ fn logs_dir() -> Check {
             name: "logs_dir",
             level: Level::Ok,
             detail: format!(
-                "{}（可写 · {} 文件 · {} · 最新 {}）",
+                "{}（可写；{} 个文件，共 {}；最新一条 {}）",
                 dir.display(),
                 scan.files,
                 bytes_text(scan.bytes),
@@ -191,7 +189,7 @@ fn logs_dir() -> Check {
         None => Check {
             name: "logs_dir",
             level: Level::Ok,
-            detail: format!("{}（可写 · 空）", dir.display()),
+            detail: format!("{}（可写；空目录）", dir.display()),
         },
     }
 }
@@ -237,24 +235,24 @@ fn ago_text(time: SystemTime) -> String {
     }
 }
 
-/// 数据库文件：不存在是首次启动前的正常状态
+/// 数据库文件：尚未创建是首次启动前的正常状态
 fn database_file() -> Check {
     let path = pool::db_path();
     match fs::metadata(&path) {
         Ok(meta) => Check {
             name: "database_file",
             level: Level::Ok,
-            detail: format!("{}（{}）", path.display(), bytes_text(meta.len())),
+            detail: format!("{}（大小 {}）", path.display(), bytes_text(meta.len())),
         },
         Err(_) => Check {
             name: "database_file",
             level: Level::Warn,
-            detail: format!("{}（不存在，首次启动时创建）", path.display()),
+            detail: format!("{}（尚未创建；首次启动时自动创建）", path.display()),
         },
     }
 }
 
-/// WebView2 运行时：缺失时窗口一片空白，是打包后最常见的「打不开」
+/// WebView2 运行时：缺失时界面无法渲染，是打包后最常见的启动失败原因
 fn webview2_runtime() -> Check {
     let version = registry_string(
         windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE,
@@ -278,7 +276,7 @@ fn webview2_runtime() -> Check {
         None => Check {
             name: "webview2_runtime",
             level: Level::Fail,
-            detail: "未安装 WebView2 运行时，窗口会空白".to_string(),
+            detail: "未检测到 WebView2 运行时，界面无法渲染".to_string(),
         },
     }
 }

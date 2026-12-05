@@ -6,7 +6,7 @@
 //! 三条贯穿全文件的约定：产物路径由凭据现推（磁盘是事实源，路径不入会话）；进度只落
 //! 原子槽、不进会话；入口拒绝返回 `Err`，业务失败折叠成 `UpdateView::Error`。
 
-use crate::config::app_paths::{AppForm, current_mode};
+use crate::config::app_paths::{AppForm, current_form};
 use crate::state::http_client;
 use crate::updater::download::Cancelled;
 use model::{Artifact, DownloadProgress, Policy, UpdateError, UpdateSession, UpdateSource, UpdateStatus, UpdateView};
@@ -56,13 +56,13 @@ pub async fn check(
     on_view(&checking);
 
     let policy = current_policy();
-    let mode = current_mode();
-    let source = match mode {
+    let form = current_form();
+    let source = match form {
         AppForm::Develop => UpdateSource::Local,
         AppForm::Production(_) => UpdateSource::CNB,
     };
-    info!(current = %current_version, source = ?source, mode = %mode.slug(), "检查更新");
-    let outcome = check::check(http_client::client(), source, current_version, &policy, mode).await;
+    info!(current = %current_version, source = ?source, form = %form.slug(), "检查更新");
+    let outcome = check::check(http_client::client(), source, current_version, &policy, form).await;
 
     // 锁外磁盘探测：命中即恢复为 Downloaded（可跳过下载直接安装），损坏则清除待重下
     let ready = match &outcome {
@@ -287,8 +287,8 @@ pub async fn install(state: &UpdaterState, current_version: &Version) -> Result<
         .map(|c| c.info.version.clone())
         .ok_or_else(|| "目标版本缺失，请重新 check".to_string())?;
 
-    let mode = current_mode();
-    info!(from = %current_version, to = %target, mode = %mode.slug(), "开始安装更新");
+    let form = current_form();
+    info!(from = %current_version, to = %target, form = %form.slug(), "开始安装更新");
 
     if let Err(message) = verify_downloaded(&path, &artifact) {
         warn!(path = %path.display(), "安装前验签失败：{message}");
@@ -296,11 +296,11 @@ pub async fn install(state: &UpdaterState, current_version: &Version) -> Result<
     }
 
     // 更新器准备失败属安装阶段问题：重试 install 会重跑 ensure
-    if let Err(e) = install::ensure_updater(mode).await {
+    if let Err(e) = install::ensure_updater(form).await {
         warn!(error = %format!("{e:#}"), "更新器准备失败");
         return state.fail(UpdateError::Install(format!("更新器准备失败：{e}")));
     }
-    if let Err(e) = install::launch(mode, &path, current_version, &target) {
+    if let Err(e) = install::launch(form, &path, current_version, &target) {
         warn!(error = %format!("{e:#}"), "启动安装器失败");
         return state.fail(UpdateError::Install(e.to_string()));
     }
