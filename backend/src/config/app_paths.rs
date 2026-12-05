@@ -324,11 +324,11 @@ fn record_test_run(test_dir: &Path) {
         argv: env::args().skip(1).collect(),
     };
 
-    let Ok(bytes) = serde_json::to_string(&record) else {
+    let Ok(bytes) = serde_json::to_vec_pretty(&record) else {
         return;
     };
     let file = test_dir.join("test.json");
-    if let Err(error) = std::fs::create_dir_all(test_dir).and_then(|()| fs::write_atomic(&file, (&bytes).as_ref())) {
+    if let Err(error) = std::fs::create_dir_all(test_dir).and_then(|()| fs::write_atomic(&file, &bytes)) {
         eprintln!("写入测试元数据失败，已忽略: {} ({error})", path::to_slash(&file));
     }
 }
