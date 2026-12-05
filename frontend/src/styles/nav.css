@@ -18,9 +18,8 @@
     background: var(--color-primary);
     /* 没有选中项时（例如切到帮助页）整块淡出，不留在原位 */
     opacity: 0;
-    transition:
-        transform var(--transition-duration-md) var(--transition-ease),
-        opacity var(--transition-duration-fast) var(--transition-ease);
+    transition: transform var(--transition-duration-md) var(--transition-ease),
+    opacity var(--transition-duration-fast) var(--transition-ease);
     pointer-events: none;
 }
 
@@ -51,9 +50,8 @@
     background: var(--color-page);
     color: var(--text-color-primary);
     cursor: pointer;
-    transition:
-        background-color var(--transition-duration-md) var(--transition-ease),
-        color var(--transition-duration-md) var(--transition-ease-in);
+    transition: background-color var(--transition-duration-md) var(--transition-ease),
+    color var(--transition-duration-md) var(--transition-ease-in);
 }
 
 .nav-icon:hover {
@@ -81,9 +79,10 @@
     background: transparent;
 }
 
-/* 按下、鼠标点出来的聚焦也会染蓝，那会盖住正在滑动的指示块 ⇒ 顶栏只保留键盘的 :focus-visible */
-.nav > .nav-icon:active,
-.nav > .nav-icon:focus:not(:focus-visible) {
+/* 顶栏按下、鼠标聚焦都不染蓝、也不改字色：蓝由指示块承担，字色一律交给 `.active`。
+   这里必须用 `:where()` 把特异性压回 (0,2,0)：写成 `:focus:not(:focus-visible)` 会因 `:not()`
+   计入参数而升到 (0,4,0)，反过来盖掉 `.active` 的白色笔画（点过按钮后图标变黑即由此而来）。 */
+.nav > .nav-icon:where(:active, :focus) {
     background: transparent;
     color: var(--text-color-primary);
 }
@@ -93,6 +92,7 @@
     color: var(--color-page);
 }
 
+/* 键盘焦点：与指示块同色，不额外长出第二块蓝 */
 .nav > .nav-icon:focus-visible {
     background: var(--color-primary);
     color: var(--color-page);
@@ -113,9 +113,8 @@
     text-align: left;
     cursor: pointer;
     user-select: none;
-    transition:
-        background-color var(--transition-duration-md) var(--transition-ease),
-        color var(--transition-duration-md) var(--transition-ease-in);
+    transition: background-color var(--transition-duration-md) var(--transition-ease),
+    color var(--transition-duration-md) var(--transition-ease-in);
 }
 
 .nav-item:hover {
