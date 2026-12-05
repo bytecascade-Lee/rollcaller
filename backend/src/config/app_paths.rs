@@ -85,13 +85,13 @@ impl Installer {
 /// 运行形态
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TS)]
 #[ts(export, type = "`Develop` | `Portable` | `Install(${string})`")]
-pub enum AppMode {
+pub enum AppForm {
     Develop,
     Portable,
     Install(Installer),
 }
 
-impl fmt::Display for AppMode {
+impl fmt::Display for AppForm {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Develop => f.write_str("Develop"),
@@ -101,14 +101,14 @@ impl fmt::Display for AppMode {
     }
 }
 
-impl Serialize for AppMode {
+impl Serialize for AppForm {
     /// 对外恒为 `Display`
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(self)
     }
 }
 
-impl AppMode {
+impl AppForm {
     /// 文件名安全标识：`develop` / `portable` / `nsis` / `msi` / `dmg` / `rpm` / `deb` / `pacman` / `appimage`
     pub const fn slug(self) -> &'static str {
         match self {
@@ -122,7 +122,7 @@ impl AppMode {
 /// 路径结构体
 #[derive(Debug, Serialize)]
 pub struct AppPaths {
-    mode: AppMode,
+    mode: AppForm,
     root_dir: PathBuf,
     config_dir: PathBuf,
     data_dir: PathBuf,
@@ -148,34 +148,34 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
         logs_dir: user_data_dir.join("logs"),
         webview_dir: user_data_dir.join("cache").join("webview2"),
         resources_dir: match mode {
-            AppMode::Develop => root_dir.join("resources"),
-            AppMode::Portable | AppMode::Install(_) => root_dir,
+            AppForm::Develop => root_dir.join("resources"),
+            AppForm::Portable | AppForm::Install(_) => root_dir,
         },
     }
 });
 
 /// 模式检测
-fn detect_mode() -> AppMode {
+fn detect_mode() -> AppForm {
     // 开发态从源码树运行，不区分便携与安装
     #[cfg(mode = "dev")]
-    return AppMode::Develop;
+    return AppForm::Develop;
 
     // 只有发布态才需要区分便携与安装
     #[cfg(mode = "prod")]
     match bundle_type() {
-        None => AppMode::Portable,
-        Some(bundle) => AppMode::Install(bundle.into()),
+        None => AppForm::Portable,
+        Some(bundle) => AppForm::Install(bundle.into()),
     }
 }
 
-fn detect_root_dir(mode: AppMode) -> PathBuf {
+fn detect_root_dir(mode: AppForm) -> PathBuf {
     let exe_path = env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|p| p.to_path_buf()))
         .unwrap_or_else(|| PathBuf::from("."));
 
     match mode {
-        AppMode::Develop => {
+        AppForm::Develop => {
             exe_path
                 .ancestors()
                 .filter(|dir| !dir.as_os_str().is_empty()) // 跳过 ancestors 末尾的空路径
@@ -183,19 +183,19 @@ fn detect_root_dir(mode: AppMode) -> PathBuf {
                 .map(Path::to_path_buf)
                 .expect("无法找到项目根目录")
         }
-        AppMode::Portable | AppMode::Install(_) => exe_path,
+        AppForm::Portable | AppForm::Install(_) => exe_path,
     }
 }
 
 /// 获取用户数据根目录
 #[cfg(not(test))]
-fn detect_user_data_dir(mode: AppMode, root_dir: &Path) -> PathBuf {
+fn detect_user_data_dir(mode: AppForm, root_dir: &Path) -> PathBuf {
     match mode {
         // 根目录下的 data 文件夹
-        AppMode::Develop | AppMode::Portable => root_dir.join("data"),
+        AppForm::Develop | AppForm::Portable => root_dir.join("data"),
 
         // 使用 directories 库获取各平台规范路径
-        AppMode::Install(_) => {
+        AppForm::Install(_) => {
             let data_dir = ProjectDirs::from(APP_QUALIFIER, APP_ORG, APP_NAME)
                 .map(|proj_dirs| proj_dirs.data_local_dir().to_path_buf())
                 .expect("无法确定数据目录");
@@ -217,7 +217,7 @@ fn detect_user_data_dir(mode: AppMode, root_dir: &Path) -> PathBuf {
 
 /// 获取用户数据根目录，测试构建：指向 data/tests/test-{uuid[..8]}
 #[cfg(test)]
-fn detect_user_data_dir(_mode: AppMode, root_dir: &Path) -> PathBuf {
+fn detect_user_data_dir(_mode: AppForm, root_dir: &Path) -> PathBuf {
     root_dir.join(format!("data/tests/test-{}", &uuid::Uuid::new_v4().to_string()[..8]))
 }
 
@@ -262,7 +262,7 @@ pub fn resources_dir() -> &'static Path {
 }
 
 /// 获取当前模式
-pub fn current_mode() -> AppMode {
+pub fn current_mode() -> AppForm {
     PATHS.mode
 }
 
@@ -275,7 +275,7 @@ pub fn paths() -> &'static AppPaths {
 ///
 /// 使用已初始化的 PATHS 而不是重新检测
 pub fn is_customized_dir() -> bool {
-    matches!(current_mode(), AppMode::Develop | AppMode::Portable)
+    matches!(current_mode(), AppForm::Develop | AppForm::Portable)
 }
 
 // 单元测试
@@ -305,11 +305,11 @@ mod tests {
         let app_mode = current_mode();
         // 开发态从源码树运行，一定是 Develop
         #[cfg(mode = "dev")]
-        assert_eq!(app_mode, AppMode::Develop);
+        assert_eq!(app_mode, AppForm::Develop);
 
         // 发布态走 bundle_type 判定，不会是 Develop
         #[cfg(mode = "prod")]
-        assert_ne!(app_mode, AppMode::Develop);
+        assert_ne!(app_mode, AppForm::Develop);
     }
 
     #[test]
@@ -319,8 +319,8 @@ mod tests {
 
         // 验证 is_customized_dir 和 current_mode 的一致性
         match mode {
-            AppMode::Develop | AppMode::Portable => assert!(is_customized),
-            AppMode::Install(_) => assert!(!is_customized),
+            AppForm::Develop | AppForm::Portable => assert!(is_customized),
+            AppForm::Install(_) => assert!(!is_customized),
         }
     }
 
@@ -340,10 +340,10 @@ mod tests {
     #[test]
     fn test_slug_and_display() {
         // slug 参与中间产物命名，Display 是对外 wire 形式
-        assert_eq!(AppMode::Develop.slug(), "develop");
-        assert_eq!(AppMode::Portable.slug(), "portable");
-        assert_eq!(AppMode::Develop.to_string(), "Develop");
-        assert_eq!(AppMode::Portable.to_string(), "Portable");
+        assert_eq!(AppForm::Develop.slug(), "develop");
+        assert_eq!(AppForm::Portable.slug(), "portable");
+        assert_eq!(AppForm::Develop.to_string(), "Develop");
+        assert_eq!(AppForm::Portable.to_string(), "Portable");
 
         let cases = [
             (Installer::Nsis, "nsis", "NSIS"),
@@ -357,8 +357,8 @@ mod tests {
         for (installer, slug, display) in cases {
             assert_eq!(installer.slug(), slug);
             assert_eq!(installer.to_string(), display);
-            assert_eq!(AppMode::Install(installer).slug(), slug);
-            assert_eq!(AppMode::Install(installer).to_string(), format!("Install({display})"));
+            assert_eq!(AppForm::Install(installer).slug(), slug);
+            assert_eq!(AppForm::Install(installer).to_string(), format!("Install({display})"));
         }
     }
 

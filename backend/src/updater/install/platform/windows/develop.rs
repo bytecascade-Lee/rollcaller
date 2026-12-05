@@ -3,7 +3,7 @@
 //! target 是 `backend/target/debug`，其余中间产物必须保留；启动目标用独立文件名
 //! （[`DEVELOP_UPDATE_BIN_NAME`]），因为运行中的 `rollcaller.exe` 可删可改名但不可写。
 
-use crate::config::app_paths::AppMode;
+use crate::config::app_paths::AppForm;
 use crate::updater::constant::DEVELOP_UPDATE_BIN_NAME;
 use crate::updater::install::common::{base_config, extract_zip};
 use crate::updater::paths;
@@ -24,10 +24,10 @@ pub fn install_develop(zip_path: &Path, from: &Version, to: &Version) -> anyhow:
         .map(Path::to_path_buf)
         .ok_or_else(|| anyhow!("无法获取当前可执行文件目录"))?;
     let launch_path = target_dir.join(DEVELOP_UPDATE_BIN_NAME);
-    let source_dir = extract_zip(zip_path, &paths::zip_staging(&AppMode::Develop, to))?;
+    let source_dir = extract_zip(zip_path, &paths::zip_staging(&AppForm::Develop, to))?;
     normalize_payload(&source_dir, &launch_path, &exe_path)?;
 
-    super::start_updater(AppMode::Develop, from, to, |log_file| {
+    super::start_updater(AppForm::Develop, from, to, |log_file| {
         compose_config(std::process::id(), &source_dir, &target_dir, &launch_path, log_file)
     })
 }

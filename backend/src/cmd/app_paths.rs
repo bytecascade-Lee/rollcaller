@@ -1,5 +1,5 @@
 use crate::config::app_paths;
-use crate::config::app_paths::AppMode;
+use crate::config::app_paths::AppForm;
 
 #[tauri::command]
 pub fn root_dir() -> String {
@@ -42,7 +42,7 @@ pub fn resources_dir() -> String {
 }
 
 #[tauri::command]
-pub fn app_mode() -> AppMode {
+pub fn app_mode() -> AppForm {
     app_paths::current_mode()
 }
 

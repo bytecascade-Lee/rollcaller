@@ -1,5 +1,5 @@
 use crate::common::enums;
-use crate::config::app_paths::{AppMode, Installer};
+use crate::config::app_paths::{AppForm, Installer};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -28,7 +28,7 @@ pub struct UpdateManifest {
 
 impl UpdateManifest {
     /// 取指定平台 / 架构 / 运行形态的载荷
-    pub fn get_artifact(&self, os: enums::sys::OS, arch: enums::sys::Arch, app_mode: AppMode) -> Option<Artifact> {
+    pub fn get_artifact(&self, os: enums::sys::OS, arch: enums::sys::Arch, app_mode: AppForm) -> Option<Artifact> {
         self.platforms.get(os)?.get(arch)?.get(app_mode).cloned()
     }
 }
@@ -88,17 +88,17 @@ pub struct Payloads {
 
 impl Payloads {
     /// 按运行形态取载荷
-    pub fn get(&self, mode: AppMode) -> Option<&Artifact> {
+    pub fn get(&self, mode: AppForm) -> Option<&Artifact> {
         match mode {
-            AppMode::Develop => self.develop.as_ref(),
-            AppMode::Portable => self.portable.as_ref(),
-            AppMode::Install(Installer::Msi) => self.msi.as_ref(),
-            AppMode::Install(Installer::Nsis) => self.nsis.as_ref(),
-            AppMode::Install(Installer::Dmg) => self.dmg.as_ref(),
-            AppMode::Install(Installer::Rpm) => self.rpm.as_ref(),
-            AppMode::Install(Installer::Deb) => self.deb.as_ref(),
-            AppMode::Install(Installer::Pacman) => self.pacman.as_ref(),
-            AppMode::Install(Installer::AppImage) => self.appimage.as_ref(),
+            AppForm::Develop => self.develop.as_ref(),
+            AppForm::Portable => self.portable.as_ref(),
+            AppForm::Install(Installer::Msi) => self.msi.as_ref(),
+            AppForm::Install(Installer::Nsis) => self.nsis.as_ref(),
+            AppForm::Install(Installer::Dmg) => self.dmg.as_ref(),
+            AppForm::Install(Installer::Rpm) => self.rpm.as_ref(),
+            AppForm::Install(Installer::Deb) => self.deb.as_ref(),
+            AppForm::Install(Installer::Pacman) => self.pacman.as_ref(),
+            AppForm::Install(Installer::AppImage) => self.appimage.as_ref(),
         }
     }
 }
@@ -491,26 +491,26 @@ mod tests {
             (
                 OS::Windows,
                 Arch::X86_64,
-                AppMode::Install(Installer::Nsis),
+                AppForm::Install(Installer::Nsis),
                 "win-x86_64-nsis.exe",
             ),
-            (OS::Windows, Arch::X86_64, AppMode::Portable, "win-x86_64-portable.zip"),
-            (OS::Windows, Arch::X86_64, AppMode::Develop, "win-x86_64-develop.zip"),
+            (OS::Windows, Arch::X86_64, AppForm::Portable, "win-x86_64-portable.zip"),
+            (OS::Windows, Arch::X86_64, AppForm::Develop, "win-x86_64-develop.zip"),
             (
                 OS::Windows,
                 Arch::Arm64,
-                AppMode::Install(Installer::Nsis),
+                AppForm::Install(Installer::Nsis),
                 "win-arm64-nsis.exe",
             ),
-            (OS::MacOS, Arch::Arm64, AppMode::Install(Installer::Dmg), "mac-arm64.dmg"),
-            (OS::Linux, Arch::X86_64, AppMode::Install(Installer::Deb), "linux-x86_64.deb"),
+            (OS::MacOS, Arch::Arm64, AppForm::Install(Installer::Dmg), "mac-arm64.dmg"),
+            (OS::Linux, Arch::X86_64, AppForm::Install(Installer::Deb), "linux-x86_64.deb"),
             (
                 OS::Linux,
                 Arch::X86_64,
-                AppMode::Install(Installer::AppImage),
+                AppForm::Install(Installer::AppImage),
                 "linux-x86_64.AppImage",
             ),
-            (OS::Linux, Arch::X86_64, AppMode::Develop, "linux-x86_64-develop.tar.gz"),
+            (OS::Linux, Arch::X86_64, AppForm::Develop, "linux-x86_64-develop.tar.gz"),
         ];
         for (os, arch, mode, expected) in cases {
             let label = format!("{os} / {arch} / {mode}");
@@ -527,18 +527,18 @@ mod tests {
         let manifest = parse(MULTI_PLATFORM);
         assert!(
             manifest
-                .get_artifact(OS::MacOS, Arch::X86_64, AppMode::Install(Installer::Dmg))
+                .get_artifact(OS::MacOS, Arch::X86_64, AppForm::Install(Installer::Dmg))
                 .is_none()
         );
         assert!(
             manifest
-                .get_artifact(OS::Linux, Arch::Arm64, AppMode::Install(Installer::Deb))
+                .get_artifact(OS::Linux, Arch::Arm64, AppForm::Install(Installer::Deb))
                 .is_none()
         );
-        assert!(manifest.get_artifact(OS::Windows, Arch::Arm64, AppMode::Develop).is_none());
+        assert!(manifest.get_artifact(OS::Windows, Arch::Arm64, AppForm::Develop).is_none());
         assert!(
             manifest
-                .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Msi))
+                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Install(Installer::Msi))
                 .is_none()
         );
     }
@@ -552,18 +552,18 @@ mod tests {
         );
         assert!(
             manifest
-                .get_artifact(OS::Windows, Arch::X86_64, AppMode::Install(Installer::Nsis))
+                .get_artifact(OS::Windows, Arch::X86_64, AppForm::Install(Installer::Nsis))
                 .is_some()
         );
         assert!(
             manifest
-                .get_artifact(OS::MacOS, Arch::Arm64, AppMode::Install(Installer::Dmg))
+                .get_artifact(OS::MacOS, Arch::Arm64, AppForm::Install(Installer::Dmg))
                 .is_none()
         );
-        assert!(manifest.get_artifact(OS::Linux, Arch::X86_64, AppMode::Develop).is_none());
+        assert!(manifest.get_artifact(OS::Linux, Arch::X86_64, AppForm::Develop).is_none());
 
         let bare = parse(r#"{"version":"0.8.0"}"#);
-        assert!(bare.get_artifact(OS::Windows, Arch::X86_64, AppMode::Develop).is_none());
+        assert!(bare.get_artifact(OS::Windows, Arch::X86_64, AppForm::Develop).is_none());
     }
 
     /// 槽名 = `AppMode::slug()` = 发布端 `Kind.key`
@@ -581,15 +581,15 @@ mod tests {
             develop: Some(artifact("develop")),
         };
         let modes = [
-            AppMode::Install(Installer::Msi),
-            AppMode::Install(Installer::Nsis),
-            AppMode::Install(Installer::Dmg),
-            AppMode::Install(Installer::Rpm),
-            AppMode::Install(Installer::Deb),
-            AppMode::Install(Installer::Pacman),
-            AppMode::Install(Installer::AppImage),
-            AppMode::Portable,
-            AppMode::Develop,
+            AppForm::Install(Installer::Msi),
+            AppForm::Install(Installer::Nsis),
+            AppForm::Install(Installer::Dmg),
+            AppForm::Install(Installer::Rpm),
+            AppForm::Install(Installer::Deb),
+            AppForm::Install(Installer::Pacman),
+            AppForm::Install(Installer::AppImage),
+            AppForm::Portable,
+            AppForm::Develop,
         ];
 
         let json = serde_json::to_value(&payloads).expect("载荷分组应可序列化");
