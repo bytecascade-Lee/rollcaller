@@ -16,11 +16,11 @@
 3. **一条命令一个职责**。`--build-info` 只讲版本域、`--app-paths` 只讲路径域、`--doctor` 只讲判定域。
    上一版 `--doctor` 是「前两条命令的 rows 拼起来 + 自检」，26 行输出里 19 行是逐字复制；现在 13 行，
    多出来的信息全是新的（WebView2 运行时版本、日志新鲜度、磁盘余量）。
-4. **退出码只有三档**：`0` 成功 · `2` 用法错误 · `1` 运行失败**或自检未通过**。
-   `--doctor` 出现 `[FAIL]` 必须退 1——否则它进不了任何脚本与工单流程。
+4. **退出码只有三档**：`0` 全部成功，`1` 运行失败或自检存在失败项，`2` 用法错误。
+   `--doctor` 出现 `[FAIL]` 必须退 1，否则它进不了任何脚本与工单流程。
 5. **`--` 之后一律是继承参数**。更新重启时安装器把原命令行转发回来，新版本不认识也必须忽略。
-6. **`--mode` 已退役**：它输出的值与 `--app-paths` 的 `mode` 行完全相同，而这个名字要留给未来的
-   启动选项（`--mode portable` 之类）。脚本改用 `rollcaller --app-paths --json` 取 `.mode`。
+6. **`--mode` 已退役**：它输出的值与 `--app-paths` 的 `form` 行完全相同，而这个名字要留给未来的
+   启动选项（`--mode portable` 之类）。脚本改用 `rollcaller --app-paths --json` 取 `.form`。
 
 ---
 
@@ -77,7 +77,7 @@ pub struct Launch {
 | 多字段命令 | 对齐的 `key: value`；键名与 `--json` 的键一致（人类视图允许是子集，不允许造键）            |
 | JSON       | 恰好一个对象；`--build-info` / `--app-paths` 直接复用 Rust 类型的 `Serialize`，形状与 IPC 同构 |
 | 时间       | 人类视图与 JSON 同为规范 ISO 8601 串（UTC、恒三位小数、`Z` 后缀）                          |
-| 退出码     | `0` 成功 · `2` 用法错误 · `1` 运行失败或自检未通过                                        |
+| 退出码     | `0` 全部成功，`1` 运行失败或自检存在失败项，`2` 用法错误                                |
 
 CLI 模式下**没有日志，而且结构上不可能有**：`parse_or_exit` 在 `tauri::async_runtime::block_on` 之前
 就 `exit`，而 `logger::init()` 在 `bootstrap::init()` 里。唯一的纪律是**不要让 CLI 命令调 `bootstrap::*`**。
@@ -88,7 +88,7 @@ CLI 模式下**没有日志，而且结构上不可能有**：`parse_or_exit` �
 ```
 $ rollcaller --build-info
 version     : 0.1.0-dev
-commit      : develop@9891ef6f62 (2546)
+commit      : develop@9891ef6f62-2546
 commit_time : 2026-12-01T14:52:54.000Z
 build_time  : 2026-12-01T14:58:36.961Z
 target      : x86_64-pc-windows-msvc
@@ -97,19 +97,23 @@ mode        : dev
 
 ```
 $ rollcaller --doctor
-rollcaller 0.1.0-dev · Develop · dev · x86_64-pc-windows-msvc
-exe   : D:\Rust\rollcaller\backend\target\x86_64-pc-windows-msvc\debug\rollcaller.exe
-build : develop@9891ef6f62 · 2026-12-01T14:58:36.961Z
-root  : D:\Rust\rollcaller
+rollcaller 0.1.0-dev
 
-自检  5 通过 · 0 警告 · 0 失败
+form       : Develop
+target     : x86_64-pc-windows-msvc
+exe        : D:\Rust\rollcaller\backend\target\x86_64-pc-windows-msvc\debug\rollcaller.exe
+commit     : develop@9891ef6f62-2546
+build_time : 2026-12-01T14:58:36.961Z
+root       : D:\Rust\rollcaller
+
+自检：通过 5 项，警告 0 项，失败 0 项
   [ OK ] data_dir_writable  D:\Rust\rollcaller\data\data（可写）
-  [ OK ] logs_dir           D:\Rust\rollcaller\data\logs\f（可写 · 4 文件 · 42.3 KiB · 最新 11 小时前）
-  [ OK ] database_file      D:\Rust\rollcaller\data\data\tttold.db（7.4 MiB）
+  [ OK ] logs_dir           D:\Rust\rollcaller\data\logs\f（可写；4 个文件，共 42.3 KiB；最新一条 11 小时前）
+  [ OK ] database_file      D:\Rust\rollcaller\data\data\tttold.db（大小 7.4 MiB）
   [ OK ] webview2_runtime   158.0.4370.45
   [ OK ] disk_free          数据目录所在卷剩余 77.1 GiB
 
-路径详情：rollcaller --app-paths
+目录清单见 `rollcaller --app-paths`，构建细节见 `rollcaller --build-info`。
 ```
 
 ---
@@ -127,8 +131,8 @@ JSON 里没有的键**。
 
 | 命令 | 省略的键 | 合成的键 | 理由 |
 |:---|:---|:---|:---|
-| `--build-info` | `os`、`arch`、`commit_hash`、`abbreviated_hash` | `commit`（`ref@短hash (次数)`）、`mode`（`dev`/`prod`） | 一个事实只说一遍；`mode` 来自 `cfg!(mode = "prod")`（build.rs 由 `PROFILE` 推导），**不进 `AppInfo`**，否则 ts-rs 生成物与前端要同批改 |
-| `--app-paths` | 无 | 无 | 九个路径都是独立事实 |
+| `--build-info` | `os`、`arch`、`commit_hash`、`abbreviated_hash` | `commit`（`ref@短hash（次数）`）、`mode`（`dev`/`prod`） | 一个事实只说一遍；`mode` 来自 `cfg!(mode = "prod")`（build.rs 由 `PROFILE` 推导），**不进 `AppInfo`**，否则 ts-rs 生成物与前端要同批改 |
+| `--app-paths` | 无 | 无 | `form` 与八个目录都是独立事实 |
 
 对应两条测试：`human_view_is_a_subset_of_json`（`--app-paths` 仍要求键集完全相等，`--build-info` 允许
 声明的派生键）、`help_lists_every_command`（帮助必须列出每条命令，且环境变量名取自常量）。
@@ -246,3 +250,5 @@ JSON 里没有的键**。
 | `--doctor` 报告化，`checks[].ok` → `checks[].level` | **破坏性**：JSON 消费方需改字段名 |
 | `--doctor` 自检失败退 1 | 新行为 |
 | `--app-paths` 的 `webview_dir` 修正分隔符（`cache/webview2` → `cache\webview2`） | 同一目录，只是字符串不再混用斜杠 |
+| `--app-paths` 的 `mode` 行改名为 `form` | **破坏性**：取 `.mode` 的脚本改取 `.form`；`mode` 一词此后只指构建态（`dev`/`prod`） |
+| `--doctor` 头部由单行点分隔改为逐行字段，自检与退出码文案重写 | 人类视图；`--json` 形状不变 |
