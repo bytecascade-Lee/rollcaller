@@ -1,7 +1,42 @@
 .nav {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+}
+
+/* 顶部三个图标互斥（点名 / 学生管理 / 历史记录）：蓝底不挂在按钮上，而是这块共享指示块，
+   切换时靠 transform 上下滑动过去。尺寸与 `.nav-icon` 严格对齐（同宽 95%、同为正方形）。 */
+.nav::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 95%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-lg);
+    background: var(--color-primary);
+    /* 没有选中项时（例如切到帮助页）整块淡出，不留在原位 */
+    opacity: 0;
+    transition:
+        transform var(--transition-duration-md) var(--transition-ease),
+        opacity var(--transition-duration-fast) var(--transition-ease);
+    pointer-events: none;
+}
+
+/* 三档位置：0 / 一个图标高 + 一个间距 / 两倍。百分比按指示块自身高度解析，随侧栏宽度自适应 */
+.nav:has(> .nav-icon:nth-child(1).active)::before {
+    opacity: 1;
+}
+
+.nav:has(> .nav-icon:nth-child(2).active)::before {
+    opacity: 1;
+    transform: translateY(calc(100% + var(--space-xs)));
+}
+
+.nav:has(> .nav-icon:nth-child(3).active)::before {
+    opacity: 1;
+    transform: translateY(calc(200% + 2 * var(--space-xs)));
 }
 
 .nav-icon {
@@ -38,7 +73,37 @@
     color: var(--color-page);
 }
 
+/* 以下四条只作用于顶栏（`.nav >`）。底色已交给共享指示块，按钮本体必须透明才露得出来；
+   页面底色本来就由 `.sidebar` 提供，所以观感不变。同时抬到指示块之上，图标才不会被盖住。 */
+.nav > .nav-icon {
+    position: relative;
+    z-index: var(--layer-card);
+    background: transparent;
+}
+
+/* 顶栏按下、鼠标聚焦都不染蓝、也不改字色：蓝由指示块承担，字色一律交给 `.active`。
+   这里必须用 `:where()` 把特异性压回 (0,2,0)：写成 `:focus:not(:focus-visible)` 会因 `:not()`
+   计入参数而升到 (0,4,0)，反过来盖掉 `.active` 的白色笔画（点过按钮后图标变黑即由此而来）。 */
+.nav > .nav-icon:where(:active, :focus) {
+    background: transparent;
+    color: var(--text-color-primary);
+}
+
+.nav > .nav-icon.active {
+    background: transparent;
+    color: var(--color-page);
+}
+
+/* 键盘焦点：与指示块同色，不额外长出第二块蓝 */
+.nav > .nav-icon:focus-visible {
+    background: var(--color-primary);
+    color: var(--color-page);
+}
+
 .nav-item {
+    position: relative;
+    /* 抬到共享蓝条之上，否则绝对定位的蓝条会盖住文字 */
+    z-index: var(--layer-card);
     display: flex;
     align-items: center;
     gap: var(--space-xxs);
@@ -50,21 +115,56 @@
     color: var(--text-color-content);
     font-family: var(--font-family-sans);
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
     text-align: left;
     cursor: pointer;
     user-select: none;
-    transition:
-        background-color var(--transition-duration-md) var(--transition-ease),
-        color var(--transition-duration-md) var(--transition-ease-in);
+    transition: color var(--transition-duration-fast) var(--transition-ease-in);
 }
 
+/* 顶层节点固定加粗（原来写在内联样式里，会压掉悬浮/选中时的字重） */
+.nav-item.is-root {
+    font-weight: var(--font-weight-bold);
+}
+
+/* 悬浮不铺底色、也不加粗（加粗不可过渡，会先"变粗"再"变蓝"，看起来是两步） */
 .nav-item:hover {
-    background: var(--color-hover);
-    color: var(--color-primary);
-}
-
-.nav-item.is-active {
     background: transparent;
     color: var(--color-primary);
+}
+
+/* 当前节点：蓝底由内部那条 `.nav-pill` 承担，这里只负责白字与加粗 */
+.nav-item.is-active {
+    background: transparent;
+    color: var(--color-page);
     font-weight: var(--font-weight-bold);
+}
+
+/* 帮助文档左侧树：蓝条挂在选中项内部，于是分支折叠只是普通布局动画，节点被推着走、
+   蓝条跟着走，天然同步；只有"换条目"时才由 NavTree 用 Web Animations 做一次 FLIP 滑动。
+   放在 z-index: -1 是为了只压住条目自己的底色，不盖字（`.nav-item` 已建好层叠上下文）。 */
+.nav-pill {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-primary);
+    pointer-events: none;
+}
+
+/* 分支折叠：子级常驻，靠 grid-template-rows 0fr ↔ 1fr 过渡，与蓝条的过渡共用同一组
+   时长/缓动 —— 收缩时下方节点连蓝条一起被"折"上去，展开时一起"铺"下来。 */
+.tree-children {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--transition-duration-fast) var(--transition-ease);
+}
+
+.tree-children.is-open {
+    grid-template-rows: 1fr;
+}
+
+.tree-children-inner {
+    min-height: 0;
+    overflow: hidden;
 }
