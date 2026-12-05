@@ -128,7 +128,7 @@ impl AppForm {
 /// 路径结构体
 #[derive(Debug, Serialize)]
 pub struct AppPaths {
-    mode: AppForm,
+    form: AppForm,
     root_dir: PathBuf,
     config_dir: PathBuf,
     data_dir: PathBuf,
@@ -141,11 +141,11 @@ pub struct AppPaths {
 
 /// 懒加载单例
 static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
-    let mode = detect_mode();
-    let root_dir = detect_root_dir(mode);
-    let user_data_dir = detect_user_data_dir(mode, &root_dir);
+    let form = detect_form();
+    let root_dir = detect_root_dir(form);
+    let user_data_dir = detect_user_data_dir(form, &root_dir);
     AppPaths {
-        mode,
+        form,
         root_dir: root_dir.clone(),
         config_dir: user_data_dir.join("config"),
         data_dir: user_data_dir.join("data"),
@@ -153,15 +153,15 @@ static PATHS: LazyLock<AppPaths> = LazyLock::new(|| {
         temp_dir: user_data_dir.join("temp"),
         logs_dir: user_data_dir.join("logs"),
         webview_dir: user_data_dir.join("cache").join("webview2"),
-        resources_dir: match mode {
+        resources_dir: match form {
             AppForm::Develop => root_dir.join("resources"),
             AppForm::Production(_) => root_dir,
         },
     }
 });
 
-/// 模式检测
-fn detect_mode() -> AppForm {
+/// 运行形态检测
+fn detect_form() -> AppForm {
     #[cfg(mode = "dev")]
     return AppForm::Develop;
 
@@ -170,13 +170,13 @@ fn detect_mode() -> AppForm {
     AppForm::Production(bundle_type().into())
 }
 
-fn detect_root_dir(mode: AppForm) -> PathBuf {
+fn detect_root_dir(form: AppForm) -> PathBuf {
     let exe_path = env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|p| p.to_path_buf()))
         .unwrap_or_else(|| PathBuf::from("."));
 
-    match mode {
+    match form {
         AppForm::Develop => {
             exe_path
                 .ancestors()
@@ -190,9 +190,14 @@ fn detect_root_dir(mode: AppForm) -> PathBuf {
 }
 
 /// 获取用户数据根目录
-#[cfg(not(test))]
-fn detect_user_data_dir(mode: AppForm, root_dir: &Path) -> PathBuf {
-    match mode {
+fn detect_user_data_dir(form: AppForm, root_dir: &Path) -> PathBuf {
+    // 此处使用 #[cfg(test)] 宏会导致下方的 match 被 IDE 提示为 unreachable-code
+    if cfg!(test) {
+        return root_dir.join(format!("data/tests/test-{}", &uuid::Uuid::new_v4().to_string()[..8]));
+    };
+
+    // not test
+    match form {
         // 根目录下的 data 文件夹
         AppForm::Develop | AppForm::Production(Distribution::Portable) => root_dir.join("data"),
 
@@ -215,12 +220,6 @@ fn detect_user_data_dir(mode: AppForm, root_dir: &Path) -> PathBuf {
             }
         }
     }
-}
-
-/// 获取用户数据根目录，测试构建：指向 data/tests/test-{uuid[..8]}
-#[cfg(test)]
-fn detect_user_data_dir(_mode: AppForm, root_dir: &Path) -> PathBuf {
-    root_dir.join(format!("data/tests/test-{}", &uuid::Uuid::new_v4().to_string()[..8]))
 }
 
 /// 获取项目/软件根目录
@@ -263,9 +262,9 @@ pub fn resources_dir() -> &'static Path {
     &PATHS.resources_dir
 }
 
-/// 获取当前模式
-pub fn current_mode() -> AppForm {
-    PATHS.mode
+/// 获取当前运行形态
+pub fn current_form() -> AppForm {
+    PATHS.form
 }
 
 /// 获取路径快照（整体序列化用，如 CLI --app-paths）
@@ -273,11 +272,11 @@ pub fn paths() -> &'static AppPaths {
     &PATHS
 }
 
-/// 判断是否使用自定义目录 (开发模式或便携模式)
+/// 判断是否使用自定义目录（开发形态或便携形态）
 ///
-/// 使用已初始化的 PATHS 而不是重新检测
+/// 使用已初始化的 PATHS 而不是重新探测。
 pub fn is_customized_dir() -> bool {
-    matches!(current_mode(), AppForm::Develop | AppForm::Production(Distribution::Portable))
+    matches!(current_form(), AppForm::Develop | AppForm::Production(Distribution::Portable))
 }
 
 // 单元测试
@@ -303,24 +302,24 @@ mod tests {
     }
 
     #[test]
-    fn test_mode_detection() {
-        let app_mode = current_mode();
+    fn test_form_detection() {
+        let form = current_form();
         // 开发态从源码树运行，一定是 Develop
         #[cfg(mode = "dev")]
-        assert_eq!(app_mode, AppForm::Develop);
+        assert_eq!(form, AppForm::Develop);
 
         // 发布态走 bundle_type 判定，不会是 Develop
         #[cfg(mode = "prod")]
-        assert_ne!(app_mode, AppForm::Develop);
+        assert_ne!(form, AppForm::Develop);
     }
 
     #[test]
     fn test_uses_custom_dir_consistency() {
-        let mode = current_mode();
+        let form = current_form();
         let is_customized = is_customized_dir();
 
-        // 验证 is_customized_dir 和 current_mode 的一致性
-        match mode {
+        // 验证 is_customized_dir 和 current_form 的一致性
+        match form {
             AppForm::Develop | AppForm::Production(Distribution::Portable) => assert!(is_customized),
             AppForm::Production(_) => assert!(!is_customized),
         }
@@ -342,7 +341,7 @@ mod tests {
 
     #[test]
     fn test_slug_and_display() {
-        // slug 参与中间产物命名，Display 是对外 wire 形式
+        // slug 参与中间产物命名；Display 是唯一的对外写法，Serialize 直接沿用它
         assert_eq!(AppForm::Develop.slug(), "develop");
         assert_eq!(AppForm::Develop.to_string(), "Develop");
 
@@ -365,11 +364,11 @@ mod tests {
     }
 
     #[test]
-    fn test_current_mode_does_not_repeat_detection() {
+    fn test_current_form_does_not_repeat_detection() {
         // 验证第一次调用后，后续调用不会重复执行检测逻辑
-        let mode1 = current_mode();
-        let mode2 = current_mode();
-        assert_eq!(mode1, mode2);
+        let form1 = current_form();
+        let form2 = current_form();
+        assert_eq!(form1, form2);
 
         // 验证路径一致
         let data1 = data_dir();
