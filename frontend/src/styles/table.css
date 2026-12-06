@@ -6,6 +6,10 @@
     border: var(--border-size-xs) solid var(--border-color-3);
     border-radius: var(--radius-md);
     background: var(--color-page);
+
+    /* 行底色三档：页面 → 斑马纹 → 悬浮，逐档加深；用半透明混色，跟着容器底色走 */
+    --row-stripe-bg: color-mix(in srgb, var(--gray-6) 10%, transparent);
+    --row-hover-bg: color-mix(in srgb, var(--gray-6) 28%, transparent);
 }
 
 .table::-webkit-scrollbar-track {
@@ -50,8 +54,16 @@
     cursor: pointer;
 }
 
-.table tbody tr:hover {
-    background: var(--color-hover);
+/* 斑马纹：偶数行加深一档，奇偶之间拉开差距又不抢内容 */
+.table tbody tr:nth-child(even):not(.placeholder) {
+    background: var(--row-stripe-bg);
+}
+
+/* 悬浮：明显压过斑马纹。第二条选择器专门吃掉「偶数行 + 悬浮」，不依赖书写顺序；
+   :not(.placeholder) 让骨架行统一走下方的重置规则 */
+.table tbody tr:hover,
+.table tbody tr:nth-child(even):hover:not(.placeholder) {
+    background: var(--row-hover-bg);
 }
 
 .table .empty:hover,
