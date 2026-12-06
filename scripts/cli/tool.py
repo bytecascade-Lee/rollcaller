@@ -28,6 +28,8 @@ class Timeout(IntEnum):
     NETWORK = 180
     # 长任务
     EXTENDED = 1800
+    # 不限时
+    UNRESTRICTED = 60 * 60 * 24 * 365
 
 
 TimeoutOverride = Timeout | float | int | None
