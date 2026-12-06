@@ -9,6 +9,8 @@ CI 准备入口
     draft   true / false
     matrix  构建矩阵
 
+同时效验 CHANGELOG 与 RELEASE_NOTS 内容是否符合要求
+
 用法:
     uv run ./scripts/prepare.py -v 0.1.0
     uv run ./scripts/prepare.py -v 0.1.0 --draft
@@ -21,8 +23,9 @@ import sys
 from common.entity.version import Version, VersionError
 from common.logger import error, info, warning
 from prepare.matrix import MatrixError, build_matrix
+from release import changelog as release_changelog
 from release import release_notes
-from release.release_notes import ReleaseNotesAmbiguous, ReleaseNotesNotFound, ReleaseNotesSectionEmpty
+from release.section import SectionAmbiguous, SectionEmpty, SectionNotFound
 from util.sigint import graceful_sigint
 
 
@@ -53,11 +56,13 @@ def main() -> int:
     write_output("version", str(version))
 
     if args.draft:
-        info("草稿模式，跳过发布说明的检查")
+        info("草稿模式，跳过发布说明与变更记录的检查")
         write_output("draft", "true")
     else:
         notes = release_notes.extract(version)
-        info(f"版本 {version!r} 对应的发布说明包括 {len(notes.splitlines())} 行，{len(notes)} 个字符")
+        info(f"版本 {version} 对应的发布说明包括 {len(notes.splitlines())} 行，{len(notes)} 个字符")
+        changelog = release_changelog.extract(version)
+        info(f"版本 {version} 对应的变更记录包括 {len(changelog.splitlines())} 行，{len(changelog)} 个字符")
         write_output("draft", "false")
 
     matrix = build_matrix()
@@ -74,9 +79,9 @@ if __name__ == "__main__":
         except (
             VersionError,
             MatrixError,
-            ReleaseNotesNotFound,
-            ReleaseNotesAmbiguous,
-            ReleaseNotesSectionEmpty,
+            SectionNotFound,
+            SectionAmbiguous,
+            SectionEmpty,
         ) as e:
             if not is_interrupted():
                 error(f"准备失败: {e}")
