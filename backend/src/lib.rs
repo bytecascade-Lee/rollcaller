@@ -6,6 +6,7 @@ use tauri::Manager;
 use updater::state::UpdaterState;
 
 mod bootstrap;
+mod cache;
 mod cli;
 mod cmd;
 mod common;
@@ -114,8 +115,9 @@ fn init(app: &mut tauri::App, launch: Launch) -> Result<(), Box<dyn std::error::
     // 同步段，日志与本机身份必须在窗口存在之前就位
     bootstrap::prepare(&launch);
 
-    // 更新残留回收必须在窗口创建之前跑完
+    // 更新残留与 WebView2 缓存回收都必须在窗口创建之前
     updater::retention::run(&app.package_info().version);
+    cache::retention::prune();
 
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
