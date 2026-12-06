@@ -36,6 +36,24 @@ pub fn current_policy() -> Policy {
     Policy::default()
 }
 
+/// 生产形态的更新源，`ROLLCALLER_UPDATE_SOURCE` 环境变量优先，缺省回退 CNB
+fn resolve_source(form: AppForm) -> UpdateSource {
+    if matches!(form, AppForm::Develop) {
+        return UpdateSource::Local;
+    }
+    let raw = crate::util::env::value(constant::ROLLCALLER_UPDATE_SOURCE);
+    let source = source_from(raw.as_deref());
+    debug!(env = ?raw, source = ?source, "解析更新源");
+    source
+}
+
+fn source_from(raw: Option<&str>) -> UpdateSource {
+    match raw.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("github") => UpdateSource::GitHub,
+        _ => UpdateSource::CNB,
+    }
+}
+
 /// 检查是否有可用更新
 ///
 /// 命中且产物已就绪 → `Downloaded`（恢复现场）；命中未就绪 → `Available`；
@@ -58,10 +76,7 @@ pub async fn check(
 
     let policy = current_policy();
     let form = current_form();
-    let source = match form {
-        AppForm::Develop => UpdateSource::Local,
-        AppForm::Production(_) => UpdateSource::CNB,
-    };
+    let source = resolve_source(form);
     info!(current = %current_version, source = ?source, form = %form.slug(), "检查更新");
     let outcome = check::check(http_client::client(), source, current_version, &policy, form).await;
 
@@ -326,4 +341,35 @@ fn verify_downloaded(path: &Path, artifact: &Artifact) -> Result<(), String> {
         return Err(format!("下载产物不存在，请重新下载（{}）", path.display()));
     }
     verify::verify_artifact_path(path, artifact).map_err(|e| format!("下载产物校验失败，请重新下载：{e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn source_env_selects_github() {
+        for raw in ["github", "GitHub", "  GITHUB  ", "\tGitHub\n"] {
+            assert_eq!(source_from(Some(raw)), UpdateSource::GitHub, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn source_env_keeps_cnb() {
+        for raw in ["cnb", "CNB", "  CnB  "] {
+            assert_eq!(source_from(Some(raw)), UpdateSource::CNB, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn source_env_falls_back_to_cnb() {
+        for raw in [None, Some(""), Some("   "), Some("gitlab"), Some("c nb")] {
+            assert_eq!(source_from(raw), UpdateSource::CNB, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn develop_form_ignores_env() {
+        assert_eq!(resolve_source(AppForm::Develop), UpdateSource::Local);
+    }
 }
