@@ -48,3 +48,16 @@ class OS(StrEnum):
         if self == OS.WINDOWS:
             return ".exe"
         return ""
+
+    @property
+    def label(self) -> str:
+        """面向用户的系统名，用于发布页正文"""
+        match self:
+            case OS.WINDOWS:
+                return "Windows"
+            case OS.MACOS:
+                return "macOS"
+            case OS.LINUX:
+                return "Linux"
+            case _ as unreachable:
+                raise AssertionError(unreachable)

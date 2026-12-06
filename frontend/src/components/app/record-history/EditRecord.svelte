@@ -158,12 +158,7 @@
         <input type="checkbox" bind:checked={updateRemark} />
         备注
       </span>
-      <textarea
-        class="remark-input"
-        rows="3"
-        disabled={!updateRemark}
-        placeholder="批量添加备注"
-        bind:value={remark}
+      <textarea class="remark-input" rows="3" disabled={!updateRemark} placeholder="批量添加备注" bind:value={remark}
       ></textarea>
     </div>
 

@@ -87,6 +87,7 @@ jobs:
                     name: release-assets-${{ matrix.target }}
                     path: |
                         assets/rollcaller-*
+                        assets/artifacts-*.jsonl
                     if-no-files-found: error
 
     release:
@@ -115,6 +116,13 @@ jobs:
                     path: assets
                     pattern: release-assets-*
                     merge-multiple: true
+
+            -   name: List files in assets
+                working-directory: assets
+                run: |
+                    echo "::group::assets contents"
+                    ls -alh
+                    echo "::endgroup::"
 
             -   name: Publish to GitHub and CNB
                 env:

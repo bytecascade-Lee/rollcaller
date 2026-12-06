@@ -62,5 +62,20 @@ class Kind(Enum):
             )
         return self.extensions[os]
 
+    @property
+    def label(self) -> str:
+        """面向用户的载荷名：相对固定的缩写照搬，其余写成常见拼写"""
+        match self:
+            case Kind.PACMAN:
+                return "Pacman"
+            case Kind.APPIMAGE:
+                return "AppImage"
+            case Kind.PORTABLE:
+                return "Portable"
+            case Kind.DEVELOP:
+                return "Develop"
+            case _:
+                return self.name
+
     def __str__(self) -> str:
         return self.key

@@ -16,6 +16,19 @@ class Severity(StrEnum):
         return tuple(severity.value for severity in cls)
 
     @property
+    def label(self) -> str:
+        """面向用户的更新级别，发布页正文里不出现 normal / important 这类内部词"""
+        match self:
+            case Severity.NORMAL:
+                return "普通更新"
+            case Severity.IMPORTANT:
+                return "重要更新"
+            case Severity.CRITICAL:
+                return "紧急更新"
+            case _ as unreachable:
+                raise AssertionError(unreachable)
+
+    @property
     def _rank(self) -> int:
         match self:
             case Severity.NORMAL:
