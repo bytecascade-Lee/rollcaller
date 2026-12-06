@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {studentStore} from "$stores/studentStore.svelte";
+  import {studentStore} from "$stores/studentStore.svelte.js";
   import type {FileType, SheetPreview, StudentOverlayName, StudentTable} from "$types";
   import {Result} from "$types";
   import {open} from "@tauri-apps/plugin-dialog";

@@ -7,8 +7,8 @@
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
   import {clickOutside, findAnchor, POPUP_CENTERED, updatePosition} from "$actions";
-  import {recordStore} from "$stores/recordStore.svelte";
-  import {messageStore} from "$stores/messageStore.svelte";
+  import {recordStore} from "$stores/recordStore.svelte.js";
+  import {messageStore} from "$stores/messageStore.svelte.js";
   import {appNavigate} from "$routing/app/navigate";
   import {CheckCircleIcon, CircleNotchIcon, WarningCircleIcon} from "phosphor-svelte";
 

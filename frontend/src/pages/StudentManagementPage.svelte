@@ -1,9 +1,9 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
   import {DateTimeUtils} from "$utils";
-  import SingleCreateStudent from "$components/student-management/SingleCreateStudent.svelte";
-  import DeleteStudents from "$components/student-management/DeleteStudents.svelte";
-  import ImportStudents from "$components/student-management/ImportStudents.svelte";
+  import SingleCreateStudent from "$components/app/student-management/SingleCreateStudent.svelte";
+  import DeleteStudents from "$components/app/student-management/DeleteStudents.svelte";
+  import ImportStudents from "$components/app/student-management/ImportStudents.svelte";
   import {
     ArrowClockwiseIcon,
     ArrowDownIcon,
@@ -23,8 +23,8 @@
   import type {StudentOverlayName} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
-  import EditStudent from "$components/student-management/EditStudent.svelte";
-  import ExportStudents from "$components/student-management/ExportStudents.svelte";
+  import EditStudent from "$components/app/student-management/EditStudent.svelte";
+  import ExportStudents from "$components/app/student-management/ExportStudents.svelte";
   import {appNavigate} from "$routing/app/navigate";
 
   let selected = $state<Set<bigint>>(new Set());
