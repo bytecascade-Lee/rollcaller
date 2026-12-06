@@ -104,7 +104,6 @@
     hasTotal ? `${percent}%` : downloaded > 0 ? `${Math.round(downloaded / 1048576)} MB` : "下载中",
   );
 
-
   function dedent(text: string): string {
     const lines = text.split(/\r?\n/);
     const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
