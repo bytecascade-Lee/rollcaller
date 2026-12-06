@@ -114,6 +114,9 @@ fn init(app: &mut tauri::App, launch: Launch) -> Result<(), Box<dyn std::error::
     // 同步段，日志与本机身份必须在窗口存在之前就位
     bootstrap::prepare(&launch);
 
+    // 更新残留回收必须在窗口创建之前跑完
+    updater::retention::run(&app.package_info().version);
+
     let handle = app.handle().clone();
     tauri::async_runtime::spawn(async move {
         if let Err(e) = bootstrap::init().await {
