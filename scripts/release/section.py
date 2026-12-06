@@ -14,7 +14,9 @@ Markdown 版本章节抽取
 import re
 from pathlib import Path
 
+from common.constant.paths import CHANGELOG_PATH, RELEASE_NOTES_PATH
 from common.entity.version import Version
+from release.local import LocalBuild
 
 
 class SectionNotFound(Exception):
@@ -30,7 +32,7 @@ class SectionEmpty(Exception):
 
 
 def extract(path: Path, version: Version, label: str) -> str:
-    """从 `path` 提取 `## <version>` 章节正文（不含标题行与末尾分隔线）"""
+    """从 `path` 提取 `## <version>` 章节正文，不含标题行与末尾分隔线"""
     if not path.exists():
         raise SectionNotFound(f"{label}文件 {str(path)!r} 不存在")
 
@@ -56,3 +58,18 @@ def extract(path: Path, version: Version, label: str) -> str:
     if not text:
         raise SectionEmpty(f"在 {str(path)!r} 中标题 '## {version}' 的章节内容为空")
     return text
+
+def extract_changelog(version: Version) -> str:
+    return extract(CHANGELOG_PATH, version, "CHANGELOG")
+
+def extract_release_notes(version: Version) -> str:
+    return extract(RELEASE_NOTES_PATH, version, "RELEASE_NOTES")
+
+def local_marker(build: LocalBuild) -> str:
+    """本地构建的占位文本：只用于联调，写明非正式版本，避免被当成发布说明"""
+    return f"本地测试发布 {build.version}，仅供联调，非正式版本。"
+
+
+def draft_marker(version: Version) -> str:
+    """草稿发布的清单占位：草稿对客户端不可见，但清单里的 releaseNotes 仍必须非空"""
+    return f"草稿发布 {version}"
