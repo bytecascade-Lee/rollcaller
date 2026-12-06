@@ -36,10 +36,9 @@ from common.enums.severity import Severity
 from common.enums.source import Source
 from common.logger import error, info, warning
 from release import assets as release_assets
-from release import changelog as release_changelog
 from release import cnb as cnb_release
 from release import github as github_release
-from release import latest_manifest, local, release_body, release_notes, versions_index
+from release import latest_manifest, local, release_body, section, versions_index
 from release import section as release_section
 from util.sigint import graceful_sigint
 from util.str_format import join_repr
@@ -68,7 +67,7 @@ def sign_and_digest(path: Path) -> ManifestDigest:
 def changelog_or_none(version: Version, *, draft: bool) -> str | None:
     """开发者变更"""
     try:
-        return release_changelog.extract(version)
+        return section.extract_changelog(version)
     except (release_section.SectionNotFound, release_section.SectionAmbiguous, release_section.SectionEmpty) as e:
         if not draft:
             raise
@@ -82,7 +81,7 @@ def release_local(version: Version, severity: Severity) -> None:
     build = local.find(version)
     info(f"本地构建目录: {build.directory}")
 
-    notes = release_notes.local_marker(build)
+    notes = section.local_marker(build)
     discovered = release_assets.load(build.directory, version, Mode.LOCAL)
 
     manifest = latest_manifest.build(version, notes, severity, discovered, Source.DEVELOP)
@@ -104,10 +103,10 @@ def release_ci(version: Version, draft: bool) -> None:
 
     # 清单用极简文本，发布页正文另行渲染；草稿两侧都退化为占位
     if draft:
-        manifest_notes = release_notes.draft_marker(version)
+        manifest_notes = section.draft_marker(version)
         body_notes = None
     else:
-        manifest_notes = release_notes.extract(version)
+        manifest_notes = section.extract_release_notes(version)
         body_notes = manifest_notes
     changelog = changelog_or_none(version, draft=draft)
 

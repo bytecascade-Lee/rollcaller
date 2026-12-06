@@ -23,8 +23,7 @@ import sys
 from common.entity.version import Version, VersionError
 from common.logger import error, info, warning
 from prepare.matrix import MatrixError, build_matrix
-from release import changelog as release_changelog
-from release import release_notes
+from release import section
 from release.section import SectionAmbiguous, SectionEmpty, SectionNotFound
 from util.sigint import graceful_sigint
 
@@ -59,9 +58,9 @@ def main() -> int:
         info("草稿模式，跳过发布说明与变更记录的检查")
         write_output("draft", "true")
     else:
-        notes = release_notes.extract(version)
+        notes = section.extract_release_notes(version)
         info(f"版本 {version} 对应的发布说明包括 {len(notes.splitlines())} 行，{len(notes)} 个字符")
-        changelog = release_changelog.extract(version)
+        changelog = section.extract_changelog(version)
         info(f"版本 {version} 对应的变更记录包括 {len(changelog.splitlines())} 行，{len(changelog)} 个字符")
         write_output("draft", "false")
 
