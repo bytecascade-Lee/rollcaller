@@ -134,6 +134,7 @@ fn collect() -> Vec<Check> {
         writable_dir("data_dir_writable", app_paths::data_dir(), "首次启动时自动创建"),
         logs_dir(),
         database_file(),
+        webview2_cache(),
         webview2_runtime(),
         disk_free(),
     ]
@@ -249,6 +250,30 @@ fn database_file() -> Check {
             level: Level::Warn,
             detail: format!("{}（尚未创建；首次启动时自动创建）", path.display()),
         },
+    }
+}
+
+/// WebView2 缓存占用
+fn webview2_cache() -> Check {
+    let dir = app_paths::webview2_dir();
+    if !dir.is_dir() {
+        return Check {
+            name: "webview2_cache",
+            level: Level::Ok,
+            detail: format!("{}（尚未创建）", dir.display()),
+        };
+    }
+    let size = crate::util::fs::size_of(dir);
+    let limit = crate::cache::retention::Policy::default().max_total;
+    let (level, tail) = if size >= limit {
+        (Level::Warn, "已超上限，下次启动时自动清理")
+    } else {
+        (Level::Ok, "未超上限")
+    };
+    Check {
+        name: "webview2_cache",
+        level,
+        detail: format!("{} - {}  {tail}）", dir.display(), bytes_text(size)),
     }
 }
 
