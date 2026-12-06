@@ -42,3 +42,13 @@ def versions_index_url(source: Source) -> str:
 def manifest_url(source: Source, version: Version) -> str:
     """某个版本的清单直链：<base>/releases/download/v<version>/latest-<source>.json"""
     return asset_url(source, version, Manifest.name(source))
+
+
+def commit_url(source: Source, sha: str) -> str:
+    """某个提交的页面地址：<base>/commit/<sha>（CNB 的 base 已带 `/-` 段）"""
+    return f"{_base(source)}/commit/{sha}"
+
+
+def issues_url() -> str:
+    """问题反馈入口：issue 只挂在 GitHub 上，CNB 是镜像"""
+    return f"https://github.com/{GITHUB_REPO}/issues"
