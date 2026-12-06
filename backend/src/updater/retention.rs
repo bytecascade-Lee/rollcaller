@@ -336,7 +336,7 @@ fn newest_matching(versions: &[(Version, PathBuf, SystemTime)], matches: impl Fn
 
 /// 删除一个文件或目录树，返回释放的字节数
 fn remove(path: &Path) -> std::io::Result<u64> {
-    let freed = size_of(path);
+    let freed = crate::util::fs::size_of(path);
     let meta = fs::symlink_metadata(path)?;
     if meta.is_dir() {
         fs::remove_dir_all(path)?;
@@ -344,23 +344,6 @@ fn remove(path: &Path) -> std::io::Result<u64> {
         fs::remove_file(path)?;
     }
     Ok(freed)
-}
-
-/// 条目占用，目录递归求和，取不到的视为 0
-fn size_of(path: &Path) -> u64 {
-    let Ok(meta) = fs::symlink_metadata(path) else {
-        return 0;
-    };
-    if meta.is_file() {
-        return meta.len();
-    }
-    if !meta.is_dir() {
-        return 0;
-    }
-    let Ok(entries) = fs::read_dir(path) else {
-        return 0;
-    };
-    entries.flatten().map(|entry| size_of(&entry.path())).sum()
 }
 
 /// 删除一项并记录，失败只留痕
