@@ -100,6 +100,10 @@
             "title": "手动更新与回滚",
             "parentId": "updater"
         },
+        "cli": {
+            "title": "命令行选项",
+            "parentId": null
+        },
         "about": {
             "title": "关于",
             "parentId": null
@@ -126,7 +130,7 @@
         }
     },
     "order": {
-        "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "updater", "about"],
+        "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "updater", "cli", "about"],
         "rollcall": ["single-rollcall", "multi-rollcall", "tts"],
         "multi-rollcall": ["auto-finish", "manual-pause"],
         "students": ["add-student", "batch-import", "edit-student", "delete-student", "export-student"],
