@@ -1,6 +1,6 @@
 <script lang="ts">
-  import {studentStore} from "$stores/studentStore.svelte";
-  import {messageStore} from "$stores/messageStore.svelte";
+  import {studentStore} from "$stores/studentStore.svelte.js";
+  import {messageStore} from "$stores/messageStore.svelte.js";
   import {save} from "@tauri-apps/plugin-dialog";
   import {StudentCommand} from "$commands";
   import type {EntryRegistry} from "$routing/registry";
