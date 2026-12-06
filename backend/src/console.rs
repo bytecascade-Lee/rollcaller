@@ -148,12 +148,21 @@ fn conout() -> Option<&'static std::fs::File> {
 
 /// 把新打开的控制台句柄接到 `stdout` / `stderr` 上
 ///
+/// GUI 子系统进程创建时不会自动挂载父控制台，必须先 `AttachConsole`；未附着时
+/// `CONOUT$` 打不开，重绑与随后的所有 `println!` 就一起失效。
+///
 /// Rust 的 `std::io::stdout()` 每次写入都重新 `GetStdHandle`，所以 `SetStdHandle` 对
 /// `println!`、`eprintln!` 与 `tracing` 同时生效，无需重开 CRT 的 `stdout`。
 fn rebind_stdout() -> bool {
     use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::System::Console::{STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle};
+    use windows_sys::Win32::System::Console::{
+        ATTACH_PARENT_PROCESS, AttachConsole, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE, SetStdHandle,
+    };
 
+    // 只有 `(Stdio::Absent, Attach::Always)` 才走到这里，故不存在重复附着
+    if unsafe { AttachConsole(ATTACH_PARENT_PROCESS) } == 0 {
+        return false;
+    }
     let Some(file) = conout() else {
         return false;
     };
