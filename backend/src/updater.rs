@@ -24,6 +24,7 @@ pub mod install;
 pub mod model;
 pub mod paths;
 pub mod remote;
+pub mod retention;
 pub mod state;
 pub mod urls;
 pub mod verify;
