@@ -80,6 +80,26 @@
             "title": "帮助窗口",
             "parentId": "ui"
         },
+        "updater": {
+            "title": "版本更新",
+            "parentId": null
+        },
+        "updater-check": {
+            "title": "检查与安装更新",
+            "parentId": "updater"
+        },
+        "updater-auto": {
+            "title": "自动检查与更新提示",
+            "parentId": "updater"
+        },
+        "updater-troubleshoot": {
+            "title": "更新失败的处理",
+            "parentId": "updater"
+        },
+        "updater-manual": {
+            "title": "手动更新与回滚",
+            "parentId": "updater"
+        },
         "about": {
             "title": "关于",
             "parentId": null
@@ -106,12 +126,13 @@
         }
     },
     "order": {
-        "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "about"],
+        "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "updater", "about"],
         "rollcall": ["single-rollcall", "multi-rollcall", "tts"],
         "multi-rollcall": ["auto-finish", "manual-pause"],
         "students": ["add-student", "batch-import", "edit-student", "delete-student", "export-student"],
         "records": ["edit-record", "export-record"],
         "ui": ["app-window", "help-window"],
+        "updater": ["updater-check", "updater-auto", "updater-troubleshoot", "updater-manual"],
         "about": ["README.md", "CHANGELOG.md", "RELEASE_NOTES.md", "LICENSE", "third-party-licenses"]
     }
 }
