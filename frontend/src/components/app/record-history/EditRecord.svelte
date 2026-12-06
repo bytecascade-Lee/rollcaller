@@ -125,7 +125,7 @@
     {:else}
       <h3 class="text-title">批量修改记录（共 {targets.length} 条）</h3>
     {/if}
-    <div class="field">
+    <div class="field popover-field">
       <span class="label">
         <input type="checkbox" bind:checked={updateStatus} />
         状态
@@ -153,12 +153,18 @@
       </span>
     </div>
 
-    <div class="field">
+    <div class="field popover-field">
       <span class="label">
         <input type="checkbox" bind:checked={updateRemark} />
         备注
       </span>
-      <input type="text" disabled={!updateRemark} placeholder="批量添加备注" bind:value={remark} />
+      <textarea
+        class="remark-input"
+        rows="3"
+        disabled={!updateRemark}
+        placeholder="批量添加备注"
+        bind:value={remark}
+      ></textarea>
     </div>
 
     <div class="button-group">
@@ -176,3 +182,17 @@
     </div>
   </div>
 {/if}
+
+<style>
+  /* `.field` 本身没有间距，标签文字会贴着右边的控件；这里统一补一格，两行控件因此左缘对齐 */
+  .popover-field {
+    gap: var(--space-xs);
+  }
+
+  /* 3 行起步、只能纵向拉；行高与字号成比例，中文密排才不挤 */
+  .remark-input {
+    min-height: 5rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+</style>
