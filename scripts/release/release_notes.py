@@ -1,46 +1,33 @@
-import re
+#!/usr/bin/env python3
+# -*- coding: UTF-8 -*-
+
+"""
+清单用的发布说明文本
+
+只有两个出口用到这里的字符串，且都进 `latest-*.json` 的 `releaseNotes`（应用内更新弹窗渲染）：
+
+    - `extract()`：`RELEASE_NOTES.md` 的版本章节原文，面向用户、体量可控
+    - `local_marker()`：本地联调发布的一行占位，不依赖 RELEASE_NOTES.md
+
+发布页正文（GitHub / CNB）由 `release/release_body.py` 另行渲染，不读本模块。
+"""
 
 from common.constant.paths import RELEASE_NOTES_PATH
 from common.entity.version import Version
-
-
-class ReleaseNotesNotFound(Exception):
-    pass
-
-
-class ReleaseNotesAmbiguous(Exception):
-    pass
-
-
-class ReleaseNotesSectionEmpty(Exception):
-    pass
-
-
-def default(version: Version) -> str:
-    return f"发布新版本 {version}"
+from release import section
+from release.local import LocalBuild
 
 
 def extract(version: Version) -> str:
     """从 RELEASE_NOTES.md 提取 '## <version> {}' 章节"""
-    if not RELEASE_NOTES_PATH.exists():
-        raise ReleaseNotesNotFound(f"版本发布说明文件 {RELEASE_NOTES_PATH!r} 不存在")
-    lines = RELEASE_NOTES_PATH.read_text(encoding="utf-8").splitlines()
-    # 标题行允许带锚点后缀（`## 0.1.0 {#v0-1-0}`）
-    pattern = rf"^## {re.escape(str(version))}(?:\s.*)?$"
-    matches = [i for i, line in enumerate(lines) if re.match(pattern, line)]
-    length = len(matches)
-    if length > 1:
-        detail = "、".join(f"第 {idx + 1} 行 {lines[idx]!r}" for idx in matches)
-        raise ReleaseNotesAmbiguous(f"在 {str(RELEASE_NOTES_PATH)!r} 中找到 {length} 个标题 '## {version}'：{detail}")
-    if not matches:
-        raise ReleaseNotesSectionEmpty(f"在 {str(RELEASE_NOTES_PATH)!r} 中未找到标题 '## {version}'")
-    body = []
-    for line in lines[matches[0] + 1 :]:
-        if re.match(r"^##\s", line):
-            break
-        body.append(line)
-    # 章节末尾与下一章之间的分隔线 `---` 不属于本章内容：
-    text = re.sub(r"\n*-{3,}\s*$", "", "\n".join(body).rstrip()).rstrip()
-    if not text:
-        raise ReleaseNotesSectionEmpty(f"在 {str(RELEASE_NOTES_PATH)!r} 中标题 '## {version}' 的章节内容为空")
-    return text
+    return section.extract(RELEASE_NOTES_PATH, version, "版本发布说明")
+
+
+def local_marker(build: LocalBuild) -> str:
+    """本地构建的占位文本：只用于联调，写明非正式版本，避免被当成发布说明"""
+    return f"本地测试发布 {build.version}，仅供联调，非正式版本。"
+
+
+def draft_marker(version: Version) -> str:
+    """草稿发布的清单占位：草稿对客户端不可见，但清单里的 releaseNotes 仍必须非空"""
+    return f"草稿发布 {version}"
