@@ -6,7 +6,7 @@
 
 顺序执行：
     校验 -> 同步版本号 -> 代码生成 -> 构建 -> 生成各种包 ->
-    还原版本号 -> 汇总到统一目录 -> 签名 + 计算 sha256
+    还原版本号 -> 汇总到统一目录 -> 签名 + 计算 sha256 -> 写出产物记录
 
 用法:
     uv run ./scripts/build.py -v 0.1.0 -t x86_64-pc-windows-msvc -m local
@@ -19,7 +19,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from build import builder, hasher, metadata, packager, signer, version_files
+from build import artifact_manifest, builder, hasher, metadata, packager, signer, version_files
 from cli import git, rustc, tauri
 from codegen import CodegenError, generate_all
 from common import gate, support
@@ -50,21 +50,21 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def package(version: Version, target: Target, build_mode: Mode) -> list[Path]:
+def package(version: Version, target: Target, build_mode: Mode) -> list[tuple[Kind, Path]]:
     """按支持表查表，按 Kind 声明顺序产出该目标在指定模式下的载荷"""
     declared = support.kinds(target)
     kinds = [kind for kind in Kind if kind in declared and (build_mode == Mode.LOCAL or not kind.local_only)]
-    return [packager.produce(version, target, kind) for kind in kinds]
+    return [(kind, packager.produce(version, target, kind)) for kind in kinds]
 
 
-def collect(artifacts: list[Path], out_dir: Path) -> list[Path]:
-    """把产物移入统一目录，存在则覆盖，返回汇总后的路径"""
+def collect(produced: list[tuple[Kind, Path]], out_dir: Path) -> list[tuple[Kind, Path]]:
+    """把产物移入统一目录，存在则覆盖，返回汇总后的路径；Kind 与产物同序带上，供记录写出"""
     out_dir.mkdir(parents=True, exist_ok=True)
     collected = []
-    for artifact in artifacts:
+    for kind, artifact in produced:
         dest = out_dir / artifact.name
         dest.unlink(missing_ok=True)
-        collected.append(Path(shutil.move(str(artifact), str(dest))))
+        collected.append((kind, Path(shutil.move(str(artifact), str(dest)))))
     return collected
 
 
@@ -121,7 +121,10 @@ def main(*, is_interrupted: Callable[[], bool] = never_interrupted) -> int:
     # 6 汇总各种包到统一目录
     collected = collect(artifacts, out_dir)
     # 7 为包进行签名 + 计算 sha256
-    sign_and_hash(collected)
+    sign_and_hash([path for _kind, path in collected])
+    # 8 写出产物记录
+    record_path = artifact_manifest.write(version, target, collected, out_dir)
+    info(f"已写入产物记录 {str(record_path)!r}")
 
     info(f"构建完成: {str(out_dir)!r}")
     return 0
@@ -140,6 +143,7 @@ if __name__ == "__main__":
             rustc.RustcError,
             signer.SignError,
             tauri.TauriError,
+            artifact_manifest.ArtifactManifestError,
             packager.PackageError,
             version_files.VersionFileError,
             KindOSError,
