@@ -82,7 +82,9 @@
   let metaText = $derived.by((): string | null => {
     switch (view.status) {
       case "available": {
-        const parts = [versionPath, info?.date ? `发布于 ${format(info.date)}` : null].filter((part): part is string => !!part);
+        const parts = [versionPath, info?.date ? `发布于 ${format(info.date)}` : null].filter(
+          (part): part is string => !!part,
+        );
         return parts.length > 0 ? parts.join("\n") : null;
       }
       case "downloading":
