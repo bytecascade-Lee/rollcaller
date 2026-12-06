@@ -1,10 +1,13 @@
-//! 便携 / 直更共用的 Go 更新器：本地发现、缺失时按锁定 tag 拉取、只留锁定版本。
+//! Go 更新器
+//!
+//! - 本地发现，缺失时按锁定 tag 拉取
 
 use crate::common::constant::sys::{ARCH, OS};
 use crate::state::http_client;
 use crate::updater::constant::UPDATER_VERSION;
 use crate::updater::model::Artifact;
 use crate::updater::paths;
+use crate::updater::retention;
 use crate::updater::urls;
 use crate::updater::verify::{verify_artifact, verify_sha256};
 use crate::util::fs as fs_utils;
@@ -18,7 +21,7 @@ pub async fn ensure() -> anyhow::Result<()> {
         Some(local) => local,
         None => fetch().await?,
     };
-    prune(&updater);
+    retention::prune_updater_bin(&paths::updater_bin_dir(), Some(&updater));
     Ok(())
 }
 
@@ -36,13 +39,12 @@ fn find_in(dir: &Path) -> Option<PathBuf> {
 }
 
 /// 文件名是否属于锁定版本（`updater-0.3.0-windows-x86_64.exe`）
-fn is_pinned_name(name: &str) -> bool {
-    name.contains(&format!("-{UPDATER_VERSION}-"))
-}
-
 fn is_updater_name(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()) == Some("exe")
-        && path.file_name().and_then(|name| name.to_str()).is_some_and(is_pinned_name)
+        && path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(retention::is_pinned_updater)
 }
 
 /// 空文件是"上次写入被中断"的痕迹，不能当成可用更新器
@@ -133,18 +135,6 @@ fn verify_payload(bytes: &[u8], artifact: &Artifact) -> anyhow::Result<()> {
     }
 }
 
-/// 只留锁定产物：同目录其它 exe 一律删掉
-fn prune(keep: &Path) {
-    let Some(entries) = keep.parent().and_then(|dir| fs::read_dir(dir).ok()) else {
-        return;
-    };
-    for path in entries.flatten().map(|entry| entry.path()) {
-        if path != keep && path.extension().and_then(|ext| ext.to_str()) == Some("exe") {
-            let _ = fs::remove_file(&path);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,36 +173,20 @@ mod tests {
         assert!(platform_artifact(&serde_json::json!({ "version": UPDATER_VERSION })).is_err());
     }
 
-    /// 本地判定：文件名里带锁定版本才算（改名/换平台都认），其他版本不算
+    /// 本地判定文件名里带锁定版本才算，其他版本不算
     #[test]
     fn pinned_name_matches_only_locked_version() {
-        assert!(is_pinned_name("updater-0.3.0-windows-x86_64.exe"));
-        assert!(is_pinned_name(&format!("updater-{UPDATER_VERSION}-macos-arm64")));
-        assert!(!is_pinned_name("updater-0.2.0-windows-x86_64.exe"));
-        assert!(!is_pinned_name("updater-windows-x86_64.exe"));
+        let pinned = format!("updater-{UPDATER_VERSION}-macos-arm64");
+        assert!(retention::is_pinned_updater("updater-0.3.0-windows-x86_64.exe"));
+        assert!(retention::is_pinned_updater(&pinned));
+        assert!(!retention::is_pinned_updater("updater-0.2.0-windows-x86_64.exe"));
+        assert!(!retention::is_pinned_updater("updater-windows-x86_64.exe"));
     }
 
     fn scratch_dir(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("rollcaller-updaters-{tag}-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&dir).expect("创建临时目录");
         dir
-    }
-
-    /// 只留锁定产物：其他 exe 删掉，非 exe 不动
-    #[test]
-    fn prune_keeps_only_pinned() {
-        let dir = scratch_dir("prune");
-        let keep = dir.join("updater-0.3.0-windows-x86_64.exe");
-        fs::write(&keep, b"keep").unwrap();
-        fs::write(dir.join("updater-0.2.0-windows-x86_64.exe"), b"old").unwrap();
-        fs::write(dir.join("leftover.part"), b"part").unwrap();
-
-        prune(&keep);
-
-        assert!(keep.is_file(), "锁定产物必须保留");
-        assert!(!dir.join("updater-0.2.0-windows-x86_64.exe").exists(), "旧版本必须删除");
-        assert!(dir.join("leftover.part").exists(), "非 exe 不归本函数管");
-        fs::remove_dir_all(&dir).ok();
     }
 
     /// 空文件是写入中断的痕迹，不能被当成可用更新器
