@@ -104,7 +104,17 @@
     hasTotal ? `${percent}%` : downloaded > 0 ? `${Math.round(downloaded / 1048576)} MB` : "下载中",
   );
 
-  let hasNotes = $derived((info?.notes ?? "").trim() !== "");
+
+  function dedent(text: string): string {
+    const lines = text.split(/\r?\n/);
+    const indents = lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length);
+    const width = Math.min(...indents);
+    if (!Number.isFinite(width) || width === 0) return text;
+    return lines.map((line) => (line.trim() === "" ? "" : line.slice(width))).join("\n");
+  }
+
+  let notes = $derived(dedent(info?.notes ?? ""));
+  let hasNotes = $derived(notes.trim() !== "");
 
   let hasBody = $derived(
     updateStore.lastError !== null ||
@@ -210,7 +220,7 @@
 {#snippet releaseNotes()}
   {#if hasNotes}
     <div class="changelog">
-      <MarkdownView markdown={info?.notes ?? ""} />
+      <MarkdownView markdown={notes} />
     </div>
   {/if}
 {/snippet}
@@ -354,6 +364,15 @@
 {/if}
 
 <style>
+  /*
+   * 不要给 `.body` 套一层「`flex: 1 1 auto` + `overflow-y: auto`」：正文只有一行时它没有
+   * 可滚距离，却仍会被画出一条两端箭头相接、没有滑块的空滑轨（随重绘闪烁）。
+   */
+  .dialog {
+    width: clamp(26rem, 68vw, 60rem);
+    max-height: 58vh;
+  }
+
   .dialog-header {
     display: flex;
     flex-direction: column;
@@ -427,11 +446,19 @@
     font-size: var(--font-size-sm);
   }
 
+  /* 说明正文：不再自设高度与滚动，长文交给弹窗自身的滚动条，免得叠出两层滚动 */
   .changelog {
-    max-height: min(16rem, 30vh);
-    overflow-y: auto;
     padding: var(--space-sm) 0 var(--space-xxs) var(--space-md);
     border-left: var(--border-size-xs) solid var(--border-color-3);
+  }
+
+  /* 首尾元素不再各带一段外边距，否则与上方提示、下方按钮之间会多出空档 */
+  .changelog :global(.markdown-body > :first-child) {
+    margin-top: 0;
+  }
+
+  .changelog :global(.markdown-body > :last-child) {
+    margin-bottom: 0;
   }
 
   .alert {
