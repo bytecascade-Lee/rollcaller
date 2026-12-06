@@ -13,8 +13,8 @@ use tracing::{debug, info, warn};
 /// 下载碎片的宽限期，启动即开始的下载，其 `.part` 不应被当成残留
 const PART_GRACE: Duration = Duration::from_secs(30 * 60);
 
-/// 更新器日志的保留期
-const LOG_MAX_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
+/// 更新器日志与会话配置的保留期，独立的日志体系，与项目自身日志无关
+const RESIDUE_MAX_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 
 /// 锁定版本的文件名片段 `updater-0.3.0-`
 static PINNED_FRAGMENT: LazyLock<String> = LazyLock::new(|| format!("updater-{UPDATER_VERSION}-"));
@@ -64,6 +64,8 @@ impl Report {
 }
 
 /// 回收全部更新残留，返回一份可上报的结果
+///
+/// 开发态同样执行：更新残留是可再生的构建产物，与日志（留作排查现场）不同。
 pub fn run(current: &Version) -> Report {
     let mut report = Report::default();
     let now = SystemTime::now();
@@ -72,7 +74,7 @@ pub fn run(current: &Version) -> Report {
     prune_parts(&paths::downloads_dir(), now, &mut report);
     prune_packages(&paths::packages_dir(), current, &mut report);
     prune_backups(&paths::backup_dir(), &mut report);
-    prune_configs(&paths::update_config_dir(), &mut report);
+    prune_configs(&paths::update_config_dir(), now, &mut report);
     prune_updater_bin_into(&paths::updater_bin_dir(), None, &mut report);
     prune_logs(&paths::updater_log_dir(), now, &mut report);
 
@@ -127,7 +129,7 @@ fn prune_parts(dir: &Path, now: SystemTime, report: &mut Report) {
     }
 }
 
-/// 安装包留「当前版本」与「紧邻其下的最高版本」共两份，供意外时回滚
+/// 安装包留「当前版本」「紧邻其下的最高版本」和「高于当前版本的全部」，供回滚与续装
 fn prune_packages(dir: &Path, current: &Version, report: &mut Report) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
@@ -155,21 +157,17 @@ fn prune_packages(dir: &Path, current: &Version, report: &mut Report) {
     if let Some(path) = newest_matching(&versions, |version| version.cmp_precedence(current).is_eq()) {
         keep.push(path.to_path_buf());
     }
-    // 上一版优先；没有上一版时，退化为高于当前的最低版本（即「已下载待安装」的那份）
-    let previous = versions
-        .iter()
-        .map(|(version, ..)| version.clone())
-        .filter(|version| version.cmp_precedence(current).is_lt())
-        .max_by(|a, b| a.cmp_precedence(b));
-    let higher = versions
-        .iter()
-        .map(|(version, ..)| version.clone())
-        .filter(|version| version.cmp_precedence(current).is_gt())
-        .min_by(|a, b| a.cmp_precedence(b));
-    if let Some(neighbor) = previous.or(higher)
-        && let Some(path) = newest_matching(&versions, |version| version.cmp_precedence(&neighbor).is_eq())
+    // 回滚目标
+    if let Some(previous) = highest_where(&versions, |version| version.cmp_precedence(current).is_lt())
+        && let Some(path) = newest_matching(&versions, |version| version.cmp_precedence(&previous).is_eq())
     {
         keep.push(path.to_path_buf());
+    }
+    // 已下载待安装，高于当前版本的全部保留，此处无法得知用户更新策略下的目标版本
+    for pending in distinct_higher(&versions, current) {
+        if let Some(path) = newest_matching(&versions, |candidate| candidate.cmp_precedence(&pending).is_eq()) {
+            keep.push(path.to_path_buf());
+        }
     }
 
     for (_, path, _) in &versions {
@@ -180,6 +178,27 @@ fn prune_packages(dir: &Path, current: &Version, report: &mut Report) {
     for path in &orphans {
         discard(path, Slot::Packages, report);
     }
+}
+
+/// 满足条件里最高的版本，同 precedence 的重复项由调用方再去重
+fn highest_where(versions: &[(Version, PathBuf, SystemTime)], predicate: impl Fn(&Version) -> bool) -> Option<Version> {
+    versions
+        .iter()
+        .map(|item| item.0.clone())
+        .filter(|version| predicate(version))
+        .max_by(|a, b| a.cmp_precedence(b))
+}
+
+/// 高于当前版本的各版本,同 precedence 只留一个代表，升序
+fn distinct_higher(versions: &[(Version, PathBuf, SystemTime)], current: &Version) -> Vec<Version> {
+    let mut pending: Vec<Version> = versions
+        .iter()
+        .map(|item| item.0.clone())
+        .filter(|version| version.cmp_precedence(current).is_gt())
+        .collect();
+    pending.sort_by(|a, b| a.cmp_precedence(b));
+    pending.dedup_by(|a, b| a.cmp_precedence(b).is_eq());
+    pending
 }
 
 /// 备份只留 mtime 最新的一个目录，平级散文件一并清掉
@@ -211,14 +230,9 @@ fn prune_backups(dir: &Path, report: &mut Report) {
     }
 }
 
-/// 安装会话配置：Go 更新器启动时一次性读入，进程退出后即无持有者
-fn prune_configs(dir: &Path, report: &mut Report) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        discard(&entry.path(), Slot::Configs, report);
-    }
+/// 安装会话配置，保留 30 天，供更新失败后对照排查，最新一份永远保留
+fn prune_configs(dir: &Path, now: SystemTime, report: &mut Report) {
+    prune_by_age(dir, now, Slot::Configs, report);
 }
 
 /// 更新器目录保留项之外的任何文件均删除
@@ -262,8 +276,13 @@ fn prune_updater_bin_into(dir: &Path, keep: Option<&Path>, report: &mut Report) 
     }
 }
 
-/// 更新器日志，保留最新的一份，其余超龄或空文件删掉
+/// 更新器日志，保留最新一份，其余超龄或空文件删掉
 fn prune_logs(dir: &Path, now: SystemTime, report: &mut Report) {
+    prune_by_age(dir, now, Slot::Logs, report);
+}
+
+/// 按 mtime 回收文件，保留最新一份，空文件与超龄文件删掉
+fn prune_by_age(dir: &Path, now: SystemTime, slot: Slot, report: &mut Report) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -282,15 +301,15 @@ fn prune_logs(dir: &Path, now: SystemTime, report: &mut Report) {
 
     for (index, (path, modified, size)) in files.into_iter().enumerate() {
         if size == 0 {
-            discard(&path, Slot::Logs, report);
+            discard(&path, slot, report);
             continue;
         }
         if index == 0 {
             continue;
         }
-        let expired = now.duration_since(modified).is_ok_and(|age| age > LOG_MAX_AGE);
+        let expired = now.duration_since(modified).is_ok_and(|age| age > RESIDUE_MAX_AGE);
         if expired {
-            discard(&path, Slot::Logs, report);
+            discard(&path, slot, report);
         }
     }
 }
@@ -448,37 +467,39 @@ mod tests {
     }
 
     #[test]
-    fn packages_keep_current_and_previous() {
+    fn packages_keep_current_previous_and_pending() {
         let dir = scratch("packages-keep");
+        let pending_1 = touch(&dir, "rollcaller-0.2.0-windows-x86_64-portable.zip");
+        let pending_2 = touch(&dir, "rollcaller-0.1.2-windows-x86_64-portable.zip");
         let current = touch(&dir, "rollcaller-0.1.1-windows-x86_64-setup.exe");
         let previous = touch(&dir, "rollcaller-0.1.0-windows-x86_64-setup.exe");
         let ancient = touch(&dir, "rollcaller-0.0.9-windows-x86_64-setup.exe");
-        let newest = touch(&dir, "rollcaller-0.1.2-windows-x86_64-portable.zip");
 
         let mut report = Report::default();
         prune_packages(&dir, &v("0.1.1"), &mut report);
 
+        assert!(pending_1.is_file(), "已下载待安装的必须保留");
+        assert!(pending_2.is_file(), "已下载待安装的必须保留");
         assert!(current.is_file(), "当前版本必须保留");
-        assert!(previous.is_file(), "上一版必须保留（回滚）");
+        assert!(previous.is_file(), "上一版必须保留");
         assert!(!ancient.exists(), "隔两代应删除");
-        assert!(!newest.exists(), "比当前更新的非相邻版本应删除");
-        assert_eq!(report.packages, 2, "{report:?}");
+        assert_eq!(report.packages, 1, "{report:?}");
         fs::remove_dir_all(&dir).ok();
     }
 
-    /// 当前版本缺席时只留「高于当前的最低版本」（已下载待安装的那一份）
+    /// 当前版本缺席时，高于当前版本的全部保留：本地无从判断哪一版才是 `check` 的目标
     #[test]
-    fn packages_fall_back_to_lowest_higher_when_current_missing() {
+    fn packages_keep_all_higher_when_current_missing() {
         let dir = scratch("packages-fallback");
-        let pending = touch(&dir, "rollcaller-0.1.1-windows-x86_64-setup.exe");
-        let later = touch(&dir, "rollcaller-0.1.2-windows-x86_64-setup.exe");
+        let near = touch(&dir, "rollcaller-0.1.1-windows-x86_64-setup.exe");
+        let far = touch(&dir, "rollcaller-0.1.2-windows-x86_64-setup.exe");
 
         let mut report = Report::default();
         prune_packages(&dir, &v("0.1.0"), &mut report);
 
-        assert!(pending.is_file(), "紧邻其上的那一份应保留");
-        assert!(!later.exists(), "更远的应删除");
-        assert_eq!(report.packages, 1, "{report:?}");
+        assert!(near.is_file(), "高版本都要保留");
+        assert!(far.is_file(), "高版本都要保留");
+        assert_eq!(report.packages, 0, "{report:?}");
         fs::remove_dir_all(&dir).ok();
     }
 
@@ -539,16 +560,38 @@ mod tests {
         fs::remove_dir_all(&dir).ok();
     }
 
+    /// 会话配置留 30 天：最新一份永远保留，供更新失败后对照排查
     #[test]
-    fn configs_are_wiped() {
+    fn configs_keep_recent_and_newest() {
         let dir = scratch("configs");
-        touch(&dir, "portable-config-0.1.0-to-0.1.1.json");
+        let expired = touch(&dir, "portable-config-0.1.0-to-0.1.1.json");
+        backdate(&expired, Duration::from_secs(40 * 24 * 60 * 60));
+        let recent = touch(&dir, "portable-config-0.1.1-to-0.1.2.json");
+        let empty = touch(&dir, "develop-config-0.1.1-to-0.1.2.json");
+        fs::write(&empty, b"").unwrap();
 
         let mut report = Report::default();
-        prune_configs(&dir, &mut report);
+        prune_configs(&dir, SystemTime::now(), &mut report);
 
-        assert_eq!(report.configs, 1, "{report:?}");
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 0);
+        assert!(!expired.exists(), "超龄配置应删除");
+        assert!(!empty.exists(), "空配置应删除");
+        assert!(recent.is_file(), "最新一份永远保留");
+        assert_eq!(report.configs, 2, "{report:?}");
+        fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 唯一一份超龄配置也不删：它就是「更新失败」的现场
+    #[test]
+    fn configs_keep_the_single_oldest() {
+        let dir = scratch("configs-single");
+        let only = touch(&dir, "portable-config-0.1.0-to-0.1.1.json");
+        backdate(&only, Duration::from_secs(90 * 24 * 60 * 60));
+
+        let mut report = Report::default();
+        prune_configs(&dir, SystemTime::now(), &mut report);
+
+        assert_eq!(report.configs, 0, "{report:?}");
+        assert!(only.is_file());
         fs::remove_dir_all(&dir).ok();
     }
 
