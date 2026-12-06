@@ -59,11 +59,14 @@ def extract(path: Path, version: Version, label: str) -> str:
         raise SectionEmpty(f"在 {str(path)!r} 中标题 '## {version}' 的章节内容为空")
     return text
 
+
 def extract_changelog(version: Version) -> str:
     return extract(CHANGELOG_PATH, version, "CHANGELOG")
 
+
 def extract_release_notes(version: Version) -> str:
     return extract(RELEASE_NOTES_PATH, version, "RELEASE_NOTES")
+
 
 def local_marker(build: LocalBuild) -> str:
     """本地构建的占位文本：只用于联调，写明非正式版本，避免被当成发布说明"""
