@@ -6,6 +6,7 @@
   import {updateStore, updateUiStore} from "$stores";
   import {UpdateOpen} from "$utils";
   import type {UpdateError, UpdateView} from "$types";
+  import {format} from "$utils/DateTimeUtils";
 
   // 单一数据源
   let view = $derived(updateStore.view);
@@ -81,7 +82,7 @@
   let metaText = $derived.by((): string | null => {
     switch (view.status) {
       case "available": {
-        const parts = [versionPath, info?.date ? `发布于 ${info.date}` : null].filter((part): part is string => !!part);
+        const parts = [versionPath, info?.date ? `发布于 ${format(info.date)}` : null].filter((part): part is string => !!part);
         return parts.length > 0 ? parts.join("\n") : null;
       }
       case "downloading":
@@ -307,7 +308,7 @@
               type="button"
               onclick={() => void installAndRestart()}
             >
-              {installing ? "重启中…" : "重启并更新"}
+              {installing ? "更新中..." : "更新并重启"}
             </button>
           {/if}
         {:else}
@@ -337,7 +338,7 @@
               type="button"
               onclick={() => void installAndRestart()}
             >
-              {installing ? "重启中…" : "重启并更新"}
+              {installing ? "更新中..." : "更新并重启"}
             </button>
           {:else if view.status === "error"}
             <button bind:this={primaryEl} class="button yes" type="button" onclick={retryAction}>{retryLabel}</button>
