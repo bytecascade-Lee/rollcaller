@@ -2,129 +2,180 @@
 # -*- coding: UTF-8 -*-
 
 """
-产物发现
+产物加载
 """
 
+import json
+from collections.abc import Sequence
 from pathlib import Path
 
-from build.packager import asset_name
 from common import support
-from common.entity.asset import Asset
-from common.entity.target import SupportedTarget, Target
+from common.entity.asset import RECORD_PREFIX, RECORD_SUFFIX, Asset, AssetRecord, AssetRecordError
 from common.entity.version import Version
 from common.enums.action import Action
+from common.enums.arch import Arch
 from common.enums.kind import Kind
 from common.enums.mode import Mode
+from common.enums.os import OS
 from util.str_format import join_repr
-
-
-class AssetDiscoveryError(Exception):
-    """产物目录不完整或混入无法识别的文件"""
-
 
 # 清单 / 签名 / 哈希 / 说明文件不是「产物」，不参与未知文件检查
 _IGNORED_SUFFIXES = frozenset({".sig", ".sha256", ".json", ".md"})
 
-
-def _expected(
-    entry: SupportedTarget, version: Version, kinds: frozenset[Kind], directory: Path
-) -> list[tuple[Kind, Path]]:
-    """按 Kind 声明顺序给出该 target 在指定模式下应产出的文件"""
-    result = []
-    for kind in Kind:
-        if kind in entry.kinds and kind in kinds:
-            result.append((kind, directory / asset_name(version, entry.target, kind)))
-    return result
+# 排序一律按枚举声明顺序，避免 arm64 因字典序被排到 x86_64 前面
+_OS_ORDER = {os: index for index, os in enumerate(OS)}
+_ARCH_ORDER = {arch: index for index, arch in enumerate(Arch)}
+_KIND_ORDER = {kind: index for index, kind in enumerate(Kind)}
 
 
-def _require_no_unknown(directory: Path, expected_names: set[str]) -> None:
-    """目录里只允许出现期望产物与 .sig/.sha256/.json/.md；其余一律报错"""
-    unknown = []
+class AssetManifestError(Exception):
+    """产物记录缺失、不合法，或与目录内容 / 支持表对不上"""
+
+
+def _expected(mode: Mode) -> dict[str, frozenset[Kind]]:
+    """该模式必须产出的载荷：目标三元组 -> 载荷集合"""
+    match mode:
+        case Mode.CI:
+            entries = support.pipeline_entries()
+            kinds = support.RELEASE_KINDS
+        case Mode.LOCAL:
+            entries = support.entries(Action.BUILD)
+            kinds = support.LOCAL_KINDS
+    if not entries:
+        raise AssetManifestError(f"支持表中没有开放 {mode.value!r} 所需动作档位的目标")
+
+    declared: dict[str, frozenset[Kind]] = {}
+    for entry in entries:
+        payloads = entry.kinds & kinds
+        if not payloads:
+            raise AssetManifestError(f"目标 {entry.target.triple!r} 没有任何可用于 {mode.value!r} 的载荷")
+        declared[entry.target.triple] = payloads
+    return declared
+
+
+def _read(path: Path, version: Version) -> list[AssetRecord]:
+    """读一份记录文件，逐行校验"""
+    records: list[AssetRecord] = []
+    for number, line in enumerate(path.read_text(encoding="UTF-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        label = f"{path.name} 第 {number} 行"
+        try:
+            raw = json.loads(line)
+        except json.JSONDecodeError as e:
+            raise AssetManifestError(f"{label}: 不是合法的 JSON: {e}") from e
+        try:
+            record = AssetRecord.from_dict(raw, label)
+        except AssetRecordError as e:
+            raise AssetManifestError(str(e)) from e
+        if record.version != version:
+            raise AssetManifestError(f"{label}: 记录里的版本是 {record.version}，本次发布的却是 {version}")
+        records.append(record)
+
+    if not records:
+        raise AssetManifestError(f"{path.name}: 产物记录为空")
+    return records
+
+
+def _group(record_paths: Sequence[Path], version: Version) -> dict[str, list[AssetRecord]]:
+    """把全部记录按目标三元组归并，同一载荷重复出现直接报错"""
+    by_target: dict[str, list[AssetRecord]] = {}
+    seen: dict[str, set[Kind]] = {}
+    for path in record_paths:
+        for record in _read(path, version):
+            triple = record.target.triple
+            kinds = seen.setdefault(triple, set())
+            if record.kind in kinds:
+                raise AssetManifestError(f"{path.name}: 目标 {triple!r} 的载荷 {record.kind.key!r} 出现了不止一次")
+            kinds.add(record.kind)
+            by_target.setdefault(triple, []).append(record)
+    return by_target
+
+
+def _check_coverage(by_target: dict[str, list[AssetRecord]], expected: dict[str, frozenset[Kind]], mode: Mode) -> None:
+    """记录与支持表双向核对：缺的、多的、以及未注册的目标一次全报出来"""
+    actual = {triple: frozenset(record.kind for record in records) for triple, records in by_target.items()}
+    problems: list[str] = []
+
+    missing = [triple for triple in expected if triple not in actual]
+    if missing:
+        problems.append(f"缺少这些目标的产物记录: {join_repr(missing)}")
+
+    for triple in actual:
+        if triple not in expected:
+            problems.append(f"目标 {triple!r} 未在支持表中开放 {mode.value!r} 档位，不该出现在记录里")
+
+    for triple, kinds in expected.items():
+        if triple not in actual:
+            continue
+        absent = kinds - actual[triple]
+        if absent:
+            problems.append(f"目标 {triple!r} 缺少载荷: {join_repr(sorted(kind.key for kind in absent))}")
+        surplus = actual[triple] - kinds
+        if surplus:
+            problems.append(f"目标 {triple!r} 多出载荷: {join_repr(sorted(kind.key for kind in surplus))}")
+
+    if problems:
+        detail = "\n".join(f"- {problem}" for problem in problems)
+        raise AssetManifestError(f"产物记录与支持表对不上（{mode.value!r}）:\n{detail}")
+
+
+def _require_no_stray(directory: Path, declared: set[str], record_paths: Sequence[Path]) -> None:
+    """目录里只允许出现记录声明的产物、它们的伴生文件、记录本身，以及清单 / 说明这类 .json / .md"""
+    allowed = declared | {path.name for path in record_paths}
+    stray = []
     for path in directory.iterdir():
         if not path.is_file() or path.name.startswith("."):
             continue
-        if path.suffix.lower() in _IGNORED_SUFFIXES:
+        if path.suffix.lower() in _IGNORED_SUFFIXES or path.name in allowed:
             continue
-        if path.name not in expected_names:
-            unknown.append(path.name)
-    if unknown:
-        raise AssetDiscoveryError(
-            f"{str(directory)!r} 中存在无法识别的文件: {sorted(unknown)!r}；请确认产物命名，或清理与发布无关的文件"
+        stray.append(path.name)
+    if stray:
+        raise AssetManifestError(
+            f"{str(directory)!r} 中存在产物记录未声明的文件: {sorted(stray)!r}；请清理与本次发布无关的文件"
         )
 
 
-def _discover_ci(directory: Path, version: Version) -> list[Asset]:
-    """CI 模式下，目录必须覆盖同时开放 BUILD 与 RELEASE 的目标及其 RELEASE_KINDS"""
+def load(directory: Path, version: Version, mode: Mode) -> list[Asset]:
+    """读记录 -> 覆盖核对 -> 定位文件 -> 未知文件检查，返回按 OS / Arch / Kind 声明顺序排好的产物"""
     if not directory.is_dir():
-        raise AssetDiscoveryError(f"产物目录不存在: {str(directory)!r}")
+        raise AssetManifestError(f"产物目录不存在: {str(directory)!r}")
 
-    entries = support.pipeline_entries()
-    if not entries:
-        raise AssetDiscoveryError("支持表中没有同时开放 BUILD 与 RELEASE 的目标")
+    record_paths = sorted(directory.glob(f"{RECORD_PREFIX}*{RECORD_SUFFIX}"))
+    if not record_paths:
+        raise AssetManifestError(
+            f"在 {str(directory)!r} 中未找到任何产物记录 {RECORD_PREFIX}*{RECORD_SUFFIX}；"
+            "构建脚本应写出该文件并随产物一起上传"
+        )
+    if mode == Mode.LOCAL and len(record_paths) > 1:
+        raise AssetManifestError(
+            f"本地发布目录应只包含一个目标的产物记录，实际有 {len(record_paths)} 份: "
+            f"{join_repr(path.name for path in record_paths)}"
+        )
+
+    by_target = _group(record_paths, version)
+    expected = _expected(mode)
+    if mode == Mode.LOCAL:
+        # 本地只允许一个目标，把期望收窄到它，再走同一套覆盖核对
+        triple = next(iter(by_target))
+        if triple not in expected:
+            raise AssetManifestError(f"目标 {triple!r} 未在支持表中开放 {Action.BUILD.value!r} 档位")
+        expected = {triple: expected[triple]}
+    _check_coverage(by_target, expected, mode)
 
     assets: list[Asset] = []
-    missing: dict[Target, list[str]] = {}
-    expected_names: set[str] = set()
+    for records in by_target.values():
+        for record in records:
+            path = directory / record.file_name
+            if not path.is_file():
+                raise AssetManifestError(
+                    f"{AssetRecord.name(record.target)} 声明了 {record.file_name!r}，"
+                    f"但 {str(directory)!r} 里没有这个文件"
+                )
+            assets.append(Asset(target=record.target, kind=record.kind, path=path))
 
-    for entry in entries:
-        expected = _expected(entry, version, support.RELEASE_KINDS, directory)
-        if not expected:
-            raise AssetDiscoveryError(f"RELEASE 目标 {entry.target.triple!r} 没有任何 RELEASE_KINDS 载荷")
-        for kind, path in expected:
-            expected_names.add(path.name)
-            if path.is_file():
-                assets.append(Asset(entry.target, kind, path))
-            else:
-                missing.setdefault(entry.target, []).append(path.name)
-
-    if missing:
-        detail = "\n".join(f"{target.triple!r}: {join_repr(names)}" for target, names in missing.items())
-        total = sum(len(names) for names in missing.values())
-        raise AssetDiscoveryError(f"在 {str(directory)!r} 中缺少 {total} 个期望产物:\n{detail}")
-
-    _require_no_unknown(directory, expected_names)
-    return assets
-
-
-def _discover_local(directory: Path, version: Version) -> list[Asset]:
-    """LOCAL 模式下，从实际文件反推单一 target，再要求该 target 的 LOCAL_KINDS 齐全"""
-    if not directory.is_dir():
-        raise AssetDiscoveryError(f"产物目录不存在: {str(directory)!r}")
-
-    entries = support.entries(Action.BUILD)
-    if not entries:
-        raise AssetDiscoveryError("支持表中没有开放 BUILD 档位的目标")
-
-    candidates: dict[str, tuple[SupportedTarget, list[tuple[Kind, Path]]]] = {}
-    for entry in entries:
-        expected = _expected(entry, version, support.LOCAL_KINDS, directory)
-        if not expected:
-            continue
-        if any(path.is_file() for _kind, path in expected):
-            candidates[entry.target.triple] = (entry, expected)
-
-    if not candidates:
-        raise AssetDiscoveryError(f"在 {str(directory)!r} 中未找到任何可识别的符合版本号 {version} 的本地构建产物")
-    if len(candidates) > 1:
-        raise AssetDiscoveryError(
-            f"在 {str(directory)!r} 中同时出现多个目标的产物: {sorted(candidates)!r}；本地发布目录应只包含一个目标"
-        )
-
-    entry, expected = next(iter(candidates.values()))
-    missing = [path.name for _kind, path in expected if not path.is_file()]
-    if missing:
-        raise AssetDiscoveryError(
-            f"在 {str(directory)!r} 中对于目标三元组 {entry.target.triple!r} "
-            f"缺少 {len(missing)} 个期望产物: {join_repr(missing)}"
-        )
-
-    _require_no_unknown(directory, {path.name for _kind, path in expected})
-    return [Asset(entry.target, kind, path) for kind, path in expected]
-
-
-def discover(directory: Path, version: Version, mode: Mode) -> list[Asset]:
-    match mode:
-        case Mode.LOCAL:
-            return _discover_local(directory, version)
-        case Mode.CI:
-            return _discover_ci(directory, version)
+    _require_no_stray(directory, {asset.path.name for asset in assets}, record_paths)
+    return sorted(
+        assets,
+        key=lambda asset: (_OS_ORDER[asset.target.os], _ARCH_ORDER[asset.target.arch], _KIND_ORDER[asset.kind]),
+    )
