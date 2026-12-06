@@ -38,3 +38,14 @@ class Arch(StrEnum):
         if arch is None:
             raise ArchTypeError(f"无法识别的 CPU 架构: platform.machine()={machine!r}")
         return arch
+
+    @property
+    def label(self) -> str:
+        """面向用户的架构名，用于发布页正文"""
+        match self:
+            case Arch.X86_64:
+                return "x64"
+            case Arch.ARM64:
+                return "ARM64"
+            case _ as unreachable:
+                raise AssertionError(unreachable)
