@@ -9,9 +9,10 @@
  * 由 `help/meta.json` 的文档树与各文档 md 里的 `{#锚点}` 派生，
  * 文档级句柄为文档名、锚点级句柄为文档名 + 锚点名。
  */
-// 未生成句柄的节点，既无 resources/help/<id>/ 目录、也无仓库根同名文件：rollcall, multi-rollcall, students, records, ui, about
+// 未生成句柄的节点，既无 resources/help/<id>/ 目录、也无仓库根同名文件：rollcall, multi-rollcall, students, records, ui, updater, about
 export const HelpRoute = {
   overview: "#/help/overview",
+  overviewGetSupport: "#/help/overview/get-support",
   quickStart: "#/help/quick-start",
   quickStartInstallApp: "#/help/quick-start/install-app",
   quickStartPrepare: "#/help/quick-start/prepare",
@@ -45,6 +46,29 @@ export const HelpRoute = {
   helpWindow: "#/help/help-window",
   helpWindowTitlebar: "#/help/help-window/titlebar",
   helpWindowTreeNav: "#/help/help-window/tree-nav",
+  updaterCheck: "#/help/updater-check",
+  updaterCheckEntry: "#/help/updater-check/entry",
+  updaterCheckDialog: "#/help/updater-check/dialog",
+  updaterCheckInstall: "#/help/updater-check/install",
+  updaterCheckData: "#/help/updater-check/data",
+  updaterAuto: "#/help/updater-auto",
+  updaterAutoWhen: "#/help/updater-auto/when",
+  updaterAutoSource: "#/help/updater-auto/source",
+  updaterAutoRules: "#/help/updater-auto/rules",
+  updaterAutoSeverity: "#/help/updater-auto/severity",
+  updaterAutoWhyMissing: "#/help/updater-auto/why-missing",
+  updaterTroubleshoot: "#/help/updater-troubleshoot",
+  updaterTroubleshootFailures: "#/help/updater-troubleshoot/failures",
+  updaterTroubleshootCheck: "#/help/updater-troubleshoot/check",
+  updaterTroubleshootDownload: "#/help/updater-troubleshoot/download",
+  updaterTroubleshootInstall: "#/help/updater-troubleshoot/install",
+  updaterTroubleshootLogs: "#/help/updater-troubleshoot/logs",
+  updaterTroubleshootFallback: "#/help/updater-troubleshoot/fallback",
+  updaterManual: "#/help/updater-manual",
+  updaterManualDownload: "#/help/updater-manual/download",
+  updaterManualRetention: "#/help/updater-manual/retention",
+  updaterManualRollback: "#/help/updater-manual/rollback",
+  updaterManualNotes: "#/help/updater-manual/notes",
   license: "#/help/LICENSE",
   thirdPartyLicenses: "#/help/third-party-licenses",
   thirdPartyLicensesRust: "#/help/third-party-licenses/rust",
