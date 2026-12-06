@@ -1,14 +1,14 @@
 <script lang="ts">
-  import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
+  import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
   import {RecordCommand} from "$commands";
-  import {recordStore} from "$stores/recordStore.svelte";
+  import {recordStore} from "$stores/recordStore.svelte.js";
   import type {RecordOverlayName, RollcallRecord} from "$types";
   import type {EntryRegistry} from "$routing/registry";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
   import {clickOutside, findAnchor, POPUP_CENTERED, updatePosition} from "$actions";
-  import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
-  import {messageStore} from "$stores/messageStore.svelte";
+  import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte.js";
+  import {messageStore} from "$stores/messageStore.svelte.js";
   import {appNavigate} from "$routing/app/navigate";
 
   let {

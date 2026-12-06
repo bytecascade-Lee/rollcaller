@@ -14,12 +14,12 @@
     PencilSimpleIcon,
   } from "phosphor-svelte";
   import {recordService} from "$services/RecordService.svelte";
-  import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
-  import EditRecord from "$components/record-history/EditRecord.svelte";
+  import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
+  import EditRecord from "$components/app/record-history/EditRecord.svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
-  import ExportRecords from "$components/record-history/ExportRecords.svelte";
+  import ExportRecords from "$components/app/record-history/ExportRecords.svelte";
   import {appNavigate} from "$routing/app/navigate";
 
   let selected = $state<Set<bigint>>(new Set());

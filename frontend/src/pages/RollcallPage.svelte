@@ -3,7 +3,7 @@
   import type {RecordGroupMetaData, RollcallRecord} from "$types";
   import {DateTimeUtils, TtsModeUtils} from "$utils";
   import {recordService} from "$services/RecordService.svelte";
-  import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
+  import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
   import {
     ArrowDownIcon,
     ArrowsDownUpIcon,

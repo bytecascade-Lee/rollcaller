@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
+  import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte.js";
 
   let {id = 0, selected = true}: {id: number; selected?: boolean} = $props();
   const attendanceStatus = $derived(attendanceStatusStore.attendanceStatus(id));
