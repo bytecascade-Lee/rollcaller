@@ -1,8 +1,10 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
+  import {deletedStudentStore} from "$stores/deletedStudentStore.svelte";
   import {DateTimeUtils} from "$utils";
   import SingleCreateStudent from "$components/app/student-management/SingleCreateStudent.svelte";
   import DeleteStudents from "$components/app/student-management/DeleteStudents.svelte";
+  import RestoreStudents from "$components/app/student-management/RestoreStudents.svelte";
   import ImportStudents from "$components/app/student-management/ImportStudents.svelte";
   import {
     ArrowClockwiseIcon,
@@ -109,10 +111,7 @@
   }
 
   /**
-   * 表头全选：只作用于**当前可见**的行，且不丢掉看不见的选中项。
-   *
-   * 用 `displaySelectedCount` 判断"是否已全选可见行"，故与表头勾选态永远一致 ——
-   * 旧实现作用于全体学生，带筛选时表头会撒谎。
+   * 表头全选，只作用于当前可见的行，且保留被隐藏的选中项。、
    */
   function selectAll() {
     if (display.length > 0 && displaySelectedCount === display.length) {
@@ -126,6 +125,13 @@
 
   /** 勾选集 → 载荷。载荷只装 id，行由弹窗按 id 从 store 实时取 */
   let selectedIds = $derived([...liveSelected].map(Number));
+
+  let deletedCount = $derived(deletedStudentStore.students.length);
+
+  // 首次激活本页时拉一次已删除学生
+  $effect(() => {
+    if (active && !deletedStudentStore.loadedOnce) void deletedStudentStore.load();
+  });
 </script>
 
 <!-- 页面根节点由 .content > * 提供布局与激活态 -->
@@ -172,7 +178,7 @@
         aria-label="导出学生"
         class="icon-button"
         data-anchor={AppEntry.exportStudent}
-        disabled={studentStore.isLoading}
+        disabled={studentStore.isLoading || studentStore.students.length === 0}
         onclick={() =>
           appNavigate.enter(AppEntry.exportStudent, {
             filtered: display.map((student) => Number(student.id)),
@@ -182,21 +188,25 @@
       >
         <FileArrowDownIcon size="24" />
       </button>
-      <!-- 功能后期添加 -->
-      <button
-        aria-label="恢复已删除学生"
-        class="icon-button"
-        onclick={() => console.warn("[TODO] restore 尚未实现：恢复已删除学生的入口还没接上")}
-        style="display: none"
-        title="恢复已删除学生"
-      >
-        <ClockClockwiseIcon size="24" />
-      </button>
+      {#if deletedCount > 0}
+        <button
+          aria-label="恢复已删除学生"
+          class="icon-button"
+          onclick={() => appNavigate.enter(AppEntry.restoreStudent)}
+          title="恢复已删除学生"
+        >
+          <ClockClockwiseIcon size="24" />
+        </button>
+      {/if}
       <button
         aria-label="刷新"
         class="icon-button"
         disabled={studentStore.isLoading}
-        onclick={() => studentStore.load()}
+        onclick={() => {
+          void studentStore.load();
+          // 已删除列表带着工具栏徽标的计数，刷新是一页之内的整体刷新
+          void deletedStudentStore.load();
+        }}
         title="刷新"
       >
         <ArrowClockwiseIcon size="24" />
@@ -318,5 +328,6 @@
 <SingleCreateStudent {overlays} />
 <EditStudent {overlays} />
 <DeleteStudents {overlays} />
+<RestoreStudents {overlays} />
 <ImportStudents {overlays} />
 <ExportStudents {overlays} />

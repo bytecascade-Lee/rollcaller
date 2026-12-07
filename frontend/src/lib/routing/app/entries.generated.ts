@@ -20,6 +20,7 @@ export interface AppEntryPayload {
   "edit-student": number
   "export-student": { filtered: number[]; selected: number[] }
   "delete-student": number[]
+  "restore-student": undefined
   "edit-record": number[]
   "export-record": { filtered: number[]; selected: number[] }
 }
@@ -39,6 +40,7 @@ export const AppEntry = {
   editStudent: "edit-student",
   exportStudent: "export-student",
   deleteStudent: "delete-student",
+  restoreStudent: "restore-student",
   editRecord: "edit-record",
   exportRecord: "export-record"
 } as const satisfies Record<string, AppEntryId>;
@@ -53,6 +55,7 @@ export const APP_ENTRY_PARENT = {
   "edit-student": "student-management",
   "export-student": "student-management",
   "delete-student": "student-management",
+  "restore-student": "student-management",
   "edit-record": "record-history",
   "export-record": "record-history"
 } as const satisfies Record<AppEntryId, AppEntryId | null>;

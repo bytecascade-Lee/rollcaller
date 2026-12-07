@@ -352,6 +352,16 @@ pub async fn get_all(rb: &dyn Executor) -> anyhow::Result<Vec<StudentTable>> {
     Ok(StudentTable::select_by_map(rb, value! {"is_deleted": 0}).await?)
 }
 
+/// 查询所有已删除的学生，按删除时间降序（最近删除的排在最前）
+///
+/// `deleted_at` 为 `None` 的是 V40 之前按整数纪元存时间的历史行，排在最后。
+pub async fn get_deleted(rb: &dyn Executor) -> anyhow::Result<Vec<StudentTable>> {
+    let mut rows = StudentTable::select_by_map(rb, value! {"is_deleted": 1}).await?;
+    // ISO 8601 定宽，字符串序即时间序，`Option` 的序把 None 归到最小
+    rows.sort_by_key(|s| std::cmp::Reverse(s.deleted_at));
+    Ok(rows)
+}
+
 /// 按 ID 列表查询
 pub async fn get_by_ids(rb: &dyn Executor, ids: Vec<i64>) -> anyhow::Result<Vec<StudentTable>> {
     Ok(StudentTable::select_by_map(rb, value! {"id": ids}).await?)
@@ -391,6 +401,10 @@ pub async fn update(rb: &RBatis, student: Student) -> anyhow::Result<StudentSing
 
 /// 删除学生
 pub async fn delete(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
+    // 空选择会拼出非法的 `IN ()`
+    if ids.is_empty() {
+        return Ok(());
+    }
     let count = ids.len();
     let tx = rb.acquire_begin().await?;
     student::delete(&tx, ids).await?;
@@ -400,7 +414,14 @@ pub async fn delete(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
 }
 
 /// 恢复学生
+///
+/// 只把 `is_deleted` 置 0；`deleted_at` 由 `trg_students_after_update` 一并清空，
+/// 且 `updated_at` 保持不动（触发器只在 `is_deleted` 未变时刷新它）。
 pub async fn restore(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
+    // 空选择会拼出非法的 `IN ()`
+    if ids.is_empty() {
+        return Ok(());
+    }
     let count = ids.len();
     let tx = rb.acquire_begin().await?;
     student::restore(&tx, ids).await?;
@@ -609,5 +630,48 @@ mod tests {
             }
             other => panic!("期望 DecisionRequired，实际 {other:?}"),
         }
+    }
+
+    /// 恢复入口的数据源：只给已删除的行，活跃行不得混入
+    #[test]
+    fn get_deleted_returns_only_deleted_students() {
+        let fx = fixture::setup();
+        let deleted_id = seed_deleted(&fx, "2024001", "张三");
+        seed_active(&fx, "2024002", "李四");
+
+        let rows = run(get_deleted(&*fx)).expect("查询已删除学生");
+        assert_eq!(rows.len(), 1, "只应返回被删除的那一条");
+        assert_eq!(rows[0].id, deleted_id);
+        assert!(rows[0].is_deleted);
+        assert!(rows[0].deleted_at.is_some(), "删除时触发器应写入 deleted_at");
+    }
+
+    /// 恢复的副作用全在触发器里：`deleted_at` 归 None，`is_deleted` 归 false
+    #[test]
+    fn restore_clears_deleted_at() {
+        let fx = fixture::setup();
+        let id = seed_deleted(&fx, "2024001", "张三");
+
+        run(restore(&fx, vec![id])).expect("恢复应成功");
+        assert!(
+            run(get_deleted(&*fx)).expect("查询已删除学生").is_empty(),
+            "已恢复的不该再出现在删除列表"
+        );
+
+        let row = run(get_all(&*fx))
+            .expect("查询活跃学生")
+            .into_iter()
+            .find(|s| s.id == id)
+            .expect("恢复后应回到活跃列表");
+        assert!(!row.is_deleted);
+        assert!(row.deleted_at.is_none(), "恢复后 deleted_at 应被触发器清空");
+    }
+
+    /// 空选择不该拼出 `IN ()`
+    #[test]
+    fn restore_and_delete_accept_empty_ids() {
+        let fx = fixture::setup();
+        run(restore(&fx, Vec::new())).expect("空恢复不应报错");
+        run(delete(&fx, Vec::new())).expect("空删除不应报错");
     }
 }
