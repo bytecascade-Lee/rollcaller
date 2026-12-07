@@ -62,28 +62,6 @@ pub mod optional_timestamp_iso8601 {
     }
 }
 
-/// `Uuid` <-> 小写带连字符的字符串
-pub mod uuid_string {
-    use super::*;
-    use uuid::Uuid;
-
-    pub fn serialize<S>(uuid: &Uuid, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        // Uuid 的 Display 实现默认就是小写带连字符的格式
-        serializer.collect_str(uuid)
-    }
-
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<Uuid, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        let text = String::deserialize(deserializer)?;
-        Uuid::from_str(&text).map_err(serde::de::Error::custom)
-    }
-}
-
 /// `bool` <-> `0` / `1`
 pub mod bool_i64 {
     use super::*;
@@ -117,7 +95,7 @@ mod tests {
     use serde::{Deserialize, Serialize};
     use uuid::Uuid;
 
-    /// 测试用的结构体，应用四个适配器
+    /// 测试用的结构体，应用三个适配器
     #[derive(Debug, Serialize, Deserialize, PartialEq)]
     struct TestStruct {
         #[serde(with = "timestamp_iso8601")]
@@ -126,7 +104,6 @@ mod tests {
         #[serde(with = "optional_timestamp_iso8601")]
         pub opt_ts: Option<Timestamp>,
 
-        #[serde(with = "uuid_string")]
         pub uuid: Uuid,
 
         #[serde(with = "bool_i64")]

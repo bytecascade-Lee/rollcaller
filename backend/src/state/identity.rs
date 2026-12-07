@@ -30,7 +30,6 @@ pub struct Identity {
     version: u32,
 
     /// 身份标识
-    #[serde(with = "crate::util::serde::uuid_string")]
     #[ts(type = "string")]
     pub id: Uuid,
 
