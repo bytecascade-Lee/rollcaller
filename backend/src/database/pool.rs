@@ -22,7 +22,6 @@ pub fn db_path() -> PathBuf {
         return app_paths::data_dir().join("sqlite.db");
     }
 
-
     match env::value(DEVELOP_DATABASE_FILENAME).or_else(|| {
         config_env_at(
             &app_paths::root_dir().join("backend/.cargo/config.toml"),
