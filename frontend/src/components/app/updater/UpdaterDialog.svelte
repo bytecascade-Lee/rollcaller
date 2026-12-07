@@ -2,7 +2,7 @@
   import {onMount, tick} from "svelte";
   import {CircleNotchIcon, WarningCircleIcon} from "phosphor-svelte";
   import MarkdownView from "$components/common/MarkdownView.svelte";
-  import {AppInfoCommand} from "$commands";
+  import {AppInfoCommand, ProcessCommand} from "$commands";
   import {updateStore, updateUiStore} from "$stores";
   import {UpdateOpen} from "$utils";
   import type {UpdateError, UpdateView} from "$types";
@@ -304,7 +304,8 @@
 
       <div class="button-group">
         {#if forced}
-          <!-- 强制更新：没有关闭 / 重新检查 / 取消，只有把更新做完这一条路 -->
+          <!-- 强制更新：不给「关掉弹窗继续用旧版本」，但必须留一条退出进程的路 -->
+          <button class="button" type="button" onclick={() => void ProcessCommand.exit()}>退出应用</button>
           {#if view.status === "available"}
             <button bind:this={primaryEl} class="button yes" type="button" onclick={() => void download()}>
               立即更新
