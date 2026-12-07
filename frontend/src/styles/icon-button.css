@@ -140,3 +140,14 @@
     background: var(--color-error);
     color: var(--color-page);
 }
+
+.icon-button-group > .divider {
+    flex: none;
+    align-self: center;
+    width: 2px;
+    height: var(--size-sm);
+    margin-inline: var(--space-xxs);
+    border-radius: var(--radius-xxs);
+    background: var(--border-color-3);
+    pointer-events: none;
+}

@@ -11,7 +11,7 @@
     ArrowDownIcon,
     ArrowsDownUpIcon,
     ArrowUpIcon,
-    ClockClockwiseIcon,
+    BoxArrowUpIcon,
     FileArrowDownIcon,
     FileArrowUpIcon,
     MagnifyingGlassIcon,
@@ -157,15 +157,6 @@
         <PencilIcon size="24" />
       </button>
       <button
-        aria-label="删除学生"
-        class="icon-button"
-        disabled={selectedIds.length == 0}
-        onclick={() => appNavigate.enter(AppEntry.deleteStudent, selectedIds)}
-        title="删除学生"
-      >
-        <TrashIcon size="24" />
-      </button>
-      <button
         aria-label="导入学生"
         class="icon-button"
         disabled={studentStore.isLoading}
@@ -188,6 +179,16 @@
       >
         <FileArrowDownIcon size="24" />
       </button>
+      <span aria-hidden="true" class="divider"></span>
+      <button
+        aria-label="删除学生"
+        class="icon-button"
+        disabled={selectedIds.length == 0}
+        onclick={() => appNavigate.enter(AppEntry.deleteStudent, selectedIds)}
+        title="删除学生"
+      >
+        <TrashIcon size="24" />
+      </button>
       {#if deletedCount > 0}
         <button
           aria-label="恢复已删除学生"
@@ -195,9 +196,10 @@
           onclick={() => appNavigate.enter(AppEntry.restoreStudent)}
           title="恢复已删除学生"
         >
-          <ClockClockwiseIcon size="24" />
+          <BoxArrowUpIcon size="24" />
         </button>
       {/if}
+      <span aria-hidden="true" class="divider"></span>
       <button
         aria-label="刷新"
         class="icon-button"
