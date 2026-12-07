@@ -1,9 +1,8 @@
 //! 前端日志转发
 
 use crate::cmd::ipc_refuse;
+use crate::logger::format::WEBVIEW_TARGET;
 use crate::logger::{self, LogLevel};
-
-const WEBVIEW_TARGET: &str = "webview";
 
 /// 前端 `console.trace`
 #[tauri::command]
@@ -49,13 +48,16 @@ pub fn logger_set_level(level: LogLevel) -> Result<String, String> {
 }
 
 fn emit(level: LogLevel, message: &str, source: Option<&str>) {
-    let source = source.unwrap_or_default();
+    let text = match source {
+        Some(source) if !source.is_empty() => format!("{source}: {message}"),
+        _ => message.to_owned(),
+    };
     match level {
-        LogLevel::Error => tracing::error!(target: WEBVIEW_TARGET, source = %source, "{message}"),
-        LogLevel::Warn => tracing::warn!(target: WEBVIEW_TARGET, source = %source, "{message}"),
-        LogLevel::Info => tracing::info!(target: WEBVIEW_TARGET, source = %source, "{message}"),
-        LogLevel::Debug => tracing::debug!(target: WEBVIEW_TARGET, source = %source, "{message}"),
-        LogLevel::Trace => tracing::trace!(target: WEBVIEW_TARGET, source = %source, "{message}"),
+        LogLevel::Error => tracing::error!(target: WEBVIEW_TARGET, "{text}"),
+        LogLevel::Warn => tracing::warn!(target: WEBVIEW_TARGET, "{text}"),
+        LogLevel::Info => tracing::info!(target: WEBVIEW_TARGET, "{text}"),
+        LogLevel::Debug => tracing::debug!(target: WEBVIEW_TARGET, "{text}"),
+        LogLevel::Trace => tracing::trace!(target: WEBVIEW_TARGET, "{text}"),
         LogLevel::Off => {}
     }
 }
@@ -90,9 +92,9 @@ mod tests {
         }
     }
 
-    /// 转发的事件必须挂在自己的 target 上，正文与 JS 调用点都不能丢
+    /// 转发行：target 是 `webview`，位置槽里是 JS 调用点而不是 `emit` 所在行
     #[test]
-    fn forwarded_line_carries_target_and_source() {
+    fn forwarded_line_puts_source_in_place_of_rust_location() {
         let sink = Sink::default();
         let subscriber = tracing_subscriber::registry().with(
             tracing_subscriber::fmt::layer()
@@ -112,8 +114,12 @@ mod tests {
             line.contains(" webview "),
             "target 应为 webview，与后端自身的 crate 名分开：{line}"
         );
-        assert!(line.contains("导航尚未安装"), "正文不得被字段吞掉：{line}");
-        assert!(line.contains("source=src/lib/routing/nav.ts:46"), "调用点应原样落盘：{line}");
+        assert!(line.contains("导航尚未安装"), "正文不得被吞掉：{line}");
+        assert!(
+            line.contains("src/lib/routing/nav.ts:46: 导航尚未安装"),
+            "JS 调用点应占据位置槽：{line}"
+        );
+        assert!(!line.contains("cmd/logger.rs"), "前端事件不印 Rust 的文件行：{line}");
         assert_eq!(line.lines().count(), 1, "`Off` 不产生日志：{line}");
     }
 }

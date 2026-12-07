@@ -14,8 +14,8 @@ function parseSource(stack: string | undefined): string | undefined {
   if (!stack) {
     return undefined;
   }
-  // 第 0 帧一定是包装函数自己
-  for (const line of stack.split("\n").slice(1)) {
+  // 首行是 `Error` 标题，其后第 1 帧是包装函数自己，从第 2 帧开始找
+  for (const line of stack.split("\n").slice(2)) {
     const hit = /\(?([^()\s]+):(\d+):(\d+)\)?\s*$/.exec(line.trim());
     if (hit) {
       return `${normalize(hit[1])}:${hit[2]}`;

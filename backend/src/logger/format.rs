@@ -16,6 +16,11 @@ const RESET: &str = "\x1b[0m";
 /// 元信息的灰暗色
 const DIM: &str = "\x1b[2m";
 
+/// 前端日志的 target
+///
+/// 这类事件的位置由 JS 侧给出（拼在正文最前），行里不印 Rust 的文件与行号。
+pub const WEBVIEW_TARGET: &str = "webview";
+
 /// 日志时间戳
 pub struct Timer;
 
@@ -56,7 +61,10 @@ where
             writer.write_str(" ")?;
         }
 
-        if let Some(file) = meta.file() {
+        // 位前端事件让给 JS 调用点，只有后端事件才印 Rust 的文件行
+        if meta.target() != WEBVIEW_TARGET
+            && let Some(file) = meta.file()
+        {
             let path = format_file(file);
             let place = match meta.line() {
                 Some(line) => format!("{path}:{line}"),
