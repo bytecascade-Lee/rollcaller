@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {onMount, tick} from "svelte";
+  import {onMount} from "svelte";
   import {CircleNotchIcon, WarningCircleIcon} from "phosphor-svelte";
   import MarkdownView from "$components/common/MarkdownView.svelte";
   import {AppInfoCommand, ProcessCommand} from "$commands";
@@ -32,10 +32,7 @@
   let currentVersion = $state("");
 
   /**
-   * 解释性文案：`reason` 的用武之地——它说明「这条更新为什么被放行」
-   *
-   * 只解释用户可能想不通的那两种：critical 为什么不能跳过、「重要」为什么绕过了门槛。
-   * `reason = "newer"` 的 important 不需要解释（本来就没忽略什么），只显示徽标。
+   * 解释性文案
    */
   let hint = $derived.by(() => {
     if (!candidate) return null;
@@ -154,8 +151,6 @@
   let retryLabel = $derived(failure === "download" ? "重试下载" : failure === "install" ? "重试安装" : "重新检查");
 
   let installing = $state(false);
-  let dialogEl = $state<HTMLDivElement | null>(null);
-  let primaryEl = $state<HTMLButtonElement | null>(null);
 
   // 上一次视图的阶段，`null` = 启动恢复现场
   let prevStatus: UpdateView["status"] | null = null;
@@ -164,13 +159,6 @@
     const next = view;
     if (UpdateOpen.shouldAutoOpen(prevStatus, next)) updateUiStore.show();
     prevStatus = next.status;
-  });
-
-  // 打开时把焦点放进弹窗：优先主按钮，没有主按钮（如下载中）就落在弹窗本身。
-  $effect(() => {
-    void view.status;
-    if (!updateUiStore.open) return;
-    void tick().then(() => (primaryEl ?? dialogEl)?.focus());
   });
 
   /** Esc 关闭；强制更新期间 `hide()` 是 no-op，所以这里不用再判一次 */
@@ -250,7 +238,6 @@
     <div
       aria-labelledby="updater-dialog-title"
       aria-modal="true"
-      bind:this={dialogEl}
       class="dialog"
       onclick={(e) => e.stopPropagation()}
       role="dialog"
@@ -305,16 +292,17 @@
       <div class="button-group">
         {#if forced}
           <!-- 强制更新：不给「关掉弹窗继续用旧版本」，但必须留一条退出进程的路 -->
-          <button class="button" type="button" onclick={() => void ProcessCommand.exit()}>退出应用</button>
+          <button class="button error" type="button" onclick={() => void ProcessCommand.exit()}>退出应用</button>
+          <!-- 重新检查是合法的逃生口：服务端撤回 critical 后，弹窗自然解除强制 -->
+          <button class="button" disabled={view.status !== "available"} type="button" onclick={checkNow}>重新检查</button>
           {#if view.status === "available"}
-            <button bind:this={primaryEl} class="button yes" type="button" onclick={() => void download()}>
+            <button class="button yes" type="button" onclick={() => void download()}>
               立即更新
             </button>
           {:else if view.status === "downloading"}
             {@render progressSlot()}
           {:else if view.status === "downloaded"}
             <button
-              bind:this={primaryEl}
               class="button yes"
               disabled={installing}
               type="button"
@@ -336,7 +324,7 @@
 
           {#if view.status === "available"}
             <button class="button" type="button" onclick={checkNow}>重新检查</button>
-            <button bind:this={primaryEl} class="button yes" type="button" onclick={() => void download()}>
+            <button class="button yes" type="button" onclick={() => void download()}>
               下载
             </button>
           {:else if view.status === "downloading"}
@@ -344,7 +332,6 @@
             {@render progressSlot()}
           {:else if view.status === "downloaded"}
             <button
-              bind:this={primaryEl}
               class="button yes"
               disabled={installing}
               type="button"
@@ -353,9 +340,9 @@
               {installing ? "更新中..." : "更新并重启"}
             </button>
           {:else if view.status === "error"}
-            <button bind:this={primaryEl} class="button yes" type="button" onclick={retryAction}>{retryLabel}</button>
+            <button class="button yes" type="button" onclick={retryAction}>{retryLabel}</button>
           {:else if view.status === "upToDate" || view.status === "idle"}
-            <button bind:this={primaryEl} class="button yes" type="button" onclick={checkNow}>检查更新</button>
+            <button class="button yes" type="button" onclick={checkNow}>检查更新</button>
           {/if}
         {/if}
       </div>
@@ -364,17 +351,16 @@
 {/if}
 
 <style>
-  /*
-   * 不要给 `.body` 套一层「`flex: 1 1 auto` + `overflow-y: auto`」：正文只有一行时它没有
-   * 可滚距离，却仍会被画出一条两端箭头相接、没有滑块的空滑轨（随重绘闪烁）。
-   */
   .dialog {
     width: clamp(26rem, 68vw, 60rem);
     max-height: 58vh;
+    /* 滚动交给 .body：按钮组因此钉在底部，不随正文一起滚走 */
+    overflow: hidden;
   }
 
   .dialog-header {
     display: flex;
+    flex: none;
     flex-direction: column;
     gap: var(--space-xxs);
   }
@@ -411,12 +397,20 @@
     color: color-mix(in srgb, var(--color-warn) 42%, var(--on-surface));
   }
 
-  /* 正文：留白、间距都归这里，弹窗本身只用一条 gap 把「头 / 正文 / 按钮」分开 */
+  /*
+   * 正文：留白、间距都归这里，弹窗本身只用一条 gap 把「头 / 正文 / 按钮」分开。
+   *
+   * 这里是唯一的滚动容器，但**不能**用 `flex: 1 1 auto`：那会把正文撑满剩余高度，
+   * 内容只有一行时没有可滚距离，却仍画出一条两端箭头相接、没有滑块的空滑轨（随重绘闪烁）。
+   * `0 1 auto` 按内容取高、超出才收缩，按钮组因此永远在底部。
+   */
   .body {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
     gap: var(--space-sm);
     min-height: 0;
+    overflow-y: auto;
   }
 
   .notice {
