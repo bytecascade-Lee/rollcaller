@@ -23,7 +23,7 @@ pub fn db_path() -> PathBuf {
     }
 
     match env::value(DEVELOP_DATABASE_FILENAME).or_else(|| {
-        config_env_at(
+        get_config(
             &app_paths::root_dir().join("backend/.cargo/config.toml"),
             DEVELOP_DATABASE_FILENAME,
         )
@@ -38,9 +38,14 @@ pub fn db_path() -> PathBuf {
     }
 }
 
-fn config_env_at(path: &Path, key: &str) -> Option<String> {
-    let settings = config::Config::builder().add_source(config::File::from(path)).build().ok()?;
-    let value = settings.get_string(&format!("{ENV_SECTION}.{}", key.to_lowercase())).ok()?;
+fn get_config(path: &Path, key: &str) -> Option<String> {
+    let settings = config::Config::builder()
+        .add_source(config::File::from(path).format(config::FileFormat::Toml))
+        .build()
+        .ok()?;
+
+    let env = settings.get_table(ENV_SECTION).ok()?;
+    let value = env.get(key)?.clone().into_string().ok()?;
     (!value.is_empty()).then_some(value)
 }
 
@@ -234,7 +239,7 @@ mod tests {
 
     /// 在测试专属的配置目录里放一份临时配置文件
     ///
-    /// 扩展名必须是 `.toml`
+    /// 扩展名只是让文件看起来像真的，解析格式由 [`get_config`] 显式指定
     fn write_config(text: &str) -> PathBuf {
         let dir = app_paths::config_dir();
         std::fs::create_dir_all(dir).expect("创建测试配置目录失败");
@@ -247,14 +252,14 @@ mod tests {
     /// 读一次即清理
     fn read(text: &str, key: &str) -> Option<String> {
         let path = write_config(text);
-        let value = config_env_at(&path, key);
+        let value = get_config(&path, key);
         std::fs::remove_file(&path).expect("清理临时配置文件失败");
         value
     }
 
     /// 双引号、单引号、含空格的值与尾随注释都要能读出裸值
     #[test]
-    fn config_env_at_reads_string_values() {
+    fn reads_string_values() {
         let text = "\
 [env]
 DEVELOP_DATABASE_FILENAME = \"a.db\"   # 说明
@@ -269,7 +274,7 @@ SPACED = \"a b.db\"
 
     /// CRLF 换行同样能解析
     #[test]
-    fn config_env_at_handles_crlf() {
+    fn get_config_handles_crlf() {
         assert_eq!(
             read("[env]\r\nDEVELOP_DATABASE_FILENAME = \"crlf.db\"\r\n", KEY).as_deref(),
             Some("crlf.db")
@@ -278,7 +283,7 @@ SPACED = \"a b.db\"
 
     /// 只认 `[env]` 段内的键：同名键出现在别的段里，或在 `[env]` 之后的段落里，都不算
     #[test]
-    fn config_env_at_only_sees_env_section() {
+    fn get_config_only_sees_env_section() {
         let before = "\
 [build]
 DEVELOP_DATABASE_FILENAME = \"nope.db\"
@@ -301,7 +306,7 @@ DEVELOP_DATABASE_FILENAME = \"nope.db\"
 
     /// 内联表、空串、裸值都不能被当成文件名
     #[test]
-    fn config_env_at_rejects_non_string_values() {
+    fn get_config_rejects_non_string_values() {
         let text = "\
 [env]
 DEVELOP_DATABASE_FILENAME = { value = \"a.db\", relative = true }
@@ -316,8 +321,8 @@ EMPTY = \"\"
 
     /// 文件不存在时按未设置处理
     #[test]
-    fn config_env_at_tolerates_missing_file() {
+    fn get_config_tolerates_missing_file() {
         let path = app_paths::config_dir().join("no-such-config.toml");
-        assert_eq!(config_env_at(&path, KEY), None);
+        assert_eq!(get_config(&path, KEY), None);
     }
 }
