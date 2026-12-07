@@ -8,6 +8,10 @@ export async function list() {
   return await invoke<StudentTable[]>("student_list");
 }
 
+export async function listDeleted() {
+  return await invoke<StudentTable[]>("student_list_deleted");
+}
+
 export async function create(student: Student, override: boolean | null) {
   return await invoke<StudentSingleCreateResult>("student_single_create", {
     student: student,
@@ -28,9 +32,9 @@ export async function remove(ids: bigint[]) {
 }
 
 export async function restore(ids: bigint[]) {
-  return await invoke<StudentTable>("student_batch_restore", {
+  void (await invoke("student_batch_restore", {
     ids: ids,
-  });
+  }));
 }
 
 export async function expose(path: string, ids: bigint[]) {
