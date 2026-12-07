@@ -22,6 +22,7 @@
     XIcon,
   } from "phosphor-svelte";
   import {appNavigate} from "$routing/app/navigate";
+  import {recordStore} from "$stores";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -330,6 +331,7 @@
                 ? `成功导入 ${result.data.length} 名学生（含自动恢复/覆写）`
                 : `成功导入 ${result.data.length} 名学生`,
           };
+          await recordStore.load();
           // 导入成功后延时 3s 自动关闭，让用户看到成功消息
           clearAutoClose();
           autoCloseTimer = setTimeout(requestClose, 3000);
