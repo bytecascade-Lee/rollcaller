@@ -49,4 +49,4 @@
 
 **问：误删了学生怎么办？**
 
-答：当前版本暂无独立的恢复按钮，但可通过「添加学生」功能输入相同的学号和姓名，系统会自动恢复该学生。详见 [删除学生](../delete-student/delete-student-zh-CN.md#operation-steps) 。
+答：点击「学生管理」工具栏的「恢复已删除学生」，勾选后点击「恢复选中」即可找回。详见 [恢复已删除学生](../restore-student/restore-student-zh-CN.md#operation-steps) 。

@@ -17,7 +17,7 @@
 
 ## 注意事项
 
-- 删除后，学生将从点名列表中移出，**数据并未物理清除**。虽然当前版本暂无独立的恢复按钮，但你可以通过「添加学生」功能输入相同的学号和姓名，系统会自动将其恢复为活跃状态。
+- 删除后，学生将从点名列表中移出，**数据并未物理清除**，可随时在工具栏的「恢复已删除学生」中找回（该按钮在有已删除学生时才出现），详见 [恢复已删除学生](../restore-student/restore-student-zh-CN.md#operation-steps) 。
 - 删除操作生效后，该学生将不再出现在点名列表和后续的随机抽取中。
 - 批量删除时，请务必在确认提示中仔细核对学生信息，避免误删。
 
@@ -25,7 +25,7 @@
 
 **问：误删了学生怎么办？**
 
-答：虽然当前版本没有独立的恢复按钮，但你可以通过「添加学生」功能输入相同的学号和姓名，系统会自动将其恢复为活跃状态，包括之前的考勤记录都会保留。详见 [添加学生](../add-student/add-student-zh-CN.md#operation-steps) 。
+答：点击「学生管理」工具栏的「恢复已删除学生」，在列表中勾选后点击「恢复选中」即可，之前的考勤记录会一并回到「历史记录」页面。详见 [恢复已删除学生](../restore-student/restore-student-zh-CN.md#operation-steps) 。也可以使用「添加学生」输入相同的学号和姓名，系统会自动恢复。
 
 **问：删除后学生的历史考勤记录还在吗？**
 
@@ -33,10 +33,11 @@
 
 **问：能否批量恢复多个学生？**
 
-答：可以。逐一通过「添加学生」输入每位学生的学号和姓名即可批量恢复，也可使用 [批量导入学生](../batch-import/batch-import-zh-CN.md#import-steps) 一次性恢复。
+答：可以。「恢复已删除学生」支持多选与表头全选，勾选后点击「恢复选中」即可一次恢复多名学生。
 
 ## 延伸阅读
 
-- [添加学生](../add-student/add-student-zh-CN.md#operation-steps) — 恢复被删除的学生
+- [恢复已删除学生](../restore-student/restore-student-zh-CN.md#operation-steps) — 把误删的学生找回
+- [添加学生](../add-student/add-student-zh-CN.md#operation-steps) — 用学号添加与自动恢复
 - [批量导入学生](../batch-import/batch-import-zh-CN.md#import-steps) — 批量恢复多名学生
 - [编辑学生信息](../edit-student/edit-student-zh-CN.md#operation-steps) — 编辑学生的姓名、学号等信息
