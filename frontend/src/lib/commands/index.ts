@@ -7,5 +7,6 @@ export * as RollcallCommand from "./rollcall";
 export * as TtsCommand from "./tts";
 export * as ImportCommand from "./import";
 export * as NavCommand from "./nav";
+export * as ProcessCommand from "./process";
 export * as UpdateCommand from "./updater";
 export * as ConsoleCommand from "./console";
