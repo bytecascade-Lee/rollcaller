@@ -25,7 +25,7 @@ from pathlib import Path
 from build import hasher, metadata, signer
 from cli import cnb as cnb_cli
 from cli import gh, git, tauri
-from common.constant.paths import ASSETS_DIR, VERSIONS_INDEX_SOURCE_PATH
+from common.constant.paths import ASSETS_DIR, LOCAL_RELEASE_DIR, VERSIONS_INDEX_SOURCE_PATH
 from common.constant.repo import CNB_REPO, GITHUB_REPO
 from common.constant.updater import VERSIONS_INDEX_FILENAME
 from common.entity.latest_manifest import Manifest
@@ -38,7 +38,7 @@ from common.logger import error, info, warning
 from release import assets as release_assets
 from release import cnb as cnb_release
 from release import github as github_release
-from release import latest_manifest, local, release_body, section, versions_index
+from release import latest_manifest, release_body, section, versions_index
 from release import section as release_section
 from util.sigint import graceful_sigint
 from util.str_format import join_repr
@@ -76,21 +76,24 @@ def changelog_or_none(version: Version, *, draft: bool) -> str | None:
 
 
 def release_local(version: Version, severity: Severity) -> None:
-    """LOCAL：full 版本 → 构建目录 → 清单 / 索引"""
-    version = Version.parse(f"{version}+{metadata.build_metadata()}")
-    build = local.find(version)
-    info(f"本地构建目录: {build.directory}")
+    """LOCAL：清单 / 索引"""
+    directory = LOCAL_RELEASE_DIR / str(version)
+    if not directory.exists():
+        raise ReleaseError(
+            f"未找到本地构建目录 {str(directory)!r}，如果构建后切换过分支或产生过新提交，版本会发送变化，请重新构建"
+        )
+    info(f"本地构建目录: {str(directory)!r}")
 
-    notes = section.local_marker(build)
-    discovered = release_assets.load(build.directory, version, Mode.LOCAL)
+    notes = section.local_marker(version)
+    discovered = release_assets.load(directory, version, Mode.LOCAL)
 
     manifest = latest_manifest.build(version, notes, severity, discovered, Source.DEVELOP)
-    manifest_path = latest_manifest.write(manifest, build.directory / Manifest.name(Source.DEVELOP))
+    manifest_path = latest_manifest.write(manifest, directory / Manifest.name(Source.DEVELOP))
     digest = sign_and_digest(manifest_path)
     entries = versions_index.merge([], version, severity, {Source.DEVELOP: digest})
-    index_path = versions_index.write(build.directory / VERSIONS_INDEX_FILENAME, entries)
+    index_path = versions_index.write(directory / VERSIONS_INDEX_FILENAME, entries)
     info(f"已写入清单 {str(manifest_path)!r} 与版本索引 {str(index_path)!r}")
-    info(f"如需联调，请在新终端内执行：just serve {build.directory.name}")
+    info(f"如需联调，请在新终端内执行：just serve {directory.name}")
 
 
 def release_ci(version: Version, draft: bool) -> None:
@@ -191,12 +194,15 @@ def release_ci(version: Version, draft: bool) -> None:
 
 def main() -> int:
     args = parse_args()
-    version = Version.parse(args.version, erase_build_metadata=True)
     mode = Mode(args.mode)
 
     if mode == Mode.LOCAL:
         if args.draft:
             warning("--draft 仅用于 CI，LOCAL 忽略")
+        version = Version.parse(args.version, erase_build_metadata=False)
+        if version.build is None:
+            version = Version.parse(f"{version}+{metadata.build_metadata()}")
+            info(f"本地发布传递的版本号不完整，已自动追加构建信息: {version}")
         severity = Severity(args.severity) if args.severity is not None else Severity.default()
         release_local(version, severity)
         return 0
@@ -204,6 +210,7 @@ def main() -> int:
     if args.severity is not None:
         warning("-s/--severity 仅用于 LOCAL，CI 的 severity 来自仓库版本索引")
 
+    version = Version.parse(args.version, erase_build_metadata=True)
     release_ci(version, args.draft)
     return 0
 
@@ -216,7 +223,6 @@ if __name__ == "__main__":
             ReleaseError,
             VersionError,
             git.GitError,
-            local.LocalReleaseError,
             release_assets.AssetManifestError,
             release_body.ReleaseBodyError,
             release_section.SectionNotFound,
