@@ -7,6 +7,7 @@
   import {AppEntry} from "$routing/app/entries.generated";
   import {StudentCommand} from "$commands";
   import {appNavigate} from "$routing/app/navigate";
+  import {recordStore} from "$stores";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -34,9 +35,13 @@
   async function doDelete() {
     if (targets.length === 0) return;
     try {
-      const ids = targets.map((student) => student.id);
-      await StudentCommand.remove(ids);
-      studentStore.remove(ids);
+      const studentIds = targets.map((student) => student.id);
+      const recordIds = recordStore.records
+        .filter((record) => studentIds.includes(record.student_id))
+        .map((record) => record.id);
+      await StudentCommand.remove(studentIds);
+      studentStore.remove(studentIds);
+      recordStore.remove(recordIds);
       requestClose();
     } catch (e) {
       messageStore.show(e);
