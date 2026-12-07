@@ -1,7 +1,7 @@
 use crate::common::entity::record::{Record, RollcallRecord};
 use crate::database::tx;
 use crate::repo::record;
-use anyhow::{anyhow, bail};
+use anyhow::{Context, anyhow, bail};
 use rbatis::RBatis;
 use std::collections::HashSet;
 use tracing::{debug, info};
@@ -127,6 +127,10 @@ pub async fn update_remark(rb: &RBatis, ids: Vec<i64>, remark: String) -> anyhow
     apply_update(rb, ids, Patch::Remark(remark)).await
 }
 
+pub async fn get_by_student_nos(rb: &RBatis, student_nos: Vec<String>) -> anyhow::Result<Vec<RollcallRecord>> {
+    Ok(record::select_by_student_nos(rb, student_nos).await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,7 +139,7 @@ mod tests {
     use crate::database::pool::fixture;
     use crate::service::student;
 
-    fn run<T>(future: impl std::future::Future<Output = T>) -> T {
+    fn run<T>(future: impl Future<Output = T>) -> T {
         tauri::async_runtime::block_on(future)
     }
 
