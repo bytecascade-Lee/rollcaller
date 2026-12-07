@@ -10,7 +10,7 @@
   import {StudentCommand} from "$commands";
   import {appNavigate} from "$routing/app/navigate";
   import {DateTimeUtils} from "$utils";
-  import {ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon, CheckCircleIcon, PencilSimpleIcon} from "phosphor-svelte";
+  import {ArchiveIcon, ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon, PencilSimpleIcon} from "phosphor-svelte";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -24,6 +24,9 @@
   let isRestoring = $state(false);
   /** 上一次恢复的条数，仅用于行内反馈 */
   let restoredCount = $state(0);
+
+  /** 已删除列表一个人都没有：表头复选框没有意义，隐藏但仍占列宽 */
+  let hasRows = $derived(deletedStudentStore.students.length > 0);
 
   let display = $derived(
     [...deletedStudentStore.students].sort((a, b) => {
@@ -145,6 +148,7 @@
                   checked={display.length > 0 && displaySelectedCount == display.length}
                   indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
                   onchange={selectAll}
+                  style:visibility={hasRows ? "visible" : "hidden"}
                 />
               </th>
               <th>序号</th>
@@ -196,9 +200,10 @@
             {:else if display.length == 0}
               <tr>
                 <td class="empty" colspan={5}>
-                  <CheckCircleIcon size="28" weight="duotone" />
+                  <ArchiveIcon size="28" weight="duotone" />
                   <p class="title">没有已删除的学生</p>
-                  <p class="detail">被删除的学生会暂存在这里，可以随时找回</p>
+                  <p class="detail">被删除的学生会暂存在这里，可以随时找回。</p>
+                  <p class="detail">工具栏的恢复入口已被隐藏，关闭本页后直到再有学生被删除才能打开。</p>
                 </td>
               </tr>
             {:else}
