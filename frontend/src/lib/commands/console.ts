@@ -17,7 +17,8 @@ function parseSource(stack: string | undefined): string | undefined {
   // 首行是 `Error` 标题，其后第 1 帧是包装函数自己，从第 2 帧开始找
   for (const line of stack.split("\n").slice(2)) {
     const hit = /\(?([^()\s]+):(\d+):(\d+)\)?\s*$/.exec(line.trim());
-    if (hit) {
+    // 跳过桥自身的帧
+    if (hit && !hit[1].endsWith("/commands/console.ts")) {
       return `${normalize(hit[1])}:${hit[2]}`;
     }
   }
@@ -109,6 +110,19 @@ function forward(
 }
 
 /**
+ * 处理 Svelte 渲染异常与未捕获的 Promise 拒绝
+ */
+function installGlobalHandlers(): void {
+  window.addEventListener("error", (event) => {
+    // 资源加载失败不会冒泡到 window：这里只会收到真正的脚本异常
+    console.error("[global] 未捕获异常：", event.error ?? event.message);
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    console.error("[global] 未处理的 Promise 拒绝：", event.reason);
+  });
+}
+
+/**
  * 拦截 `console.*` 并转发到后端，原生输出保留
  *
  * `assert` / `table` / `group` 等暂不接管
@@ -158,4 +172,6 @@ export function installConsoleBridge(): void {
     forward(error, args, stack);
     native.error(...args);
   };
+
+  installGlobalHandlers();
 }
