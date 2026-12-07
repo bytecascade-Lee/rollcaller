@@ -1,5 +1,6 @@
 //! 日志行格式：时间戳、级别、线程名、目标与位置
 
+use crate::logger::level::LogLevel;
 use crate::util::time::ISO8601;
 use std::fmt;
 use tracing_core::{Event, Subscriber};
@@ -38,8 +39,9 @@ where
         Timer.format_time(&mut writer)?;
         writer.write_str(" ")?;
 
-        let tag = format!("[{}]", meta.level().name());
-        styled(&mut writer, meta.level().color(), &format!("{tag:<10}"))?;
+        let level = LogLevel::from(meta.level());
+        let tag = format!("[{}]", level.name());
+        styled(&mut writer, level.color(), &format!("{tag:<10}"))?;
         writer.write_str(" ")?;
 
         // 只写线程名足以区分线程
@@ -66,35 +68,6 @@ where
 
         ctx.format_fields(writer.by_ref(), event)?;
         writeln!(writer)
-    }
-}
-
-trait LevelInfo {
-    /// 级别名称
-    fn name(&self) -> &'static str;
-    /// 级别配色
-    fn color(&self) -> &'static str;
-}
-
-impl LevelInfo for tracing::Level {
-    fn name(&self) -> &'static str {
-        match *self {
-            tracing::Level::ERROR => "ERROR",
-            tracing::Level::WARN => "WARNING",
-            tracing::Level::INFO => "INFO",
-            tracing::Level::DEBUG => "DEBUG",
-            tracing::Level::TRACE => "TRACE",
-        }
-    }
-
-    fn color(&self) -> &'static str {
-        match *self {
-            tracing::Level::ERROR => "\x1b[31m", // 红
-            tracing::Level::WARN => "\x1b[33m",  // 黄
-            tracing::Level::INFO => "\x1b[32m",  // 绿
-            tracing::Level::DEBUG => "\x1b[34m", // 蓝
-            tracing::Level::TRACE => "\x1b[35m", // 紫
-        }
     }
 }
 
@@ -230,9 +203,9 @@ mod tests {
 
     #[test]
     fn level_names() {
-        assert_eq!(tracing::Level::WARN.name(), "WARNING");
-        assert_eq!(tracing::Level::ERROR.name(), "ERROR");
-        assert_eq!(tracing::Level::INFO.name(), "INFO");
+        assert_eq!(LogLevel::Warn.name(), "WARNING");
+        assert_eq!(LogLevel::Error.name(), "ERROR");
+        assert_eq!(LogLevel::Info.name(), "INFO");
     }
 
     #[test]
