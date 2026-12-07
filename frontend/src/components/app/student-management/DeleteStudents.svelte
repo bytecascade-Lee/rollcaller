@@ -1,5 +1,6 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte.js";
+  import {deletedStudentStore} from "$stores/deletedStudentStore.svelte.js";
   import {messageStore} from "$stores/messageStore.svelte.js";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName, StudentTable} from "$types";
@@ -42,6 +43,7 @@
       await StudentCommand.remove(studentIds);
       studentStore.remove(studentIds);
       recordStore.remove(recordIds);
+      void deletedStudentStore.load();
       requestClose();
     } catch (e) {
       messageStore.show(e);
@@ -63,7 +65,9 @@
   <div class="overlay" onclick={requestClose}>
     <div class="dialog" onclick={(e) => e.stopPropagation()}>
       <h3 class="title">删除学生</h3>
-      <p class="text">确定删除这 {targets.length} 名学生吗？当前版本暂无恢复入口，删除后不可直接恢复。</p>
+      <p class="text">
+        确定删除这 {targets.length} 名学生吗？删除后可在工具栏的「恢复已删除学生」中找回，其历史点名记录也会一并隐藏。
+      </p>
       <button type="button" class="detail-toggle" onclick={() => (showDetails = !showDetails)}>
         {showDetails ? "收起详细信息" : "查看详细信息"}
       </button>
