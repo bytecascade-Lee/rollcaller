@@ -149,6 +149,7 @@
       >
         <FileArrowDownIcon size="24" />
       </button>
+      <span aria-hidden="true" class="divider"></span>
       <button
         aria-label="刷新"
         class="icon-button"
