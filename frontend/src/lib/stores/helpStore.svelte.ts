@@ -43,6 +43,7 @@ class HelpStore {
       this.content = this.#cache.get(id)!;
     } catch (e) {
       // 无对应 md 文件（或加载失败）→ 清空内容，右侧展示占位提示
+      console.warn("[help] 文档加载失败", id, e);
       this.#cache.delete(id);
       this.content = "";
     }
@@ -52,8 +53,11 @@ class HelpStore {
   ensureIndexed(): Promise<void> {
     if (!this.#indexPromise) {
       this.indexing = true;
+      const started = performance.now();
       this.#indexPromise = this.#buildIndex().finally(() => {
         this.indexing = false;
+        // 首次搜索的卡顿全在这里：后端只看到 N 条命令耗时，没有汇总
+        console.info("[help] 全文索引就绪", `${this.#clean.size} 篇`, `${Math.round(performance.now() - started)}ms`);
       });
     }
     return this.#indexPromise;
