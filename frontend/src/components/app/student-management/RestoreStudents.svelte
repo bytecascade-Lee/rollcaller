@@ -10,7 +10,7 @@
   import {StudentCommand} from "$commands";
   import {appNavigate} from "$routing/app/navigate";
   import {DateTimeUtils} from "$utils";
-  import {ArchiveIcon, ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon, PencilSimpleIcon} from "phosphor-svelte";
+  import {ArchiveIcon, ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon} from "phosphor-svelte";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -153,7 +153,6 @@
               </th>
               <th>序号</th>
               <th class="sortable" onclick={() => sort("name")}>
-                <PencilSimpleIcon size="14" weight="bold" />
                 姓名
                 {#if sortKey === "name"}
                   {#if isAsc}
@@ -166,7 +165,6 @@
                 {/if}
               </th>
               <th class="sortable" onclick={() => sort("student_no")}>
-                <PencilSimpleIcon size="14" weight="bold" />
                 学号
                 {#if sortKey === "student_no"}
                   {#if isAsc}
@@ -245,8 +243,9 @@
 {/if}
 
 <style>
-  .dialog {
-    height: 70%;
+  .dialog.wide {
+    height: 80%;
+    max-height: 80%;
   }
 
   .restored {
