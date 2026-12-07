@@ -52,6 +52,8 @@
   const uninstallLanding = appDomain.install(overlays);
   /** 当前卡片 = 已落地链的链首 */
   const activeCard = $derived(appDomain.chain[0] ?? null);
+  /** 是否有模态弹窗 */
+  const modalOpen = $derived(updateUiStore.open || messageStore.text !== null);
 
   const uninstallNav = nav.install({
     domain: appDomain,
@@ -98,12 +100,12 @@
   });
 </script>
 
-<!-- 弹窗开着时整个 shell 变 inert：焦点与点击都进不到背景，等于给模态上了原生焦点陷阱 -->
-<div class="shell" inert={updateUiStore.open || messageStore.text !== null}>
+<!-- 弹窗开着时客户区变 inert -->
+<div class="shell">
   <div class="titlebar-slot">
     <AppTitleBar {window} />
   </div>
-  <aside class="sidebar">
+  <aside class="sidebar" inert={modalOpen}>
     <nav class="nav">
       <button
         aria-label="点名"
@@ -148,14 +150,14 @@
     </nav>
   </aside>
 
-  <main class="content">
+  <main class="content" inert={modalOpen}>
     <RollcallPage active={activeCard === AppEntry.rollcall} />
     <RecordHistoryPage active={activeCard === AppEntry.recordHistory} {overlays} />
     <StudentManagementPage active={activeCard === AppEntry.studentManagement} {overlays} />
   </main>
 
   {#if APP_INFO}
-    <footer class="footbar">
+    <footer class="footbar" inert={modalOpen}>
       <div>
         {APP_INFO.version}+{APP_INFO.ref_name}.{APP_INFO.commit_count}.{APP_INFO.abbreviated_hash}
         #{DateTimeUtils.format(APP_INFO.commit_time)}
