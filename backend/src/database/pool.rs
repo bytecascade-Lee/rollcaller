@@ -13,77 +13,36 @@ use tracing::{error, info};
 /// 开发态数据库文件名所对应的环境变量
 const DEVELOP_DATABASE_FILENAME: &str = "DEVELOP_DATABASE_FILENAME";
 
+/// cargo 配置里承载环境变量的表名
+const ENV_SECTION: &str = "env";
+
 /// 数据库文件路径
 pub fn db_path() -> PathBuf {
     if mode::IS_PROD {
         return app_paths::data_dir().join("sqlite.db");
     }
 
-    match env::value(DEVELOP_DATABASE_FILENAME).or_else(|| config_env(DEVELOP_DATABASE_FILENAME)) {
+
+    match env::value(DEVELOP_DATABASE_FILENAME).or_else(|| {
+        config_env_at(
+            &app_paths::root_dir().join("backend/.cargo/config.toml"),
+            DEVELOP_DATABASE_FILENAME,
+        )
+    }) {
         Some(name) => app_paths::data_dir().join(name),
         None => {
-            let path = cargo_config_path();
             error!(
-                "开发环境需设置 {DEVELOP_DATABASE_FILENAME}：进程环境变量与 {} 的 [env] 表均未提供",
-                path.display()
+                "开发环境需设置 {DEVELOP_DATABASE_FILENAME}，但进程环境变量与 backend/.cargo/config.toml 的 [env] 表均未提供"
             );
             process::exit(1)
         }
     }
 }
 
-/// `backend/.cargo/config.toml` 的路径
-fn cargo_config_path() -> PathBuf {
-    app_paths::root_dir().join("backend/.cargo/config.toml")
-}
-
-/// 从 cargo 配置的 `[env]` 表取一个键
-fn config_env(key: &str) -> Option<String> {
-    config_env_at(&cargo_config_path(), key)
-}
-
-/// [`config_env`] 的读文件部分，路径外置以便测试指向临时文件
 fn config_env_at(path: &Path, key: &str) -> Option<String> {
-    // 文件缺失、无权限、非 UTF-8 一律按未设置处理：调用方只关心「能不能拿到名字」
-    let text = std::fs::read_to_string(path).ok()?;
-    env_table_lookup(&text, key)
-}
-
-/// [`config_env`] 的纯文本部分
-fn env_table_lookup(text: &str, key: &str) -> Option<String> {
-    let mut in_env = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        // 任何表头都重新判定归属，`[env]` 之外的键一概不看
-        if line.starts_with('[') {
-            in_env = line == "[env]";
-            continue;
-        }
-        if !in_env {
-            continue;
-        }
-        if let Some((name, value)) = line.split_once('=')
-            && name.trim() == key
-        {
-            return string_literal(value);
-        }
-    }
-    None
-}
-
-/// 取 `= ` 右侧的字符串字面量，尾随注释与空白一并忽略
-fn string_literal(value: &str) -> Option<String> {
-    let value = value.trim_start();
-    let quote = value.chars().next()?;
-    if quote != '"' && quote != '\'' {
-        return None;
-    }
-    let rest = &value[quote.len_utf8()..];
-    let literal = &rest[..rest.find(quote)?];
-    (!literal.is_empty()).then(|| literal.to_owned())
+    let settings = config::Config::builder().add_source(config::File::from(path)).build().ok()?;
+    let value = settings.get_string(&format!("{ENV_SECTION}.{}", key.to_lowercase())).ok()?;
+    (!value.is_empty()).then_some(value)
 }
 
 /// 用给定路径新建并连接一个 SQLite 连接池
@@ -275,67 +234,61 @@ mod tests {
     const KEY: &str = DEVELOP_DATABASE_FILENAME;
 
     /// 在测试专属的配置目录里放一份临时配置文件
+    ///
+    /// 扩展名必须是 `.toml`
     fn write_config(text: &str) -> PathBuf {
         let dir = app_paths::config_dir();
         std::fs::create_dir_all(dir).expect("创建测试配置目录失败");
 
-        let path = dir.join(format!("database-file-name-{}", &uuid::Uuid::new_v4().to_string()[..8]));
+        let path = dir.join(format!("database-file-name-{}.toml", &uuid::Uuid::new_v4().to_string()[..8]));
         std::fs::write(&path, text).expect("写入临时配置文件失败");
         path
     }
 
-    /// 双引号、单引号、多余空白与尾随注释都要能剥出裸值
-    #[test]
-    fn string_literal_reads_quoted_value() {
-        assert_eq!(string_literal(" \"a.db\"").as_deref(), Some("a.db"));
-        assert_eq!(string_literal(" 'a.db'").as_deref(), Some("a.db"));
-        assert_eq!(string_literal(" \"a.db\"  # 说明").as_deref(), Some("a.db"));
-        assert_eq!(string_literal(" \"a b.db\" ").as_deref(), Some("a b.db"));
+    /// 读一次即清理
+    fn read(text: &str, key: &str) -> Option<String> {
+        let path = write_config(text);
+        let value = config_env_at(&path, key);
+        std::fs::remove_file(&path).expect("清理临时配置文件失败");
+        value
     }
 
-    /// 内联表、裸值、空串、未闭合引号都不能被当成文件名
+    /// 双引号、单引号、含空格的值与尾随注释都要能读出裸值
     #[test]
-    fn string_literal_rejects_other_forms() {
-        for raw in [
-            "",
-            " ",
-            "abc.db",
-            "{ value = \"a.db\", relative = true }",
-            "\"\"",
-            "'",
-            "\"a.db",
-        ] {
-            assert_eq!(string_literal(raw), None, "{raw:?} 不应被当作文件名");
-        }
-    }
-
-    /// 只认 `[env]` 段内的键，且遇到别的表头立刻失效
-    #[test]
-    fn env_table_lookup_only_sees_env_section() {
+    fn config_env_at_reads_string_values() {
         let text = "\
 [env]
-DEVELOP_DATABASE_FILENAME = \"dev.db\"
-MIMO_TTS_API_KEY = \"PLACEHOLDER\"
-
-[build]
-OTHER = \"1\"
+DEVELOP_DATABASE_FILENAME = \"a.db\"   # 说明
+SINGLE = 'single.db'
+SPACED = \"a b.db\"
 ";
-        assert_eq!(env_table_lookup(text, KEY).as_deref(), Some("dev.db"));
-        assert_eq!(env_table_lookup(text, "MIMO_TTS_API_KEY").as_deref(), Some("PLACEHOLDER"));
-        assert_eq!(env_table_lookup(text, "TS_RS_EXPORT_DIR"), None, "内联表应视为未设置");
+        assert_eq!(read(text, KEY).as_deref(), Some("a.db"));
+        assert_eq!(read(text, "SINGLE").as_deref(), Some("single.db"));
+        assert_eq!(read(text, "SPACED").as_deref(), Some("a b.db"));
+        assert_eq!(read(text, "MISSING_KEY"), None);
     }
 
-    /// 同名键出现在别的段里不算；`[env]` 之后的段落同样不算
+    /// CRLF 换行同样能解析
     #[test]
-    fn env_table_lookup_ignores_other_sections() {
+    fn config_env_at_handles_crlf() {
+        assert_eq!(
+            read("[env]\r\nDEVELOP_DATABASE_FILENAME = \"crlf.db\"\r\n", KEY).as_deref(),
+            Some("crlf.db")
+        );
+    }
+
+    /// 只认 `[env]` 段内的键：同名键出现在别的段里，或在 `[env]` 之后的段落里，都不算
+    #[test]
+    fn config_env_at_only_sees_env_section() {
         let before = "\
 [build]
 DEVELOP_DATABASE_FILENAME = \"nope.db\"
 
 [env]
-A = \"1\"
+MIMO_TTS_API_KEY = \"PLACEHOLDER\"
 ";
-        assert_eq!(env_table_lookup(before, KEY), None);
+        assert_eq!(read(before, KEY), None);
+        assert_eq!(read(before, "MIMO_TTS_API_KEY").as_deref(), Some("PLACEHOLDER"));
 
         let after = "\
 [env]
@@ -344,34 +297,28 @@ A = \"1\"
 [build]
 DEVELOP_DATABASE_FILENAME = \"nope.db\"
 ";
-        assert_eq!(env_table_lookup(after, KEY), None);
+        assert_eq!(read(after, KEY), None);
     }
 
-    /// 注释行跳过
+    /// 内联表、空串、裸值都不能被当成文件名
     #[test]
-    fn env_table_lookup_handles_comments_and_crlf() {
-        let commented = "\
+    fn config_env_at_rejects_non_string_values() {
+        let text = "\
 [env]
-# DEVELOP_DATABASE_FILENAME = \"commented.db\"
+DEVELOP_DATABASE_FILENAME = { value = \"a.db\", relative = true }
+EMPTY = \"\"
 ";
-        assert_eq!(env_table_lookup(commented, KEY), None);
+        assert_eq!(read(text, KEY), None, "内联表应视为未设置");
+        assert_eq!(read(text, "EMPTY"), None, "空串应视为未设置");
 
-        let crlf = "[env]\r\nDEVELOP_DATABASE_FILENAME = \"crlf.db\"\r\n";
-        assert_eq!(env_table_lookup(crlf, KEY).as_deref(), Some("crlf.db"));
-
-        let tight = "[env]\nDEVELOP_DATABASE_FILENAME=tight.db\n";
-        assert_eq!(env_table_lookup(tight, KEY), None, "裸值不是字符串字面量");
+        // 裸值不是合法 TOML，整份文件解析失败
+        assert_eq!(read("[env]\nDEVELOP_DATABASE_FILENAME=tight.db\n", KEY), None);
     }
 
-    /// 真实文件
+    /// 文件不存在时按未设置处理
     #[test]
-    fn config_env_at_reads_real_file() {
-        let path = write_config("[env]\nDEVELOP_DATABASE_FILENAME = \"real.db\"\n");
-
-        assert_eq!(config_env_at(&path, KEY).as_deref(), Some("real.db"));
-        assert_eq!(config_env_at(&path, "MISSING_KEY"), None);
-
-        std::fs::remove_file(&path).expect("清理临时配置文件失败");
-        assert_eq!(config_env_at(&path, KEY), None, "文件不存在时按未设置处理");
+    fn config_env_at_tolerates_missing_file() {
+        let path = app_paths::config_dir().join("no-such-config.toml");
+        assert_eq!(config_env_at(&path, KEY), None);
     }
 }
