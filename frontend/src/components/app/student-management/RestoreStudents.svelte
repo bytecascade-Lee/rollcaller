@@ -201,7 +201,7 @@
                   <ArchiveIcon size="28" weight="duotone" />
                   <p class="title">没有已删除的学生</p>
                   <p class="detail">被删除的学生会暂存在这里，可以随时找回。</p>
-                  <p class="detail">工具栏的恢复入口已被隐藏，关闭本页后直到再有学生被删除才能打开。</p>
+                  <p class="detail">工具栏的恢复入口已被隐藏，关闭本页后直到再有学生被删除时才能打开。</p>
                 </td>
               </tr>
             {:else}
