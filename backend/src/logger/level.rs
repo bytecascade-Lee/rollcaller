@@ -7,7 +7,7 @@ use tracing::metadata::LevelFilter;
 use ts_rs::TS;
 
 /// 日志级别
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, TS)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize, TS)]
 #[ts(export)]
 #[serde(rename_all = "lowercase")]
 pub enum LogLevel {
@@ -16,6 +16,7 @@ pub enum LogLevel {
     /// 调试
     Debug,
     /// 信息
+    #[default]
     Info,
     /// 警告
     Warn,
@@ -23,12 +24,6 @@ pub enum LogLevel {
     Error,
     /// 关闭
     Off,
-}
-
-impl Default for LogLevel {
-    fn default() -> Self {
-        LogLevel::Info
-    }
 }
 
 impl From<Level> for LogLevel {
