@@ -182,6 +182,7 @@
               checked={display.length > 0 && displaySelectedCount == display.length}
               indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
               onchange={selectAll}
+              style:visibility={recordStore.records.length > 0 ? "visible" : "hidden"}
             />
           </th>
           <th>序号</th>
@@ -257,7 +258,7 @@
         {:else if display.length == 0}
           <tr>
             <td class="empty" colspan={8}>
-              {#if searchQuery}
+              {#if searchQuery && recordStore.records.length > 0}
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的记录</p>
                 <p class="detail">换个学号、姓名或备注再试一试</p>
