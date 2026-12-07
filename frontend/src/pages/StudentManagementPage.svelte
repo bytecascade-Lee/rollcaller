@@ -111,10 +111,7 @@
   }
 
   /**
-   * 表头全选：只作用于**当前可见**的行，且不丢掉看不见的选中项。
-   *
-   * 用 `displaySelectedCount` 判断"是否已全选可见行"，故与表头勾选态永远一致 ——
-   * 旧实现作用于全体学生，带筛选时表头会撒谎。
+   * 表头全选，只作用于当前可见的行，且保留被隐藏的选中项。、
    */
   function selectAll() {
     if (display.length > 0 && displaySelectedCount === display.length) {
@@ -181,7 +178,7 @@
         aria-label="导出学生"
         class="icon-button"
         data-anchor={AppEntry.exportStudent}
-        disabled={studentStore.isLoading}
+        disabled={studentStore.isLoading || studentStore.students.length === 0}
         onclick={() =>
           appNavigate.enter(AppEntry.exportStudent, {
             filtered: display.map((student) => Number(student.id)),
@@ -191,17 +188,16 @@
       >
         <FileArrowDownIcon size="24" />
       </button>
-      <button
-        aria-label={deletedCount > 0 ? `恢复已删除学生（${deletedCount}）` : "恢复已删除学生"}
-        class="icon-button badge-anchor"
-        onclick={() => appNavigate.enter(AppEntry.restoreStudent)}
-        title="恢复已删除学生"
-      >
-        <ClockClockwiseIcon size="24" />
-        {#if deletedCount > 0}
-          <span aria-hidden="true" class="count-badge">{deletedCount}</span>
-        {/if}
-      </button>
+      {#if deletedCount > 0}
+        <button
+          aria-label="恢复已删除学生"
+          class="icon-button"
+          onclick={() => appNavigate.enter(AppEntry.restoreStudent)}
+          title="恢复已删除学生"
+        >
+          <ClockClockwiseIcon size="24" />
+        </button>
+      {/if}
       <button
         aria-label="刷新"
         class="icon-button"
@@ -335,25 +331,3 @@
 <RestoreStudents {overlays} />
 <ImportStudents {overlays} />
 <ExportStudents {overlays} />
-
-<style>
-  .badge-anchor {
-    position: relative;
-  }
-
-  .count-badge {
-    position: absolute;
-    top: calc(var(--space-xxs) * -1);
-    right: calc(var(--space-xxs) * -1);
-    min-width: 18px;
-    padding: 0 var(--space-xxs);
-    border-radius: var(--radius-lg);
-    background: var(--color-primary);
-    color: var(--color-page);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-    line-height: 18px;
-    text-align: center;
-    pointer-events: none;
-  }
-</style>
