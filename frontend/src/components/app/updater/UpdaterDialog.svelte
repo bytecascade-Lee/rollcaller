@@ -295,20 +295,15 @@
           <!-- 强制更新：不给「关掉弹窗继续用旧版本」，但必须留一条退出进程的路 -->
           <button class="button error" type="button" onclick={() => void ProcessCommand.exit()}>退出应用</button>
           <!-- 重新检查是合法的逃生口：服务端撤回 critical 后，弹窗自然解除强制 -->
-          <button class="button" disabled={view.status !== "available"} type="button" onclick={checkNow}>重新检查</button>
+          <button class="button" disabled={view.status !== "available"} type="button" onclick={checkNow}>
+            重新检查
+          </button>
           {#if view.status === "available"}
-            <button class="button yes" type="button" onclick={() => void download()}>
-              立即更新
-            </button>
+            <button class="button yes" type="button" onclick={() => void download()}> 立即更新 </button>
           {:else if view.status === "downloading"}
             {@render progressSlot()}
           {:else if view.status === "downloaded"}
-            <button
-              class="button yes"
-              disabled={installing}
-              type="button"
-              onclick={() => void installAndRestart()}
-            >
+            <button class="button yes" disabled={installing} type="button" onclick={() => void installAndRestart()}>
               {installing ? "更新中..." : "更新并重启"}
             </button>
           {/if}
@@ -325,19 +320,12 @@
 
           {#if view.status === "available"}
             <button class="button" type="button" onclick={checkNow}>重新检查</button>
-            <button class="button yes" type="button" onclick={() => void download()}>
-              下载
-            </button>
+            <button class="button yes" type="button" onclick={() => void download()}> 下载 </button>
           {:else if view.status === "downloading"}
             <button class="button warn" type="button" onclick={() => void cancelDownload()}>取消下载</button>
             {@render progressSlot()}
           {:else if view.status === "downloaded"}
-            <button
-              class="button yes"
-              disabled={installing}
-              type="button"
-              onclick={() => void installAndRestart()}
-            >
+            <button class="button yes" disabled={installing} type="button" onclick={() => void installAndRestart()}>
               {installing ? "更新中..." : "更新并重启"}
             </button>
           {:else if view.status === "error"}
