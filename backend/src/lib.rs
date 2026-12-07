@@ -41,13 +41,24 @@ async fn run(launch: Launch) {
         // 跨窗口导航的待取载荷
         .manage(NavState::default())
         .setup(move |app| init(app, launch))
-        .on_window_event(|window, event| {
-            // 窗口销毁时清掉待取载荷
-            if let tauri::WindowEvent::Destroyed = event
-                && let Some(kind) = WindowKind::from_host(window.label())
-            {
-                window.app_handle().state::<NavState>().clear(kind);
+        .on_window_event(|window, event| match event {
+            // 主窗口关闭 = 应用退出：帮助窗口是独立顶层窗口，不能让它把进程留住
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                if WindowKind::from_host(window.label()) == Some(WindowKind::App) {
+                    api.prevent_close();
+                    // 清理钩子必须跑完，所以不走 Tauri 的默认退出路径
+                    tauri::async_runtime::spawn(async {
+                        shutdown_hooks::finish_and_exit(0).await;
+                    });
+                }
             }
+            // 窗口销毁时清掉待取载荷
+            tauri::WindowEvent::Destroyed => {
+                if let Some(kind) = WindowKind::from_host(window.label()) {
+                    window.app_handle().state::<NavState>().clear(kind);
+                }
+            }
+            _ => {}
         })
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
@@ -103,6 +114,7 @@ async fn run(launch: Launch) {
             crate::cmd::windows::windows_help_open,
             crate::cmd::nav::nav_open,
             crate::cmd::nav::nav_take_pending,
+            crate::cmd::process::process_exit,
             crate::cmd::updater::updater_check,
             crate::cmd::updater::updater_download,
             crate::cmd::updater::updater_cancel,

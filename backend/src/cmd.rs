@@ -7,6 +7,7 @@ pub mod identity;
 pub mod import;
 pub mod logger;
 pub mod nav;
+pub mod process;
 pub mod record;
 pub mod rollcall;
 pub mod student;
