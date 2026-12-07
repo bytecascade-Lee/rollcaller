@@ -123,7 +123,10 @@
         multiple: false,
         filters: [{name: "Excel", extensions: ["xlsx", "xls"]}],
       });
-      if (!selected) return;
+      if (!selected) {
+        console.debug("[import] 用户取消了文件选择");
+        return;
+      }
       filePath = selected;
       await preview();
       // 选择文件后自动预览并跳转到步骤二
@@ -295,6 +298,15 @@
 
     // Tauri IPC 按 JSON 序列化，Map 需转成普通对象才能正确传递
     const decisions = Object.fromEntries(pendingChoices);
+    // 后端只记 sheet 与解析条数，列映射与决策次数只有前端知道
+    console.info(
+      "[import] 确认导入",
+      `sheet=${sheet.name}`,
+      `表头=${headerRows}`,
+      `学号列=${studentNoColumnIndex}`,
+      `姓名列=${nameColumnIndex}`,
+      `决策=${pendingChoices.size}`,
+    );
     isImporting = true;
     message = null;
     try {

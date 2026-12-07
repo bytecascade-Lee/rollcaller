@@ -59,7 +59,9 @@
   });
 
   onMount(() => {
-    void AppInfoCommand.app_info().then((info) => (APP_INFO = info));
+    void AppInfoCommand.app_info()
+      .then((info) => (APP_INFO = info))
+      .catch((e) => console.error("[app] 构建信息加载失败，footer 将为空：", e));
     // 更新：订阅广播 + 恢复现场 + 空闲时自动检查一次
     void updateUiStore.bootstrap();
 

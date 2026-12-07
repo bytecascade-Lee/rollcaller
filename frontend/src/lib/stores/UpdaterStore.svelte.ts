@@ -126,7 +126,11 @@ export class UpdateUiStore {
 
   /** 关闭；强制更新期间是 no-op——退出只有「立即更新 / 重启并更新」两条路 */
   hide() {
-    if (this.forced) return;
+    if (this.forced) {
+      // 后端只看到 download / install，不知道用户正卡在关不掉的弹窗上
+      console.info("[updater] 强制更新期间请求关闭弹窗，已忽略");
+      return;
+    }
     this.#open = false;
   }
 

@@ -57,7 +57,10 @@
       defaultPath: `历史记录-${Date.now()}.xlsx`,
       filters: [{name: "Excel", extensions: ["xlsx"]}],
     });
-    if (!path) return;
+    if (!path) {
+      console.debug("[export] 用户取消了保存位置选择");
+      return;
+    }
     exportingCount = ids.length;
     isExporting = true;
     result = Result.Doing;

@@ -63,6 +63,13 @@ class RollcallEngine {
       this.completedTimes = 0;
       this.#pendingStop = false;
       this.currentName = null;
+      console.info(
+        "[rollcall] 会话开始",
+        `session=${this.#sessionId}`,
+        `轮数=${this.totalTimes}`,
+        `允许重复=${this.allowRepetition}`,
+        `候选=${studentStore.students.length}`,
+      );
       this.#dispatch(RollcallEvent.Start);
     } else {
       this.#dispatch(RollcallEvent.UserStop);
@@ -143,6 +150,8 @@ class RollcallEngine {
     try {
       //. 当学生列表更新时，此处会出现错误
       if (this.called.length == studentStore.students.length) {
+        // 全部点过一遍：这是「重复点到同一人」最直接的解释线索
+        console.debug("[rollcall] 候选已抽空，重置已点列表", `已点=${this.called.length}`);
         this.called = [];
       }
       let ids = studentStore.students.map((s) => s.id);
@@ -151,6 +160,7 @@ class RollcallEngine {
       }
       //* 引入第二次检查，暂时确保一直有人被点到
       if (ids.length === 0) {
+        console.debug("[rollcall] 过滤后无候选，兜底重置已点列表", `学生=${studentStore.students.length}`);
         this.called = [];
         ids = studentStore.students.map((s) => s.id);
       }
@@ -171,6 +181,7 @@ class RollcallEngine {
       };
       this.#savedRecord = await RecordCommand.create(record);
       this.#dispatch(RollcallEvent.SaveSuccess);
+      console.debug("[rollcall] 本轮完成", `${this.completedTimes}/${this.totalTimes}`, student?.name ?? "未知学生");
       if (student) {
         ttsController.speak(student.name);
       }

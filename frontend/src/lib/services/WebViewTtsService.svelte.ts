@@ -28,11 +28,25 @@ class WebViewTtsService {
       this.#synthesis.addEventListener("voiceschanged", handler);
       setTimeout(() => {
         if (!this.#voicesReady) {
+          // 超时后不再等 voiceschanged：无语音包 / 无头 WebView 下它永远不会来
+          console.debug("[tts] 1s 内未收到 voiceschanged，按无语音列表继续");
           this.#voicesReady = true;
           resolve();
         }
       }, 1000);
-    });
+    }).then(() => this.#reportVoices());
+  }
+
+  /** 语音表就绪后报一次：没有中文音色时播放不会报错，只会读得不像中文 */
+  #reportVoices() {
+    const voices = this.#synthesis.getVoices();
+    if (voices.length === 0) {
+      console.warn("[tts] 系统没有可用语音，SystemNative 模式将无声");
+      return;
+    }
+    if (!voices.some((v) => v.lang.startsWith("zh"))) {
+      console.warn("[tts] 语音列表里没有中文音色", `共 ${voices.length} 个`);
+    }
   }
 
   #ensureVoicesReady() {
