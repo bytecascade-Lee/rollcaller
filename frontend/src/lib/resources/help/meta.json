@@ -52,6 +52,10 @@
             "title": "删除学生",
             "parentId": "students"
         },
+        "restore-student": {
+            "title": "恢复已删除学生",
+            "parentId": "students"
+        },
         "export-student": {
             "title": "导出学生数据",
             "parentId": "students"
@@ -133,7 +137,14 @@
         "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "updater", "cli", "about"],
         "rollcall": ["single-rollcall", "multi-rollcall", "tts"],
         "multi-rollcall": ["auto-finish", "manual-pause"],
-        "students": ["add-student", "batch-import", "edit-student", "delete-student", "export-student"],
+        "students": [
+            "add-student",
+            "batch-import",
+            "edit-student",
+            "delete-student",
+            "restore-student",
+            "export-student"
+        ],
         "records": ["edit-record", "export-record"],
         "ui": ["app-window", "help-window"],
         "updater": ["updater-check", "updater-auto", "updater-troubleshoot", "updater-manual"],
