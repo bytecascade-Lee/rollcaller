@@ -17,7 +17,6 @@ from pathlib import Path
 
 from common.constant.paths import CHANGELOG_PATH, RELEASE_NOTES_PATH
 from common.entity.version import Version
-from release.local import LocalBuild
 
 
 class SectionNotFound(Exception):
@@ -69,11 +68,11 @@ def extract_release_notes(version: Version) -> str:
     return extract(RELEASE_NOTES_PATH, version, "RELEASE_NOTES")
 
 
-def local_marker(build: LocalBuild) -> str:
+def local_marker(version: Version) -> str:
     """本地构建的占位文本"""
     return textwrap.dedent(
         f"""
-        ## 本地测试发布 · {build.version}
+        ## 本地测试发布 · {version}
 
         > **重要提示**
         > 本版本为 **本地构建产物**，仅用于内部联调与功能验证。
@@ -85,7 +84,7 @@ def local_marker(build: LocalBuild) -> str:
 
         | 项目 | 内容 |
         | :--- | :--- |
-        | 版本号 | `{build.version}` |
+        | 版本号 | `{version}` |
         | 构建类型 | 测试构建（Test Build） |
         | 使用范围 | 内部联调 |
         | 是否正式 | 否 |
