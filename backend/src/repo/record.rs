@@ -53,6 +53,33 @@ pub async fn select_by_ids(rb: &dyn Executor, ids: Vec<i64>) -> Result<Vec<Rollc
     impled!()
 }
 
+#[py_sql(
+    "
+SELECT
+    rc.id,
+    st.id AS student_id,
+    st.student_no,
+    st.name,
+    rc.attendance_status,
+    rc.remark,
+    rc.rollcall_at,
+    rc.session_id
+FROM
+    records AS rc
+JOIN students AS st ON st.id = rc.student_id
+WHERE
+    student_no IN ${student_nos.sql()}
+    AND rc.is_deleted = 0
+    AND st.is_deleted = 0
+"
+)]
+pub async fn select_by_student_nos(
+    rb: &dyn Executor,
+    student_nos: Vec<String>,
+) -> Result<Vec<RollcallRecord>, rbatis::Error> {
+    impled!()
+}
+
 #[py_sql("UPDATE records SET attendance_status = #{attendance_status}, remark = #{remark} WHERE id IN ${ids.sql()}")]
 pub async fn update(
     rb: &dyn Executor,

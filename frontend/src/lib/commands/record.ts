@@ -6,6 +6,12 @@ export async function list() {
   return await invoke<RollcallRecord[]>("record_list");
 }
 
+export async function list_by_student_nos(student_nos: string[]) {
+  return await invoke<RollcallRecord[]>("record_get_by_student_nos", {
+    student_nos: student_nos,
+  });
+}
+
 export async function create(record: Record) {
   return await invoke<RollcallRecord>("record_single_create", {
     record: record,

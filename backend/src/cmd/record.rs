@@ -55,3 +55,12 @@ pub async fn record_batch_update_remark(ids: Vec<i64>, remark: String) -> Result
         .await
         .map_err(|e| ipc_err("record_batch_update_remark", e))
 }
+
+#[tauri::command]
+pub async fn record_get_by_student_nos(student_nos: Vec<String>) -> Result<Vec<RollcallRecord>, String> {
+    let _timer = IpcTimer::new("record_get_by_student_nos");
+    let rb = pool::database().await.map_err(|e| ipc_err("record_get_by_student_nos", e))?;
+    record::get_by_student_nos(&rb, student_nos)
+        .await
+        .map_err(|e| ipc_err("record_get_by_student_nos", e))
+}

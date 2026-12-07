@@ -3,12 +3,13 @@
   import {messageStore} from "$stores/messageStore.svelte.js";
   import type {Student, StudentOverlayName, StudentSingleCreateResult} from "$types";
   import {format} from "$utils/DateTimeUtils";
-  import {StudentCommand} from "$commands";
+  import {RecordCommand, StudentCommand} from "$commands";
   import type {EntryRegistry} from "$routing/registry";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
   import {appNavigate} from "$routing/app/navigate";
   import {WarningCircleIcon} from "phosphor-svelte";
+  import {recordStore} from "$stores";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -54,12 +55,17 @@
       switch (result.type) {
         case "Insert":
         case "Restore":
-        case "Override":
+        case "Override": {
           // 写入成功：更新列表，清空输入，便于连续录入下一位学生
           studentStore.upsert(result.data);
+          let record = await RecordCommand.list_by_student_nos([result.data.student_no]);
+          if (record.length == 1) {
+            recordStore.upsert(record[0]);
+          }
           newStudent.student_no = "";
           newStudent.name = "";
           break;
+        }
         case "Retain":
           // 用户选择保留原（已删除）记录：该学号不可再用，清空学号引导换号重录
           newStudent.student_no = "";

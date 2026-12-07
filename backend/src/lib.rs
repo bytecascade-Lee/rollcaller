@@ -97,6 +97,7 @@ async fn run(launch: Launch) {
             crate::cmd::record::record_batch_update,
             crate::cmd::record::record_batch_update_attendance_status,
             crate::cmd::record::record_batch_update_remark,
+            crate::cmd::record::record_get_by_student_nos,
             crate::cmd::rollcall::pick,
             crate::cmd::import::preview_excel,
             crate::cmd::import::import_excel,
