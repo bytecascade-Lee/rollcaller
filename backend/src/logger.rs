@@ -1,12 +1,15 @@
 //! 应用日志
 
 pub mod format;
+pub mod level;
 pub mod policy;
 pub mod retention;
 
+pub use level::LogLevel;
+
 use crate::config::{app_paths, mode};
 use crate::console::{self, Caps};
-use policy::{LogLevel, LoggerPolicy};
+use policy::LoggerPolicy;
 use retention::RetentionPolicy;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
