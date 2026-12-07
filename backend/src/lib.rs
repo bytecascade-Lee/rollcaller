@@ -52,7 +52,6 @@ async fn run(launch: Launch) {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_decorum::init())
-        .plugin(tauri_plugin_tracing::Builder::new().build())
         .plugin(tauri_plugin_prevent_default::init_with_manual_injection())
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cmd| {}))
         .invoke_handler(tauri::generate_handler![
@@ -90,6 +89,12 @@ async fn run(launch: Launch) {
             crate::cmd::rollcall::pick,
             crate::cmd::import::preview_excel,
             crate::cmd::import::import_excel,
+            crate::cmd::logger::logger_trace,
+            crate::cmd::logger::logger_debug,
+            crate::cmd::logger::logger_info,
+            crate::cmd::logger::logger_warn,
+            crate::cmd::logger::logger_error,
+            crate::cmd::logger::logger_write,
             crate::cmd::logger::logger_set_level,
             crate::cmd::export::student_export,
             crate::cmd::export::record_export,
