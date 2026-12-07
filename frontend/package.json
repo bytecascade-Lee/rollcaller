@@ -18,7 +18,6 @@
     },
     "license": "MIT",
     "dependencies": {
-        "@fltsci/tauri-plugin-tracing": "~0.3",
         "@tauri-apps/api": "~2.13",
         "@tauri-apps/plugin-dialog": "~2.9",
         "@tauri-apps/plugin-opener": "~2.7",

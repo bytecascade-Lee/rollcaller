@@ -30,11 +30,8 @@ LICENSE_PREFERENCE: tuple[str, ...] = (
 )
 
 #: 上游没在包内声明许可、但同一项目的 crate 已声明 MIT 的组件
-LICENSE_OVERRIDES: dict[str, str] = {
-    # `@fltsci/tauri-plugin-tracing` 的 npm 包既无 license 字段也无 LICENSE 文件，且是 restricted 发布；
-    # 同版本 crate `tauri-plugin-tracing 0.3.4` 声明 MIT，README 徽章亦为 MIT，此处按照 MIT 覆盖
-    "@fltsci/tauri-plugin-tracing": "MIT",
-}
+#: 当前为空：最近一次清空是移除 `@fltsci/tauri-plugin-tracing`（其 npm 包无 license 字段也无 LICENSE 文件）
+LICENSE_OVERRIDES: dict[str, str] = {}
 
 #: 许可正文的特征串，顺序即优先级
 #: BSD-3 必须先于 BSD-2、MIT-0 必须先于 MIT、bzip2 必须先于 Zlib
