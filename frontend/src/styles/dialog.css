@@ -1,6 +1,7 @@
 .overlay {
     position: fixed;
-    inset: 0;
+    /* 只盖客户区：标题栏是窗口 chrome，不属于模态作用域，原生窗口也盖不住它 */
+    inset: var(--titlebar-height) 0 0 0;
     display: flex;
     align-items: center;
     justify-content: center;

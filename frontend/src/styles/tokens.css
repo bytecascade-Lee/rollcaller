@@ -68,6 +68,9 @@
     --size-lg: var(--size-8);
     --size-xl: var(--size-10);
 
+    /* 自绘标题栏高度：遮罩要从它下沿开始，别在 dialog.css 里再写一遍 32px */
+    --titlebar-height: 32px;
+
     --font-size-xxs: 10px;
     --font-size-xs: 12px;
     --font-size-sm: 13px;
