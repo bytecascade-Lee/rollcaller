@@ -88,6 +88,7 @@ async fn run(launch: Launch) {
             crate::cmd::help::help_load_changelog,
             crate::cmd::help::help_load_release_notes,
             crate::cmd::student::student_list,
+            crate::cmd::student::student_list_deleted,
             crate::cmd::student::student_single_create,
             crate::cmd::student::student_single_update,
             crate::cmd::student::student_batch_delete,

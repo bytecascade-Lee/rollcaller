@@ -12,6 +12,16 @@ pub async fn student_list() -> Result<Vec<StudentTable>, String> {
     student::get_all(&*rb).await.map_err(|e| ipc_err("student_list", e))
 }
 
+/// 列出所有已删除的学生，按删除时间倒序
+#[tauri::command]
+pub async fn student_list_deleted() -> Result<Vec<StudentTable>, String> {
+    let _timer = IpcTimer::new("student_list_deleted");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_list_deleted", e))?;
+    student::get_deleted(&*rb)
+        .await
+        .map_err(|e| ipc_err("student_list_deleted", e))
+}
+
 /// 创建单个学生
 ///
 /// 返回 `StudentSingleCreateResult`，前端根据 `type` 字段处理不同状态：
