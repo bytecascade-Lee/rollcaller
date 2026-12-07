@@ -91,9 +91,9 @@ def main() -> int:
 
     info(f"serve 目录: {serve_dir}")
     info(f"serve 版本: {view.version}")
-    info(f"监听: {DEVELOP_BASE}/（URL 与后端 DEVELOP 常量同构）")
+    info(f"监听: {DEVELOP_BASE}/")
     info(f"首页: http://{DEVELOP_HOST}:{DEVELOP_PORT}/")
-    info(f"限速: {throttle.describe()}（仅产物直链；清单/索引全速）")
+    info(f"限速: {throttle.describe()}")
 
     app = build_app(serve_dir, view.version, throttle)
     import uvicorn
