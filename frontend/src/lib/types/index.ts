@@ -4,6 +4,7 @@ export * from "./AttendanceStatus"
 export * from "./DownloadProgress";
 export * from "./FileType";
 export * from "./Identity";
+export * from "./LogLevel";
 export * from "./NavItem";
 export * from "./OS";
 export * from "./overlays"

@@ -8,3 +8,4 @@ export * as TtsCommand from "./tts";
 export * as ImportCommand from "./import";
 export * as NavCommand from "./nav";
 export * as UpdateCommand from "./updater";
+export * as ConsoleCommand from "./console";

@@ -26,7 +26,6 @@
                     "url": "https://github.com/bytecascade-Lee/rollcaller"
                 }
             ]
-        },
-        "tracing:allow-log"
+        }
     ]
 }
