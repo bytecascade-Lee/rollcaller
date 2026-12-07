@@ -239,6 +239,7 @@
       aria-labelledby="updater-dialog-title"
       aria-modal="true"
       class="dialog"
+      class:checking={view.status === "checking"}
       onclick={(e) => e.stopPropagation()}
       role="dialog"
       tabindex="-1"
@@ -358,6 +359,15 @@
     overflow: hidden;
   }
 
+  /*
+   * 检查更新只有一行字，弹窗会缩成一条，滚动条一出现就反复闪。
+   * 补到「检查更新失败」那一屏的高度即可——不能写成 .dialog 的全局 min-height，
+   * 那会把出错、下载完成这些本该紧凑的状态一起撑高。
+   */
+  .dialog.checking {
+    min-height: 14.5rem;
+  }
+
   .dialog-header {
     display: flex;
     flex: none;
@@ -400,17 +410,23 @@
   /*
    * 正文：留白、间距都归这里，弹窗本身只用一条 gap 把「头 / 正文 / 按钮」分开。
    *
-   * 这里是唯一的滚动容器，但**不能**用 `flex: 1 1 auto`：那会把正文撑满剩余高度，
-   * 内容只有一行时没有可滚距离，却仍画出一条两端箭头相接、没有滑块的空滑轨（随重绘闪烁）。
-   * `0 1 auto` 按内容取高、超出才收缩，按钮组因此永远在底部。
+   * 这里是唯一的滚动容器，高度必须由弹窗分配（`flex: 1 1 auto`）而不是由内容撑出来：
+   * 内容撑高度时，滚动条一出现就压缩宽度、宽度又让内容重新换行、高度再变，滚动条
+   * 随之反复出现/消失——那个「来回闪烁的空滑轨」就是这么来的。高度稳定后它只会在
+   * 真正装不下时出现一次。`min-height: 0` 是允许它收缩到 0 的前提。
    */
   .body {
     display: flex;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     flex-direction: column;
     gap: var(--space-sm);
     min-height: 0;
     overflow-y: auto;
+  }
+
+  /* 按钮永远贴底：正文短时空白留在正文与按钮之间，而不是按钮下面 */
+  .button-group {
+    margin-top: auto;
   }
 
   .notice {
