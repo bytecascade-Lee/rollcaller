@@ -137,8 +137,9 @@
   });
 </script>
 
-<!-- 页面根节点由 .content > * 提供布局与激活态；`position: relative` 是导入工作区的定位基准 -->
-<div class="page" class:active>
+<!-- 页面根节点由 .content > * 提供布局与激活态；`position: relative` 也让这一层成为
+     页内工作区（导入）的定位基准 —— 工作区必须是它的子节点，`inset: 0` 才只盖住本页 -->
+<div class:active>
   <div class="toolbar" inert={importOpen}>
     <div class="icon-button-group">
       <button
@@ -329,18 +330,14 @@
       </tbody>
     </table>
   </div>
+
+  <!-- 导入工作区必须挂在这一层里面：它是本页唯一按 `inset: 0` 铺满的浮层，
+       父节点没有定位就成了「铺满窗口」，标题栏、侧边栏、底栏会一起被盖掉 -->
+  <ImportStudents {overlays} />
 </div>
 
 <SingleCreateStudent {overlays} />
 <EditStudent {overlays} />
 <DeleteStudents {overlays} />
 <RestoreStudents {overlays} />
-<ImportStudents {overlays} />
 <ExportStudents {overlays} />
-
-<style>
-  /* 导入工作区（`.workspace`）在页内绝对定位铺满，基准就是这一层 */
-  .page {
-    position: relative;
-  }
-</style>
