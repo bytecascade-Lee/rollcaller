@@ -84,7 +84,7 @@
       <header class="panel-head">
         <div class="panel-text">
           {#if tab === "fix"}
-            <h2>这份 Excel 有 {stats.fix.pending} 行不能导入</h2>
+            <h2>此 Excel 有 {stats.fix.pending} 行不能导入</h2>
             <p>请返回修改 Excel 或学生名单，然后回到重新导入并生成清单。</p>
           {:else if tab === "conflict"}
             <h2>已删除但无法自动恢复</h2>

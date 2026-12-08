@@ -8,7 +8,7 @@
   type SortKey = "row_no" | "student_no" | "name" | "action";
 
   const COLUMNS: {key: SortKey; label: string; cls?: string}[] = [
-    {key: "row_no", label: "行", cls: "col-rowno"},
+    {key: "row_no", label: "行号", cls: "col-rowno"},
     {key: "student_no", label: "学号"},
     {key: "name", label: "姓名"},
     {key: "action", label: "处置"},
