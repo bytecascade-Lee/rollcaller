@@ -101,6 +101,7 @@ async fn run(launch: Launch) {
             crate::cmd::record::record_get_by_student_nos,
             crate::cmd::rollcall::pick,
             crate::cmd::import::preview_excel,
+            crate::cmd::import::plan_import,
             crate::cmd::import::import_excel,
             crate::cmd::logger::logger_trace,
             crate::cmd::logger::logger_debug,
