@@ -1,40 +1,99 @@
 <script lang="ts">
-  import type {ImportPlan} from "$types";
-  import {ROW_ACTION_META, rowNote, summarize} from "./plan-meta";
+  import type {PlanRow} from "$types";
+  import {ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon} from "phosphor-svelte";
+  import {actionRank, ROW_ACTION_META, rowNote, summarize} from "./plan-meta";
 
-  let {plan}: {plan: ImportPlan} = $props();
+  let {rows, summary = false}: {rows: PlanRow[]; summary?: boolean} = $props();
 
-  let summary = $derived(summarize(plan));
+  type SortKey = "row_no" | "student_no" | "name" | "action";
+
+  const COLUMNS: {key: SortKey; label: string; cls?: string}[] = [
+    {key: "row_no", label: "行", cls: "col-rowno"},
+    {key: "student_no", label: "学号"},
+    {key: "name", label: "姓名"},
+    {key: "action", label: "处置"},
+  ];
+
+  // 默认按行号升序，也就是文件里的顺序
+  let sortKey = $state<SortKey>("row_no");
+  let sortAsc = $state(true);
+
+  let chips = $derived(summary ? summarize(rows) : []);
+  let sorted = $derived.by(() => {
+    const list = [...rows];
+    const sign = sortAsc ? 1 : -1;
+    list.sort((a, b) => sign * compareRows(a, b));
+    return list;
+  });
+
+  function compareRows(a: PlanRow, b: PlanRow): number {
+    switch (sortKey) {
+      case "row_no":
+        return a.row_no - b.row_no;
+      case "student_no":
+        return a.student_no.localeCompare(b.student_no, "zh-CN", {numeric: true});
+      case "name":
+        return a.name.localeCompare(b.name, "zh-CN");
+      case "action":
+        return actionRank(a.action) - actionRank(b.action);
+    }
+  }
+
+  function toggle(key: SortKey) {
+    if (sortKey === key) {
+      sortAsc = !sortAsc;
+    } else {
+      sortKey = key;
+      sortAsc = true;
+    }
+  }
+
+  function ariaSort(key: SortKey): "ascending" | "descending" | "none" {
+    if (sortKey !== key) return "none";
+    return sortAsc ? "ascending" : "descending";
+  }
 </script>
 
 <div class="plan-area">
-  <div class="summary">
-    {#each summary as item (item.action)}
-      <span class="chip tone-{item.tone}">
-        <span class="chip-label">{item.label}</span>
-        <span class="chip-count">{item.count}</span>
-      </span>
-    {/each}
-    {#if summary.length === 0}
-      <span class="text-subtitle">工作表里没有可导入的数据行</span>
-    {/if}
-  </div>
+  {#if summary}
+    <div class="chips">
+      {#each chips as item (item.action)}
+        <span class="chip tone-{item.tone}">
+          <span class="chip-label">{item.label}</span>
+          <span class="chip-count">{item.count}</span>
+        </span>
+      {/each}
+      {#if chips.length === 0}
+        <span class="text-subtitle">工作表里没有可导入的数据行</span>
+      {/if}
+    </div>
+  {/if}
 
-  {#if plan.rows.length > 0}
-    <div class="plan-table-wrap">
-      <table class="plan-table">
+  {#if rows.length > 0}
+    <div class="table">
+      <table>
         <thead>
           <tr>
-            <th class="col-rowno">行</th>
-            <th>学号</th>
-            <th>姓名</th>
-            <th>处置</th>
+            {#each COLUMNS as column (column.key)}
+              <th class="sortable {column.cls ?? ''}" aria-sort={ariaSort(column.key)} onclick={() => toggle(column.key)}>
+                {column.label}
+                {#if sortKey === column.key}
+                  {#if sortAsc}
+                    <ArrowUpIcon size={14} weight="bold" color="var(--color-primary)" />
+                  {:else}
+                    <ArrowDownIcon size={14} weight="bold" color="var(--color-primary)" />
+                  {/if}
+                {:else}
+                  <ArrowsDownUpIcon size={14} />
+                {/if}
+              </th>
+            {/each}
             <th>说明</th>
           </tr>
         </thead>
         <tbody>
-          {#each plan.rows as row (row.row_no)}
-            <tr class="tone-{ROW_ACTION_META[row.action].tone}">
+          {#each sorted as row (row.row_no)}
+            <tr>
               <td class="col-rowno">{row.row_no}</td>
               <td>{row.student_no || "—"}</td>
               <td>{row.name || "—"}</td>
@@ -54,7 +113,7 @@
 
 <style>
   .plan-area {
-    /* 撑满左栏：摘要固定，表格吃掉剩下的高度，成为这一步唯一的滚动者 */
+    /* 撑满面板：摘要固定，表格吃掉剩下的高度，成为这一页唯一的滚动者 */
     flex: 1;
     min-width: 0;
     min-height: 0;
@@ -64,7 +123,7 @@
   }
 
   /* 摘要：一眼看出"这份名单最后会变成什么样" */
-  .summary {
+  .chips {
     display: flex;
     align-items: center;
     gap: var(--space-xs);
@@ -118,71 +177,18 @@
     color: var(--color-error);
   }
 
-  .plan-table-wrap {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-sm);
-    background: var(--color-page);
-  }
-
-  .plan-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--font-size-xs);
-  }
-
-  .plan-table th,
-  .plan-table td {
-    padding: var(--space-xs) var(--space-sm);
-    border-right: var(--border-size-xxs) solid var(--border-color-3);
-    border-bottom: var(--border-size-xxs) solid var(--border-color-3);
-    white-space: nowrap;
-    text-align: left;
-  }
-
-  .plan-table th:last-child,
-  .plan-table td:last-child {
-    border-right: none;
-  }
-
-  .plan-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  .plan-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: var(--layer-2);
-    background: color-mix(in srgb, var(--gray-12) 5%, var(--color-page));
-    color: var(--text-color-primary);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .plan-table th.col-rowno,
-  .plan-table td.col-rowno {
-    /* 行号上限是 Excel 的 1048576，七位数也不能贴边：宽度按内容给，只压左右留白 */
+  .col-rowno {
     width: 1%;
-    padding-inline: var(--space-xxs);
-    text-align: center;
     color: var(--text-color-secondary);
     font-variant-numeric: tabular-nums;
   }
 
-  /* 说明列允许换行：它是唯一可能变长的内容，截断反而让用户找不到原因 */
-  .plan-table td.col-note {
+  /* 说明是唯一可能变长的列：左对齐并允许换行，别用 ellipsis 吞掉原因 */
+  .col-note {
+    min-width: 8rem;
     white-space: normal;
+    text-align: center;
     color: var(--text-color-secondary);
-  }
-
-  .plan-table tbody tr.tone-block td {
-    background: color-mix(in srgb, var(--color-error) 5%, transparent);
-  }
-
-  .plan-table tbody tr.tone-hold td {
-    background: color-mix(in srgb, var(--color-warn) 5%, transparent);
   }
 
   .badge {
@@ -190,6 +196,7 @@
     padding: 0 var(--space-xs);
     border: var(--border-size-xxs) solid var(--border-color-3);
     border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-medium);
     color: var(--text-color-secondary);
   }
