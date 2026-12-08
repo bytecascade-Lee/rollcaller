@@ -24,9 +24,8 @@
   import {appNavigate} from "$routing/app/navigate";
   import {recordStore} from "$stores";
   import PreviewTable from "./import/PreviewTable.svelte";
-  import PlanTable from "./import/PlanTable.svelte";
-  import ConflictPanel from "./import/ConflictPanel.svelte";
-  import {blockedCount, hasBlockers, pendingCount, writableCount} from "./import/plan-meta";
+  import PlanReview from "./import/PlanReview.svelte";
+  import {hasBlockers, planTabs, todoCount, writableCount} from "./import/plan-meta";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -77,10 +76,8 @@
   let planBlocked = $derived(planState === null || hasBlockers(planState));
   // 本次真正会写入的条数
   let writable = $derived(planState === null ? 0 : writableCount(planState));
-  let pending = $derived(planState === null ? 0 : pendingCount(planState));
-  let blocked = $derived(planState === null ? 0 : blockedCount(planState));
-  /** 右栏只在「有行要当场拍板」时出现：单纯告知的阻断提示留在表格下方 */
-  let hasRail = $derived(pending > 0);
+  // 还要用户处理的件数：需先修正 + 待确认冲突 + 姓名分歧
+  let todo = $derived(planState === null ? 0 : todoCount(planTabs(planState, choices)));
 
   function emptyChoices(): ImportChoices {
     return {overwrite: {}, adopt: {}};
@@ -260,25 +257,9 @@
     await replan();
   }
 
-  /** 一次改完所有待决行再重算一次：逐条调用会触发 N 次 IPC，且中间的半成品计划没有意义 */
-  async function chooseOverwriteAll(overwrite: boolean) {
-    for (const row of planState?.rows ?? []) {
-      if (row.action === "Decide") choices.overwrite[row.student_no] = overwrite;
-    }
-    await replan();
-  }
-
   async function chooseAdopt(studentNo: string, name: string) {
     choices.adopt[studentNo] = name;
     await replan();
-  }
-
-  /** 「放弃选择」：明确告诉用户下一步该做什么，而不是让按钮无声地没反应 */
-  function giveUp() {
-    message = {
-      type: Result.Info,
-      content: "清单里已标出需要修改的行号，改完 Excel 后重新导入即可。",
-    };
   }
 
   function onHeaderRowsChange(rows: number) {
@@ -426,7 +407,7 @@
       </span>
     </header>
 
-    <div class="ws-body">
+    <div class="ws-body" class:flush={step === 3}>
       {#if step === 1}
         <!-- 步骤一：选文件就是这一步的全部动作，不给多余按钮 -->
         <div class="picker-wrap">
@@ -496,42 +477,29 @@
             </div>
           {/if}
         </section>
-      {:else if isPlanning}
-        <div class="loading-box">
-          <span class="spinner" aria-hidden="true"></span>
-          <span>正在生成清单...</span>
-        </div>
       {:else if planState === null}
-        <div class="state">
-          <WarningCircleIcon size={18} />
-          <span class="text-subtitle error">清单生成失败，请返回上一步重试</span>
-        </div>
-      {:else}
-        <!-- 步骤三：左边逐行核对，右边处理需要拍板的那几行——两者并列，不互相挤高度 -->
-        <div class="plan-layout">
-          <section class="plan-main">
-            <PlanTable plan={planState} />
-            {#if blocked > 0}
-              <div class="notice">
-                <InfoIcon size={16} />
-                <span class="text-subtitle">{blocked} 行只能在 Excel 或学生管理里处理（已在清单中标红）</span>
-              </div>
-            {/if}
-          </section>
-          {#if hasRail}
-            <aside class="plan-rail" aria-label="需要处理的清单项">
-              <ConflictPanel
-                plan={planState}
-                {choices}
-                disabled={isPlanning || isImporting || importSucceeded}
-                onOverwrite={chooseOverwrite}
-                onOverwriteAll={chooseOverwriteAll}
-                onAdopt={chooseAdopt}
-                onGiveUp={giveUp}
-              />
-            </aside>
+        <!-- 只有首批清单还没回来时才整块占住：重算时保留旧清单，别让页面闪一下 -->
+        <div class="ws-pad">
+          {#if isPlanning}
+            <div class="loading-box">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>正在生成清单...</span>
+            </div>
+          {:else}
+            <div class="state">
+              <WarningCircleIcon size={18} />
+              <span class="text-subtitle error">清单生成失败，请返回上一步重试</span>
+            </div>
           {/if}
         </div>
+      {:else}
+        <PlanReview
+          plan={planState}
+          {choices}
+          disabled={isPlanning || isImporting || importSucceeded}
+          onOverwrite={chooseOverwrite}
+          onAdopt={chooseAdopt}
+        />
       {/if}
 
       <!-- 结果消息：所有步骤可见，避免预览/导入报错时用户看不到提示 -->
@@ -570,6 +538,9 @@
         <QuestionIcon size={18} />
       </button>
       <div class="ws-actions">
+        {#if step === 3 && !importSucceeded && todo > 0}
+          <span class="ws-hint">还有 {todo} 处待处理</span>
+        {/if}
         {#if step > 1}
           <button
             type="button"
@@ -683,6 +654,25 @@
     overflow: hidden;
   }
 
+  /* 步骤三自带选项卡，要贴着左右边缘铺满；外面再套一层内边距会把它压成浮块 */
+  .ws-body.flush {
+    padding: 0;
+    gap: 0;
+  }
+
+  .ws-body.flush .alert {
+    margin: 0 var(--space-xs) var(--space-sm);
+  }
+
+  /* 步骤三的整块状态（生成中 / 失败）：补回被 flush 掉的内边距 */
+  .ws-pad {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-sm) var(--space-xs);
+  }
+
   .ws-foot {
     display: flex;
     align-items: center;
@@ -696,6 +686,13 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
+  }
+
+  /* 底栏提示：说明导入按钮为什么点不了，别让用户回头去找原因 */
+  .ws-hint {
+    margin-right: var(--space-xs);
+    font-size: var(--font-size-xs);
+    color: var(--text-color-secondary);
   }
 
   /* 步骤一：居中的投放区。虚线是「这里可以放文件」的约定符号，不是卡片装饰 */
@@ -774,33 +771,6 @@
     cursor: pointer;
   }
 
-  /* 步骤三：清单表 + 决策栏。两栏各自滚动，边界清楚，不存在嵌套 */
-  .plan-layout {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    gap: var(--space-md);
-  }
-
-  .plan-main {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
-  .plan-rail {
-    flex: none;
-    width: 20rem;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-    overflow-y: auto;
-  }
-
   /* 加载态 */
   .loading-box {
     flex: 1;
@@ -835,17 +805,6 @@
     to {
       transform: rotate(360deg);
     }
-  }
-
-  /* 阻断提示：不复用 .state，那个是整块空态，这里只需要一行 */
-  .notice {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-sm);
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-sm);
-    color: var(--text-color-secondary);
   }
 
   /* 结果消息：按类型着色，且不参与压缩 */
