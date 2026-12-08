@@ -389,8 +389,8 @@
     if (!isVisible) return;
     return leaveGuard.hold(async () => {
       if (!dirty()) return true;
-      return messageStore.confirm("离开会丢弃这次导入，清单里已做的处置也不会保存。", {
-        confirm: "丢弃并离开",
+      return messageStore.confirm("这次导入还没完成，继续操作会丢弃清单里已做的处置。", {
+        confirm: "丢弃并继续",
         cancel: "留在本页",
       });
     });
@@ -403,7 +403,8 @@
 </script>
 
 {#if isVisible}
-  <!-- 页内工作区：盖住整页（含工具栏），不是模态——侧边栏与底栏仍然可用 -->
+  <!-- 页内工作区：挂在学生管理页的根节点里，只盖住这一页的工具栏与表格 —— 标题栏、侧边栏、
+       底栏全都留着可用。所以它不是模态：侧边栏的卡片切换各自过 `leaveGuard`，而不是靠遮罩挡住 -->
   <section class="workspace" aria-label="导入学生">
     <header class="ws-head">
       <button
@@ -419,20 +420,10 @@
       </button>
       <h3 class="ws-title">导入学生</h3>
       <span class="ws-step">
-        <!-- 进度就是左上角这个数字：不用横贯整行的进度条占地方 -->
+        <!-- 进度就是右上角这个数字：不用横贯整行的进度条占地方 -->
         <span class="ws-step-no">{step}</span>
         {STEP_LABELS[step - 1]}
       </span>
-      <div class="ws-meta">
-        {#if step === 3 && planState && !isPlanning}
-          <span class="ws-count">
-            将写入 {writable} 条{pending + blocked > 0 ? ` · ${pending + blocked} 条待处理` : ""}
-          </span>
-        {/if}
-        {#if fileName}
-          <span class="ws-file" title={filePath}>{fileName}</span>
-        {/if}
-      </div>
     </header>
 
     <div class="ws-body">
@@ -470,6 +461,10 @@
             {/if}
             {#if hasData}
               <span>在第一列拖动箭头忽略表头；在表头下拉选择「学号 / 姓名」列</span>
+            {/if}
+            {#if fileName}
+              <!-- 文件名跟着「哪张表」走，放在这里才知道自己在导哪个文件 -->
+              <span class="ws-file" title={filePath}>{fileName}</span>
             {/if}
           </div>
 
@@ -619,7 +614,6 @@
 {/if}
 
 <style>
-  /* 页内工作区：与页面同色，没有遮罩、没有阴影 —— 它不是卡片，是这一页的另一副面孔 */
   .workspace {
     position: absolute;
     inset: 0;
@@ -629,7 +623,6 @@
     background: var(--color-page);
   }
 
-  /* 头部：返回 · 标题 · 步骤号 · 右对齐的上下文（文件名 / 将写入几条） */
   .ws-head {
     display: flex;
     align-items: center;
@@ -647,6 +640,7 @@
   }
 
   .ws-step {
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
@@ -669,26 +663,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .ws-meta {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    min-width: 0;
-    font-size: var(--font-size-xs);
-    color: var(--text-color-secondary);
-  }
-
-  .ws-count {
-    flex: none;
-    font-weight: var(--font-weight-medium);
-    color: var(--text-color-primary);
-    font-variant-numeric: tabular-nums;
-  }
-
   .ws-file {
+    margin-left: auto;
     min-width: 0;
-    max-width: 18rem;
+    max-width: 20rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
