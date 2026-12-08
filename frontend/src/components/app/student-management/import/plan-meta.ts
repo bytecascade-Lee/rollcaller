@@ -93,15 +93,15 @@ export function rowNote(row: PlanRow): string {
     case "Insert":
       return "";
     case "Skip":
-      return row.existing === null ? "" : `库中已有「${row.existing.name}」`;
+      return row.existing === null ? "" : `本地已存在「${row.existing.name}」`;
     case "Restore":
-      return row.existing === null ? "" : `库中原有「${row.existing.name}」（已删除）`;
+      return row.existing === null ? "" : `本地原有「${row.existing.name}」，但已删除`;
     case "Overwrite":
       return row.existing === null ? "" : `「${row.existing.name}」将被改为「${row.name}」`;
     case "Retain":
-      return row.existing === null ? "" : `保留库中「${row.existing.name}」`;
+      return row.existing === null ? "" : `保留本地原有「${row.existing.name}」`;
     case "Decide":
-      return row.existing === null ? "" : `库中原有「${row.existing.name}」（已删除），姓名不同`;
+      return row.existing === null ? "" : `本地原有「${row.existing.name}」，但已删除，姓名不同`;
     case "Conflict":
       return row.existing === null ? "" : `该学号已被「${row.existing.name}」占用`;
     case "Duplicate":
