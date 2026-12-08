@@ -28,6 +28,7 @@
   import EditStudent from "$components/app/student-management/EditStudent.svelte";
   import ExportStudents from "$components/app/student-management/ExportStudents.svelte";
   import {appNavigate} from "$routing/app/navigate";
+  import {appDomain} from "$routing/app/domain.svelte";
 
   let selected = $state<Set<bigint>>(new Set());
   let {
@@ -38,6 +39,8 @@
     /** 本页可见的落点表（类型收窄到本页子树：写别的页的名字编译报错） */
     overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>;
   } = $props();
+  /** 导入工作区盖住整页时，被盖住的工具栏与表格不该再能 Tab 进去 */
+  const importOpen = $derived(appDomain.chain.includes(AppEntry.importStudent));
   let searchQuery = $state("");
   let sortKey = $state("");
   let isAsc = $state(true);
@@ -134,9 +137,10 @@
   });
 </script>
 
-<!-- 页面根节点由 .content > * 提供布局与激活态 -->
+<!-- 页面根节点由 .content > * 提供布局与激活态；`position: relative` 也让这一层成为
+     页内工作区（导入）的定位基准 —— 工作区必须是它的子节点，`inset: 0` 才只盖住本页 -->
 <div class:active>
-  <div class="toolbar">
+  <div class="toolbar" inert={importOpen}>
     <div class="icon-button-group">
       <button
         aria-label="添加学生"
@@ -220,7 +224,7 @@
     </div>
   </div>
 
-  <div class="table">
+  <div class="table" inert={importOpen}>
     <table>
       <thead>
         <tr>
@@ -326,11 +330,14 @@
       </tbody>
     </table>
   </div>
+
+  <!-- 导入工作区必须挂在这一层里面：它是本页唯一按 `inset: 0` 铺满的浮层，
+       父节点没有定位就成了「铺满窗口」，标题栏、侧边栏、底栏会一起被盖掉 -->
+  <ImportStudents {overlays} />
 </div>
 
 <SingleCreateStudent {overlays} />
 <EditStudent {overlays} />
 <DeleteStudents {overlays} />
 <RestoreStudents {overlays} />
-<ImportStudents {overlays} />
 <ExportStudents {overlays} />

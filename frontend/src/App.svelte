@@ -43,6 +43,7 @@
   import {DateTimeUtils} from "$utils";
   import {updateUiStore} from "$stores/UpdaterStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
+  import {leaveGuard} from "$stores/leaveGuard.svelte";
 
   let APP_INFO = $state<AppInfo | null>(null);
   const window = getCurrentWebviewWindow();
@@ -52,13 +53,25 @@
   const uninstallLanding = appDomain.install(overlays);
   /** 当前卡片 = 已落地链的链首 */
   const activeCard = $derived(appDomain.chain[0] ?? null);
-  /** 是否有模态弹窗 */
-  const modalOpen = $derived(updateUiStore.open || messageStore.text !== null);
+  /** 是否有模态弹窗（含需要用户回答的确认框） */
+  const modalOpen = $derived(updateUiStore.open || messageStore.isOpen);
 
   const uninstallNav = nav.install({
     domain: appDomain,
     forward: (action) => NavCommand.navOpen(action),
   });
+
+  /**
+   * 侧边栏切卡片：唯一的闸门。
+   *
+   * 导入工作区只盖住学生面板，侧边栏就在旁边、随时点得到，所以换卡片前必须先问 `leaveGuard`：
+   * 它由当前页内工作区持有，有未落库的进度时会拦下来问一句，回答「留在本页」就什么都不发生。
+   * 帮助文档不过这道闸 —— 它在另一个窗口打开，不动本窗口的任何状态
+   */
+  async function enterCard(entry: AppEntryId) {
+    if (!(await leaveGuard.allow())) return;
+    appNavigate.enter(entry);
+  }
 
   onMount(() => {
     void AppInfoCommand.app_info()
@@ -111,7 +124,7 @@
         aria-label="点名"
         class="nav-icon"
         class:active={activeCard === AppEntry.rollcall}
-        onclick={() => appNavigate.enter(AppEntry.rollcall)}
+        onclick={() => void enterCard(AppEntry.rollcall)}
         title="点名"
       >
         <DiceFourIcon size="24" />
@@ -120,7 +133,7 @@
         aria-label="学生管理"
         class="nav-icon"
         class:active={activeCard === AppEntry.studentManagement}
-        onclick={() => appNavigate.enter(AppEntry.studentManagement)}
+        onclick={() => void enterCard(AppEntry.studentManagement)}
         title="学生管理"
       >
         <UsersIcon size="24" />
@@ -129,7 +142,7 @@
         aria-label="历史记录"
         class="nav-icon"
         class:active={activeCard === AppEntry.recordHistory}
-        onclick={() => appNavigate.enter(AppEntry.recordHistory)}
+        onclick={() => void enterCard(AppEntry.recordHistory)}
         title="历史记录"
       >
         <ClockCounterClockwiseIcon size="24" />

@@ -29,7 +29,7 @@ impl SourceRow {
 /// 3. **组内姓名收敛**：
 ///    - 全部同名 -> 首行代表本组，其余折叠为 [`RowAction::Duplicate`]；
 ///    - 出现多个姓名 -> 先看 [`ImportChoices::adopt`] 是否已裁决，未裁决则整组挂
-///  [`RowAction::Divergent`] 并记入 [`ImportPlan::name_conflicts`]。
+///      [`RowAction::Divergent`] 并记入 [`ImportPlan::name_conflicts`]。
 /// 4. **代表行与库比对**：由 [`classify_one`] 定夺新增 / 恢复 / 覆写 / 跳过 / 保留 / 待决 / 占用。
 pub fn build_plan(rows: &[SourceRow], existing: &[StudentTable], choices: &ImportChoices) -> ImportPlan {
     // 库中记录按学号索引：students.student_no 上有唯一约束，最多一条

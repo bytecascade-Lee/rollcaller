@@ -1,5 +1,7 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte.js";
+  import {leaveGuard} from "$stores/leaveGuard.svelte";
+  import {messageStore} from "$stores/messageStore.svelte";
   import type {FileType, ImportChoices, ImportPlan, SheetPreview, StudentOverlayName} from "$types";
   import {Result} from "$types";
   import {open} from "@tauri-apps/plugin-dialog";
@@ -10,8 +12,8 @@
   import {nav} from "$routing/nav";
   import {ImportCommand} from "$commands";
   import {
+    ArrowLeftIcon,
     CheckCircleIcon,
-    CheckIcon,
     FileXlsIcon,
     InfoIcon,
     QuestionIcon,
@@ -28,6 +30,9 @@
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
+  /** 三步的名字：左上角圆圈后面那一句 */
+  const STEP_LABELS = ["选择文件", "预览与列映射", "确认并导入"];
+
   // 预览：一次拿回文件里的全部工作表（每张表自带前若干行与行列数）
   let sheets = $state<SheetPreview[]>([]);
   let activeSheetName = $state("");
@@ -41,12 +46,9 @@
   let step = $state(1);
   let isVisible = $state(false);
 
-  /** 请求关闭：地址回退到父级（关闭是导航，不是本地状态）；`close()` 只留给注册表执行真正的隐藏 */
-  function requestClose() {
-    appNavigate.leave(AppEntry.importStudent);
-  }
-
   let isPreviewing = $state(false);
+  /** 打开时把焦点收进工作区：下面的工具栏此刻是 `inert`，焦点扔在外面等于让它消失 */
+  let backButton = $state<HTMLButtonElement | undefined>(undefined);
   let isPlanning = $state(false);
   let isImporting = $state(false);
   let importSucceeded = $state(false);
@@ -57,7 +59,6 @@
   let choices = $state<ImportChoices>({overwrite: {}, adopt: {}});
   // 每次重算递增，用来丢弃后发先至的旧响应
   let planSeq = 0;
-  let autoCloseTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** 当前工作表是否有可导入的数据：空表不出表头箭头，只显示空态提示 */
   let hasData = $derived((previewData?.total_rows ?? 0) > 0 && (previewData?.total_columns ?? 0) > 0);
@@ -76,20 +77,16 @@
   let planBlocked = $derived(planState === null || hasBlockers(planState));
   // 本次真正会写入的条数
   let writable = $derived(planState === null ? 0 : writableCount(planState));
-
-  function clearAutoClose() {
-    if (autoCloseTimer !== undefined) {
-      clearTimeout(autoCloseTimer);
-      autoCloseTimer = undefined;
-    }
-  }
+  let pending = $derived(planState === null ? 0 : pendingCount(planState));
+  let blocked = $derived(planState === null ? 0 : blockedCount(planState));
+  /** 右栏只在「有行要当场拍板」时出现：单纯告知的阻断提示留在表格下方 */
+  let hasRail = $derived(pending > 0);
 
   function emptyChoices(): ImportChoices {
     return {overwrite: {}, adopt: {}};
   }
 
   function resetState() {
-    clearAutoClose();
     sheets = [];
     activeSheetName = "";
     filePath = "";
@@ -120,9 +117,24 @@
   }
 
   function close() {
-    clearAutoClose();
     isVisible = false;
     resetState();
+  }
+
+  /** 有没有「走了就白干」的东西：文件已经解析出来，但还没导完 */
+  function dirty() {
+    return sheets.length > 0 && !importSucceeded;
+  }
+
+  /**
+   * 返回学生管理
+   *
+   * 关闭是导航（地址回退到父级），不是本地状态；`close()` 只留给注册表执行真正的隐藏。
+   * 走过 `leaveGuard`：侧边栏与这里共用同一个守卫，不会出现两条不一致的退出路径
+   */
+  async function requestClose() {
+    if (!(await leaveGuard.allow())) return;
+    appNavigate.leave(AppEntry.importStudent);
   }
 
   async function chooseFile() {
@@ -196,15 +208,6 @@
     activeSheetName = name;
     applyDefaultMapping();
     onConfigChange();
-  }
-
-  /** 步骤一「下一步」：若尚未预览（如重新选择失败后）则先预览，再进入步骤二 */
-  async function goStep2() {
-    if (!filePath) return;
-    if (previewData === null) {
-      await preview();
-    }
-    if (previewData) step = 2;
   }
 
   /** 步骤二「生成导入清单」：进入步骤三并拉一次预检，让用户看着清单再决定导不导 */
@@ -366,9 +369,6 @@
           overwritten: outcome.overwritten.length,
         }),
       };
-      // 导入成功后延时 3s 自动关闭，让用户看到成功消息
-      clearAutoClose();
-      autoCloseTimer = setTimeout(requestClose, 3000);
     } catch (e) {
       message = {type: Result.Error, content: "导入失败：" + e};
     } finally {
@@ -383,368 +383,385 @@
     });
     return () => overlays.unregister(AppEntry.importStudent);
   });
+
+  // 有未落库的进度时，离开先问一句：侧边栏与「返回」按钮共用这个守卫
+  $effect(() => {
+    if (!isVisible) return;
+    return leaveGuard.hold(async () => {
+      if (!dirty()) return true;
+      return messageStore.confirm("这次导入还没完成，继续操作会丢弃清单里已做的处置。", {
+        confirm: "丢弃并继续",
+        cancel: "留在本页",
+      });
+    });
+  });
+
+  // 打开即把焦点收到「返回」上：工作区盖住了整页，焦点留在被盖住的工具栏上没有任何意义
+  $effect(() => {
+    if (isVisible) backButton?.focus();
+  });
 </script>
 
 {#if isVisible}
-  <div class="overlay">
-    <!-- svelte-ignore a11y_interactive_supports_focus -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="dialog wide" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="导入学生">
-      <h3 class="title">导入学生</h3>
+  <!-- 页内工作区：挂在学生管理页的根节点里，只盖住这一页的工具栏与表格 —— 标题栏、侧边栏、
+       底栏全都留着可用。所以它不是模态：侧边栏的卡片切换各自过 `leaveGuard`，而不是靠遮罩挡住 -->
+  <section class="workspace" aria-label="导入学生">
+    <header class="ws-head">
+      <button
+        type="button"
+        class="icon-button"
+        bind:this={backButton}
+        aria-label="返回学生管理"
+        title="返回学生管理"
+        onclick={() => void requestClose()}
+        disabled={isImporting}
+      >
+        <ArrowLeftIcon size={20} />
+      </button>
+      <h3 class="ws-title">导入学生</h3>
+      <span class="ws-step">
+        <!-- 进度就是右上角这个数字：不用横贯整行的进度条占地方 -->
+        <span class="ws-step-no">{step}</span>
+        {STEP_LABELS[step - 1]}
+      </span>
+    </header>
 
-      <!-- 步骤引导 -->
-      <ol class="stepper">
-        <li class="step" class:done={step > 1} class:active={step === 1}>
-          <span class="step-badge">
-            {#if step > 1}<CheckIcon size={13} />{:else}1{/if}
-          </span>
-          <span class="step-label">选择文件</span>
-        </li>
-        <li class="step-line" aria-hidden="true"></li>
-        <li class="step" class:done={step > 2} class:active={step === 2}>
-          <span class="step-badge">
-            {#if step > 2}<CheckIcon size={13} />{:else}2{/if}
-          </span>
-          <span class="step-label">配置表头行数及列映射</span>
-        </li>
-        <li class="step-line" aria-hidden="true"></li>
-        <li class="step" class:done={importSucceeded} class:active={step === 3}>
-          <span class="step-badge">
-            {#if importSucceeded}<CheckIcon size={13} />{:else}3{/if}
-          </span>
-          <span class="step-label">确认并导入</span>
-        </li>
-      </ol>
-
-      <div class="dialog-body">
-        <!-- 步骤 1：选择文件 -->
-        {#if step === 1}
-          <section class="step-section">
-            <div class="section-head">
-              <span class="section-no">1</span>
-              <span class="section-title">选择文件</span>
-            </div>
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div>
-              <div class="card" onclick={chooseFile}>
-                <FileXlsIcon size="36" class="file-picker-icon" />
-                <span class="text-content" title={filePath}>{filePath ? fileName : "选择Excel文件"}</span>
-              </div>
-            </div>
-          </section>
-        {:else if step === 2}
-          <!-- 步骤 2：预览 + 列映射 -->
-          <section class="step-section">
-            <div class="section-head">
-              <span class="section-no">2</span>
-              <span class="section-title">预览与列映射</span>
-              <!-- 多工作表时才出现；切换后只换数据源，不重新读文件 -->
-              {#if sheets.length > 1}
-                <select
-                  class="sheet-select"
-                  value={activeSheetName}
-                  onchange={(e) => onSheetChange(e.currentTarget.value)}
-                  aria-label="选择要导入的工作表"
-                  title="选择要导入的工作表"
-                >
-                  {#each sheets as sheet (sheet.name)}
-                    <option value={sheet.name}>{sheet.name}</option>
-                  {/each}
-                </select>
-              {/if}
-              {#if hasData}
-                <span class="section-hint">在第一列拖动箭头忽略表头；<br />在表头下拉选择「学号 / 姓名」列</span>
-              {/if}
-            </div>
-
+    <div class="ws-body">
+      {#if step === 1}
+        <!-- 步骤一：选文件就是这一步的全部动作，不给多余按钮 -->
+        <div class="picker-wrap">
+          <button type="button" class="picker" onclick={chooseFile} disabled={isPreviewing}>
             {#if isPreviewing}
-              <div class="loading-box">
-                <span class="spinner" aria-hidden="true"></span>
-                <span>正在读取文件…</span>
-              </div>
-            {:else if previewData && !hasData}
-              <!-- 空工作表：不给表头箭头，也不给列映射，直接说没有任何数据 -->
-              <div class="state">
-                <InfoIcon size={18} />
-                <span class="text-subtitle">此工作表无任何数据</span>
-              </div>
-            {:else if previewData}
-              <PreviewTable
-                {previewData}
-                {studentNoColumnIndex}
-                {nameColumnIndex}
-                {headerRows}
-                disabled={isPreviewing}
-                onRoleChange={onHeaderRoleChange}
-                {onHeaderRowsChange}
-              />
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="picker-title">正在读取文件...</span>
             {:else}
-              <div class="state">
-                <WarningCircleIcon size="18" />
-                <span class="text-subtitle error">预览失败，请重新选择文件</span>
+              <span class="picker-icon"><FileXlsIcon size="40" weight="duotone" /></span>
+              <span class="picker-title">选择 Excel 文件</span>
+              <span class="picker-hint">需要「学号」「姓名」两列</span>
+              <span class="picker-hint">支持 .xlsx / .xls</span>
+            {/if}
+          </button>
+        </div>
+      {:else if step === 2}
+        <!-- 步骤二：预览 + 列映射。表格是这一步唯一的滚动者 -->
+        <section class="ws-section">
+          <div class="ws-subhead">
+            {#if sheets.length > 1}
+              <select
+                class="sheet-select"
+                value={activeSheetName}
+                onchange={(e) => onSheetChange(e.currentTarget.value)}
+                aria-label="选择要导入的工作表"
+                title="选择要导入的工作表"
+              >
+                {#each sheets as sheet (sheet.name)}
+                  <option value={sheet.name}>{sheet.name}</option>
+                {/each}
+              </select>
+            {/if}
+            {#if hasData}
+              <span>在第一列拖动箭头忽略表头；在表头下拉选择「学号 / 姓名」列</span>
+            {/if}
+            {#if fileName}
+              <!-- 文件名跟着「哪张表」走，放在这里才知道自己在导哪个文件 -->
+              <span class="ws-file" title={filePath}>{fileName}</span>
+            {/if}
+          </div>
+
+          {#if isPreviewing}
+            <div class="loading-box">
+              <span class="spinner" aria-hidden="true"></span>
+              <span>正在读取文件...</span>
+            </div>
+          {:else if previewData && !hasData}
+            <!-- 空工作表：不给表头箭头，也不给列映射，直接说没有任何数据 -->
+            <div class="state">
+              <InfoIcon size={18} />
+              <span class="text-subtitle">此工作表无任何数据</span>
+            </div>
+          {:else if previewData}
+            <PreviewTable
+              {previewData}
+              {studentNoColumnIndex}
+              {nameColumnIndex}
+              {headerRows}
+              disabled={isPreviewing}
+              onRoleChange={onHeaderRoleChange}
+              {onHeaderRowsChange}
+            />
+          {:else}
+            <div class="state">
+              <WarningCircleIcon size={18} />
+              <span class="text-subtitle error">预览失败，请重新选择文件</span>
+            </div>
+          {/if}
+        </section>
+      {:else if isPlanning}
+        <div class="loading-box">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>正在生成清单...</span>
+        </div>
+      {:else if planState === null}
+        <div class="state">
+          <WarningCircleIcon size={18} />
+          <span class="text-subtitle error">清单生成失败，请返回上一步重试</span>
+        </div>
+      {:else}
+        <!-- 步骤三：左边逐行核对，右边处理需要拍板的那几行——两者并列，不互相挤高度 -->
+        <div class="plan-layout">
+          <section class="plan-main">
+            <PlanTable plan={planState} />
+            {#if blocked > 0}
+              <div class="notice">
+                <InfoIcon size={16} />
+                <span class="text-subtitle">{blocked} 行只能在 Excel 或学生管理里处理（已在清单中标红）</span>
               </div>
             {/if}
           </section>
-        {:else}
-          <!-- 步骤 3：确认清单并导入 -->
-          <section class="step-section">
-            <div class="section-head">
-              <span class="section-no">3</span>
-              <span class="section-title">确认导入清单</span>
-              {#if isPlanning}
-                <span class="section-hint">正在生成清单…</span>
-              {:else if planState}
-                <span class="section-hint">
-                  将写入 {writable} 条{planBlocked
-                    ? ` · ${pendingCount(planState) + blockedCount(planState)} 条待处理`
-                    : ""}
-                </span>
-              {/if}
-            </div>
-
-            {#if isPlanning}
-              <div class="loading-box">
-                <span class="spinner" aria-hidden="true"></span>
-                <span>正在生成清单…</span>
-              </div>
-            {:else if planState === null}
-              <div class="state">
-                <WarningCircleIcon size="18" />
-                <span class="text-subtitle error">清单生成失败，请返回上一步重试</span>
-              </div>
-            {:else}
+          {#if hasRail}
+            <aside class="plan-rail" aria-label="需要处理的清单项">
               <ConflictPanel
                 plan={planState}
                 {choices}
-                disabled={isPlanning || isImporting}
+                disabled={isPlanning || isImporting || importSucceeded}
                 onOverwrite={chooseOverwrite}
                 onOverwriteAll={chooseOverwriteAll}
                 onAdopt={chooseAdopt}
                 onGiveUp={giveUp}
               />
-              <PlanTable plan={planState} />
-              {#if blockedCount(planState) > 0}
-                <div class="notice">
-                  <InfoIcon size={16} />
-                  <span class="text-subtitle">
-                    另有 {blockedCount(planState)} 行只能在 Excel 或学生管理里处理（已在清单中标红）
-                  </span>
-                </div>
-              {/if}
-            {/if}
-          </section>
-        {/if}
+            </aside>
+          {/if}
+        </div>
+      {/if}
 
-        <!-- 结果消息：所有步骤可见，避免预览/导入报错时用户看不到提示 -->
-        {#if message}
-          <div
-            class="alert"
-            class:alert-success={message.type == Result.Success}
-            class:alert-error={message.type == Result.Error}
-            class:alert-warning={message.type == Result.Warning}
-            class:alert-info={message.type == Result.Info}
-            role="status"
-          >
-            {#if message.type == Result.Success}
-              <CheckCircleIcon size="18" />
-            {:else if message.type == Result.Error}
-              <XCircleIcon size="18" />
-            {:else if message.type == Result.Warning}
-              <WarningCircleIcon size="18" />
-            {:else}
-              <InfoIcon size="18" />
-            {/if}
-            <span>{message.content}</span>
-          </div>
-        {/if}
-      </div>
-
-      <div class="button-group">
-        <!-- 场景一：帮助按钮指向「批量导入 → 导入步骤」，跨窗口由路由自己转发 -->
-        <button
-          class="icon-button help-button"
-          type="button"
-          aria-label="查看帮助"
-          title="查看帮助"
-          onclick={() => nav.go({route: HelpRoute.batchImportImportSteps})}
+      <!-- 结果消息：所有步骤可见，避免预览/导入报错时用户看不到提示 -->
+      {#if message}
+        <div
+          class="alert"
+          class:alert-success={message.type == Result.Success}
+          class:alert-error={message.type == Result.Error}
+          class:alert-warning={message.type == Result.Warning}
+          class:alert-info={message.type == Result.Info}
+          role="status"
         >
-          <QuestionIcon size="18" />
-        </button>
-        <button type="button" class="button" onclick={requestClose} disabled={isImporting}>关闭 </button>
+          {#if message.type == Result.Success}
+            <CheckCircleIcon size={18} />
+          {:else if message.type == Result.Error}
+            <XCircleIcon size={18} />
+          {:else if message.type == Result.Warning}
+            <WarningCircleIcon size={18} />
+          {:else}
+            <InfoIcon size={18} />
+          {/if}
+          <span>{message.content}</span>
+        </div>
+      {/if}
+    </div>
+
+    <footer class="ws-foot">
+      <!-- 帮助按钮指向「批量导入 → 导入步骤」，跨窗口由路由自己转发 -->
+      <button
+        class="icon-button"
+        type="button"
+        aria-label="查看帮助"
+        title="查看帮助"
+        onclick={() => nav.go({route: HelpRoute.batchImportImportSteps})}
+      >
+        <QuestionIcon size={18} />
+      </button>
+      <div class="ws-actions">
         {#if step > 1}
           <button
             type="button"
             class="button"
             onclick={() => (step = step === 3 ? 2 : 1)}
-            disabled={isImporting || isPlanning}
+            disabled={isImporting || isPlanning || importSucceeded}
           >
             上一步
           </button>
         {/if}
-        {#if step === 1}
-          <button type="button" class="button yes" onclick={goStep2} disabled={!filePath || isPreviewing}>
-            {#if isPreviewing}
-              <span class="spinner spinner-sm" aria-hidden="true"></span>
-            {/if}
-            下一步
-          </button>
-        {:else if step === 2}
+        {#if step === 2}
           <button type="button" class="button yes" onclick={goPlan} disabled={!configValid || isPlanning}>
             {#if isPlanning}
               <span class="spinner spinner-sm" aria-hidden="true"></span>
             {/if}
             生成导入清单
           </button>
-        {:else}
-          <button
-            type="button"
-            class="button yes"
-            onclick={runImport}
-            disabled={!configValid || isImporting || isPlanning || planState === null || planBlocked}
-          >
-            {#if isImporting}
-              <span class="spinner spinner-sm" aria-hidden="true"></span>
-              正在导入…
-            {:else}
-              <UploadSimpleIcon size={18} />
-              {#if planState === null || planBlocked}
-                导入学生
-              {:else if writable > 0}
-                导入 {writable} 名学生
+        {:else if step === 3}
+          {#if importSucceeded}
+            <!-- 导完不自动消失：全屏页面自己跑掉会让人失去方向 -->
+            <button type="button" class="button yes" onclick={() => void requestClose()}>返回学生名单</button>
+          {:else if planBlocked}
+            <!-- 还有阻断项：一条都不会写，按钮只作状态说明，原因在下方提示里 -->
+            <button type="button" class="button yes" disabled>导入学生</button>
+          {:else if writable > 0}
+            <button type="button" class="button yes" onclick={runImport} disabled={isImporting || isPlanning}>
+              {#if isImporting}
+                <span class="spinner spinner-sm" aria-hidden="true"></span>
+                正在导入...
               {:else}
-                完成
+                <UploadSimpleIcon size={18} />
+                导入 {writable} 名学生
               {/if}
-            {/if}
-          </button>
+            </button>
+          {:else}
+            <button type="button" class="button yes" onclick={() => void requestClose()}>完成</button>
+          {/if}
         {/if}
       </div>
-    </div>
-  </div>
+    </footer>
+  </section>
 {/if}
 
 <style>
-  /* 帮助按钮：margin-right:auto 顶到按钮组最左侧，align-self 防止被 flex 拉伸（它是固定方形图标按钮） */
-  .help-button {
-    margin-right: auto;
-    align-self: center;
+  .workspace {
+    position: absolute;
+    inset: 0;
+    z-index: var(--layer-dropdown);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    background: var(--color-page);
   }
 
-  /* 步骤引导 */
-  .stepper {
+  .ws-head {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
-    list-style: none;
-    margin: 0;
-    padding: 0 0 var(--space-xs);
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-xs) var(--space-sm);
     border-bottom: var(--border-size-xxs) solid var(--border-color-3);
   }
 
-  .step {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    flex-shrink: 0;
+  .ws-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-color-primary);
+    white-space: nowrap;
   }
 
-  .step-badge {
+  .ws-step {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--font-size-sm);
+    color: var(--text-color-secondary);
+    white-space: nowrap;
+  }
+
+  .ws-step-no {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: var(--size-md);
     height: var(--size-md);
-    border: var(--border-size-xxs) solid var(--border-color-3);
     border-radius: var(--radius-round);
-    background: var(--color-page);
-    color: var(--text-color-secondary);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-    transition:
-      background-color var(--transition-duration-fast) var(--transition-ease),
-      color var(--transition-duration-fast) var(--transition-ease),
-      border-color var(--transition-duration-fast) var(--transition-ease);
-  }
-
-  .step-label {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--text-color-secondary);
-    transition: color var(--transition-duration-fast) var(--transition-ease);
-  }
-
-  .step.done .step-badge {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-  }
-
-  .step.done .step-label {
-    color: var(--color-primary);
-  }
-
-  .step.active .step-badge {
-    border-color: var(--color-primary);
     background: var(--color-primary);
     color: var(--color-page);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
   }
 
-  .step.active .step-label {
+  .ws-file {
+    margin-left: auto;
+    min-width: 0;
+    max-width: 20rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: text;
+  }
+
+  /* 主体：永不滚动。滚动权交给每一步里「长且同质」的那张表，避免两条并排的滚动条 */
+  .ws-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    min-height: 0;
+    padding: var(--space-sm) var(--space-xs);
+    overflow: hidden;
+  }
+
+  .ws-foot {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-xs) var(--space-xs);
+    border-top: var(--border-size-xxs) solid var(--border-color-3);
+  }
+
+  .ws-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  /* 步骤一：居中的投放区。虚线是「这里可以放文件」的约定符号，不是卡片装饰 */
+  .picker-wrap {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .picker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-sm);
+    width: min(30rem, 90%);
+    min-height: 13rem;
+    padding: var(--space-xl);
+    border: var(--border-size-xs) dashed var(--border-color-5);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-color-secondary);
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--transition-duration-md) var(--transition-ease),
+      background-color var(--transition-duration-md) var(--transition-ease);
+  }
+
+  .picker:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 4%, transparent);
+  }
+
+  .picker:disabled {
+    cursor: progress;
+  }
+
+  .picker-icon {
+    color: var(--color-primary);
+  }
+
+  .picker-title {
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-medium);
     color: var(--text-color-primary);
   }
 
-  .step-line {
-    flex: 1;
-    min-width: var(--size-md);
-    height: var(--border-size-xxs);
-    background: var(--border-color-3);
+  .picker-hint {
+    font-size: var(--font-size-xs);
   }
 
-  .dialog-body {
+  .ws-section {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-    /* 内边距归 .dialog：分区不再各加一层，否则左右会叠成双倍留白 */
-    padding: 0;
-  }
-
-  /* 区块标题 */
-  .step-section {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
   }
 
-  .section-head {
+  .ws-subhead {
     display: flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: var(--space-sm);
     flex-wrap: wrap;
-  }
-
-  .section-no {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--size-sm);
-    height: var(--size-sm);
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-bold);
-  }
-
-  .section-title {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-bold);
-    color: var(--text-color-primary);
-  }
-
-  .section-hint {
-    margin-left: auto;
     font-size: var(--font-size-xs);
     color: var(--text-color-secondary);
   }
@@ -757,8 +774,36 @@
     cursor: pointer;
   }
 
+  /* 步骤三：清单表 + 决策栏。两栏各自滚动，边界清楚，不存在嵌套 */
+  .plan-layout {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: var(--space-md);
+  }
+
+  .plan-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .plan-rail {
+    flex: none;
+    width: 20rem;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    overflow-y: auto;
+  }
+
   /* 加载态 */
   .loading-box {
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -792,10 +837,10 @@
     }
   }
 
-  /* 清单下方的补充提示：不复用 .state，那个是整块空态，这里只需要一行 */
+  /* 阻断提示：不复用 .state，那个是整块空态，这里只需要一行 */
   .notice {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--space-xs);
     padding: var(--space-xs) var(--space-sm);
     border: var(--border-size-xxs) solid var(--border-color-3);
@@ -803,8 +848,9 @@
     color: var(--text-color-secondary);
   }
 
-  /* 结果消息：按类型着色 */
+  /* 结果消息：按类型着色，且不参与压缩 */
   .alert {
+    flex: none;
     display: flex;
     align-items: flex-start;
     gap: var(--space-xs);

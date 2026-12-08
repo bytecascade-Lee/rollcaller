@@ -8,6 +8,7 @@
     CloudXIcon,
   } from "phosphor-svelte";
   import {updateStore, updateUiStore} from "$stores";
+  import {leaveGuard} from "$stores/leaveGuard.svelte";
 
   // 渲染后端裁剪视图
   let view = $derived(updateStore.view);
@@ -16,8 +17,12 @@
    * 空闲：先开弹窗再检查，让"正在检查"可见；
    * 正在检查中：返回
    * 其余状态：只显示弹窗
+   *
+   * 打开前先过离开守卫：更新弹窗能装完重启，导入进度只活在这个页面里。
+   * 真正丢进度发生在重启，但用户第一次表达「要离开」是在这里，拦在意图刚出现时最省事
    */
-  function onClick() {
+  async function onClick() {
+    if (!(await leaveGuard.allow())) return;
     if (view.status === "idle") {
       updateUiStore.show();
       void updateStore.check();

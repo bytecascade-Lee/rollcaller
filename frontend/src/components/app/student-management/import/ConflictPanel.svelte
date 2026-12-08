@@ -46,7 +46,7 @@
       <div class="decide-group">
         <div class="group-head">
           <InfoIcon size={16} />
-          <span>同一学号出现多个姓名：只能留一个</span>
+          <span>同一学号出现多个姓名，只能保留一个</span>
         </div>
         {#each divergents as conflict (conflict.student_no)}
           <div class="conflict">
@@ -77,49 +77,39 @@
           <InfoIcon size={16} />
           <span>库中该学号已删除，但姓名不同，请选择覆写还是保留</span>
         </div>
-        <table class="decide-table">
-          <thead>
-            <tr>
-              <th>学号</th>
-              <th>原记录（已删除）</th>
-              <th>本次姓名</th>
-              <th>处理方式</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each decisions as row (row.row_no)}
-              <tr>
-                <td><span class="decide-no">{row.student_no}</span></td>
-                <td>{row.existing?.name ?? "—"}</td>
-                <td>{row.name}</td>
-                <td>
-                  <div class="decide-actions">
-                    <button
-                      type="button"
-                      class="button error"
-                      class:chosen={choices.overwrite[row.student_no] === true}
-                      {disabled}
-                      onclick={() => onOverwrite(row.student_no, true)}
-                    >
-                      <CheckIcon size={15} />
-                      覆盖并恢复
-                    </button>
-                    <button
-                      type="button"
-                      class="button warn"
-                      class:chosen={choices.overwrite[row.student_no] === false}
-                      {disabled}
-                      onclick={() => onOverwrite(row.student_no, false)}
-                    >
-                      <XIcon size={15} />
-                      保留原记录
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+        <!-- 窄栏里放不下四列表格：一条一行，旧名 → 新名，按钮在下面 -->
+        {#each decisions as row (row.row_no)}
+          <div class="decide-item">
+            <div class="decide-who">
+              <span class="decide-no">{row.student_no}</span>
+              <span class="decide-was" title="本地原记录（已删除）">{row.existing?.name ?? "—"}</span>
+              <span class="decide-arrow" aria-hidden="true">→</span>
+              <span class="decide-now" title="本次文件里的姓名">{row.name}</span>
+            </div>
+            <div class="decide-actions">
+              <button
+                type="button"
+                class="button error"
+                class:chosen={choices.overwrite[row.student_no] === true}
+                {disabled}
+                onclick={() => onOverwrite(row.student_no, true)}
+              >
+                <CheckIcon size={15} />
+                覆盖并恢复
+              </button>
+              <button
+                type="button"
+                class="button warn"
+                class:chosen={choices.overwrite[row.student_no] === false}
+                {disabled}
+                onclick={() => onOverwrite(row.student_no, false)}
+              >
+                <XIcon size={15} />
+                保留原记录
+              </button>
+            </div>
+          </div>
+        {/each}
       </div>
     {/if}
 
@@ -138,7 +128,6 @@
     border: var(--border-size-xxs) solid color-mix(in srgb, var(--color-warn) 45%, var(--border-color-3));
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--color-warn) 7%, var(--color-page));
-    box-shadow: var(--shadow-sm);
   }
 
   .decide-head {
@@ -154,12 +143,6 @@
     align-items: flex-start;
     gap: var(--space-xs);
     min-width: 0;
-  }
-
-  .decide-title strong {
-    display: block;
-    font-size: var(--font-size-sm);
-    color: var(--text-color-primary);
   }
 
   .decide-title p {
@@ -216,44 +199,54 @@
     opacity: 0.7;
   }
 
-  .decide-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  .decide-table th,
-  .decide-table td {
-    padding: var(--space-xs) var(--space-sm);
-    text-align: left;
+  /* 一条决策：上一行是「谁 → 改成谁」，下一行是拍板按钮 */
+  .decide-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--space-xs) 0;
     border-bottom: var(--border-size-xxs) solid var(--border-color-3);
   }
 
-  .decide-table thead th {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--text-color-secondary);
-  }
-
-  .decide-table tbody tr:last-child td {
+  .decide-item:last-child {
     border-bottom: none;
+    padding-bottom: 0;
   }
 
-  .decide-table tbody tr {
-    transition: background-color 100ms var(--transition-ease);
-  }
-
-  .decide-table tbody tr:hover {
-    background: color-mix(in srgb, var(--gray-12) 4%, transparent);
+  .decide-who {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    min-width: 0;
+    font-size: var(--font-size-sm);
   }
 
   .decide-no {
+    flex: none;
     font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .decide-was {
+    color: var(--text-color-secondary);
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--color-error) 55%, transparent);
+  }
+
+  .decide-arrow {
+    flex: none;
+    color: var(--text-color-secondary);
+  }
+
+  .decide-now {
+    font-weight: var(--font-weight-medium);
+    color: var(--text-color-primary);
   }
 
   .decide-actions {
     display: flex;
     gap: var(--space-xs);
+    flex-wrap: wrap;
   }
 
   /* 已决策的那一个：描边 + 加粗，否则看不出这一行选了哪个 */
