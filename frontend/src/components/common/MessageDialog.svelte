@@ -1,28 +1,38 @@
 <script lang="ts">
   import {messageStore} from "$stores/messageStore.svelte";
 
-  function close() {
-    messageStore.close();
+  let prompt = $derived(messageStore.prompt);
+
+  function dismiss() {
+    if (prompt !== null) {
+      messageStore.answer(false);
+    } else {
+      messageStore.close();
+    }
   }
 
-  /** 弹出来就把焦点放到「确定」上：回车即关，与 alert 的手感对齐 */
   function focusOnMount(node: HTMLButtonElement) {
     node.focus();
   }
 
   function onKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") close();
+    if (event.key === "Escape") dismiss();
   }
 </script>
 
-{#if messageStore.text !== null}
+{#if messageStore.isOpen}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="overlay" onclick={close} onkeydown={onKeydown}>
-    <div class="dialog" onclick={(e) => e.stopPropagation()}>
-      <p class="message-text">{messageStore.text}</p>
+  <div class="overlay" onclick={dismiss} onkeydown={onKeydown}>
+    <div class="dialog" role="alertdialog" aria-modal="true" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+      <p class="message-text">{prompt?.text ?? messageStore.text}</p>
       <div class="button-group">
-        <button class="button yes" onclick={close} use:focusOnMount>确定</button>
+        {#if prompt}
+          <button class="button" onclick={() => messageStore.answer(false)} use:focusOnMount>{prompt.cancel}</button>
+          <button class="button error" onclick={() => messageStore.answer(true)}>{prompt.confirm}</button>
+        {:else}
+          <button class="button yes" onclick={dismiss} use:focusOnMount>确定</button>
+        {/if}
       </div>
     </div>
   </div>
