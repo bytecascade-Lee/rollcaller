@@ -54,10 +54,13 @@
 
 <style>
   .plan-area {
+    /* 撑满左栏：摘要固定，表格吃掉剩下的高度，成为这一步唯一的滚动者 */
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    min-width: 0;
   }
 
   /* 摘要：一眼看出"这份名单最后会变成什么样" */
@@ -116,7 +119,8 @@
   }
 
   .plan-table-wrap {
-    max-height: 20rem;
+    flex: 1;
+    min-height: 0;
     overflow: auto;
     border: var(--border-size-xxs) solid var(--border-color-3);
     border-radius: var(--radius-sm);
@@ -159,8 +163,9 @@
 
   .plan-table th.col-rowno,
   .plan-table td.col-rowno {
-    width: var(--size-lg);
-    min-width: var(--size-lg);
+    /* 行号上限是 Excel 的 1048576，七位数也不能贴边：宽度按内容给，只压左右留白 */
+    width: 1%;
+    padding-inline: var(--space-xxs);
     text-align: center;
     color: var(--text-color-secondary);
     font-variant-numeric: tabular-nums;
