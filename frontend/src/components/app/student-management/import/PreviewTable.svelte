@@ -155,13 +155,16 @@
   .table-area {
     flex: 1;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
   }
 
+  /* 高度由外层决定（`flex: 1`），这里只是这一步唯一的滚动者 */
   .preview-table-wrap {
-    max-height: 22rem;
+    flex: 1;
+    min-height: 0;
     overflow: auto;
     border: var(--border-size-xxs) solid var(--border-color-3);
     border-radius: var(--radius-sm);
