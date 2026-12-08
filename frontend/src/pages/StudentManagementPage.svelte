@@ -28,6 +28,7 @@
   import EditStudent from "$components/app/student-management/EditStudent.svelte";
   import ExportStudents from "$components/app/student-management/ExportStudents.svelte";
   import {appNavigate} from "$routing/app/navigate";
+  import {appDomain} from "$routing/app/domain.svelte";
 
   let selected = $state<Set<bigint>>(new Set());
   let {
@@ -38,6 +39,8 @@
     /** 本页可见的落点表（类型收窄到本页子树：写别的页的名字编译报错） */
     overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>;
   } = $props();
+  /** 导入工作区盖住整页时，被盖住的工具栏与表格不该再能 Tab 进去 */
+  const importOpen = $derived(appDomain.chain.includes(AppEntry.importStudent));
   let searchQuery = $state("");
   let sortKey = $state("");
   let isAsc = $state(true);
@@ -134,9 +137,9 @@
   });
 </script>
 
-<!-- 页面根节点由 .content > * 提供布局与激活态 -->
-<div class:active>
-  <div class="toolbar">
+<!-- 页面根节点由 .content > * 提供布局与激活态；`position: relative` 是导入工作区的定位基准 -->
+<div class="page" class:active>
+  <div class="toolbar" inert={importOpen}>
     <div class="icon-button-group">
       <button
         aria-label="添加学生"
@@ -220,7 +223,7 @@
     </div>
   </div>
 
-  <div class="table">
+  <div class="table" inert={importOpen}>
     <table>
       <thead>
         <tr>
@@ -334,3 +337,10 @@
 <RestoreStudents {overlays} />
 <ImportStudents {overlays} />
 <ExportStudents {overlays} />
+
+<style>
+  /* 导入工作区（`.workspace`）在页内绝对定位铺满，基准就是这一层 */
+  .page {
+    position: relative;
+  }
+</style>
