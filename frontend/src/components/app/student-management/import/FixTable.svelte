@@ -7,7 +7,7 @@
   type SortKey = "row_no" | "student_no" | "name" | "problem" | "remedy";
 
   const COLUMNS: {key: SortKey; label: string; cls?: string}[] = [
-    {key: "row_no", label: "Excel 行号", cls: "col-rowno"},
+    {key: "row_no", label: "行号", cls: "col-rowno"},
     {key: "student_no", label: "学号"},
     {key: "name", label: "姓名"},
     {key: "problem", label: "问题"},
@@ -116,7 +116,7 @@
   .col-remedy {
     min-width: 12rem;
     white-space: normal;
-    text-align: left;
+    text-align: center;
   }
 
   .col-remedy {

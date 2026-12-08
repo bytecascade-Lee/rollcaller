@@ -15,7 +15,7 @@
   type SortKey = "row_no" | "student_no" | "old_name" | "new_name";
 
   const COLUMNS: {key: SortKey; label: string; cls?: string}[] = [
-    {key: "row_no", label: "Excel 行号", cls: "col-rowno"},
+    {key: "row_no", label: "行号", cls: "col-rowno"},
     {key: "student_no", label: "学号"},
     {key: "old_name", label: "原姓名"},
     {key: "new_name", label: "新姓名"},
