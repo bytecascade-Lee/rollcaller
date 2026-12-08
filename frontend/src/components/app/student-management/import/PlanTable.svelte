@@ -75,7 +75,11 @@
         <thead>
           <tr>
             {#each COLUMNS as column (column.key)}
-              <th class="sortable {column.cls ?? ''}" aria-sort={ariaSort(column.key)} onclick={() => toggle(column.key)}>
+              <th
+                class="sortable {column.cls ?? ''}"
+                aria-sort={ariaSort(column.key)}
+                onclick={() => toggle(column.key)}
+              >
                 {column.label}
                 {#if sortKey === column.key}
                   {#if sortAsc}
