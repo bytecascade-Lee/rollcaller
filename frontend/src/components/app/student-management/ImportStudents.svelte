@@ -1,6 +1,6 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte.js";
-  import type {FileType, SheetPreview, StudentOverlayName, StudentTable} from "$types";
+  import type {FileType, ImportChoices, ImportPlan, SheetPreview, StudentOverlayName} from "$types";
   import {Result} from "$types";
   import {open} from "@tauri-apps/plugin-dialog";
   import type {EntryRegistry} from "$routing/registry";
@@ -10,7 +10,6 @@
   import {nav} from "$routing/nav";
   import {ImportCommand} from "$commands";
   import {
-    ArrowFatRightIcon,
     CheckCircleIcon,
     CheckIcon,
     FileXlsIcon,
@@ -19,10 +18,13 @@
     UploadSimpleIcon,
     WarningCircleIcon,
     XCircleIcon,
-    XIcon,
   } from "phosphor-svelte";
   import {appNavigate} from "$routing/app/navigate";
   import {recordStore} from "$stores";
+  import PreviewTable from "./import/PreviewTable.svelte";
+  import PlanTable from "./import/PlanTable.svelte";
+  import ConflictPanel from "./import/ConflictPanel.svelte";
+  import {blockedCount, hasBlockers, pendingCount, writableCount} from "./import/plan-meta";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
@@ -35,7 +37,7 @@
   let studentNoColumnIndex = $state(0);
   let nameColumnIndex = $state(1);
   let headerRows = $state(0);
-  // 向导步骤：1 选择文件 → 2 配置列映射 → 3 导入与冲突处理
+  // 向导步骤：1 选择文件 → 2 配置列映射 → 3 确认清单并导入
   let step = $state(1);
   let isVisible = $state(false);
 
@@ -45,18 +47,17 @@
   }
 
   let isPreviewing = $state(false);
+  let isPlanning = $state(false);
   let isImporting = $state(false);
   let importSucceeded = $state(false);
   let message = $state<{type: Result; content: string} | null>(null);
-  // 已删除但姓名不同的冲突记录，需用户逐条决策
-  let pendingDecisions = $state<StudentTable[]>([]);
-  // 学号 -> 是否覆盖（true=覆盖并恢复，false=跳过）
-  let pendingChoices = $state<Map<string, boolean>>(new Map<string, boolean>());
+  // 预检清单：后端逐行判定后的投影，null 表示尚未生成
+  let planState = $state<ImportPlan | null>(null);
+  // 只有「人来决定」的部分回传后端，其余一律自动判定
+  let choices = $state<ImportChoices>({overwrite: {}, adopt: {}});
+  // 每次重算递增，用来丢弃后发先至的旧响应
+  let planSeq = 0;
   let autoCloseTimer: ReturnType<typeof setTimeout> | undefined;
-
-  // 表头行数指针（拖拽左侧隐形列的箭头设置忽略行数）
-  let wrapEl = $state<HTMLDivElement | undefined>(undefined);
-  let dragging = $state(false);
 
   /** 当前工作表是否有可导入的数据：空表不出表头箭头，只显示空态提示 */
   let hasData = $derived((previewData?.total_rows ?? 0) > 0 && (previewData?.total_columns ?? 0) > 0);
@@ -70,17 +71,21 @@
       headerRows >= 0 &&
       headerRows < (previewData?.total_rows ?? 0),
   );
-  let allDecided = $derived(
-    pendingDecisions.length > 0 && pendingDecisions.every((s) => pendingChoices.get(s.student_no) !== undefined),
-  );
-  let decidedCount = $derived(pendingDecisions.filter((s) => pendingChoices.get(s.student_no) !== undefined).length);
   let fileName = $derived(filePath.split(/[\\/]/).pop() || filePath);
+  // 清单是否还能直接导入（null 也算"不能"，因为还没有判定结果）
+  let planBlocked = $derived(planState === null || hasBlockers(planState));
+  // 本次真正会写入的条数
+  let writable = $derived(planState === null ? 0 : writableCount(planState));
 
   function clearAutoClose() {
     if (autoCloseTimer !== undefined) {
       clearTimeout(autoCloseTimer);
       autoCloseTimer = undefined;
     }
+  }
+
+  function emptyChoices(): ImportChoices {
+    return {overwrite: {}, adopt: {}};
   }
 
   function resetState() {
@@ -93,9 +98,11 @@
     headerRows = 0;
     step = 1;
     message = null;
-    pendingDecisions = [];
-    pendingChoices = new Map<string, boolean>();
+    planState = null;
+    choices = emptyChoices();
+    planSeq += 1;
     isPreviewing = false;
+    isPlanning = false;
     isImporting = false;
     importSucceeded = false;
   }
@@ -162,8 +169,8 @@
     if (!filePath) return;
     isPreviewing = true;
     message = null;
-    pendingDecisions = [];
-    pendingChoices = new Map<string, boolean>();
+    planState = null;
+    choices = emptyChoices();
     importSucceeded = false;
     try {
       sheets = await ImportCommand.preview(filePath);
@@ -184,7 +191,7 @@
     }
   }
 
-  /** 切换工作表：换了一张表的结构，列映射、表头行数与冲突决策一律重置（不走 IPC） */
+  /** 切换工作表：换了一张表的结构，列映射、表头行数与已做的选择一律重置（不走 IPC） */
   function onSheetChange(name: string) {
     activeSheetName = name;
     applyDefaultMapping();
@@ -200,61 +207,81 @@
     if (previewData) step = 2;
   }
 
-  /** 步骤二「导入」：进入步骤三并直接执行导入；若有审查结果（冲突）则先处理决策 */
-  async function goImport() {
-    if (!configValid || isImporting) return;
+  /** 步骤二「生成导入清单」：进入步骤三并拉一次预检，让用户看着清单再决定导不导 */
+  async function goPlan() {
+    if (!configValid || isPlanning) return;
     step = 3;
-    await runImport();
+    await replan();
   }
 
-  /** 列映射变化后，之前的冲突决策不再适用，需要重新导入校验 */
+  /** 列映射变化后，之前的处置结论与选择都不再适用 */
   function onConfigChange() {
-    pendingDecisions = [];
-    pendingChoices = new Map<string, boolean>();
+    planState = null;
+    choices = emptyChoices();
+    planSeq += 1;
   }
 
-  /** 由指针 Y 坐标计算应忽略的行数：指向表头=0，指向数据行 i=忽略 0..i。位置统一相对内容顶部，兼容容器滚动 */
-  function computeHeaderFromY(clientY: number): number {
-    if (!wrapEl) return 0;
-    const rows = Array.from(wrapEl.querySelectorAll("tbody tr")) as HTMLElement[];
-    if (rows.length === 0) return 0;
-    const wrapRect = wrapEl.getBoundingClientRect();
-    const y = clientY - wrapRect.top + wrapEl.scrollTop;
-    // 表头（列映射辅助行）区域：指向这里表示不忽略任何行
-    const theadBottom = rows[0].getBoundingClientRect().top - wrapRect.top + wrapEl.scrollTop;
-    if (y <= theadBottom) return 0;
-    for (let i = 0; i < rows.length; i++) {
-      const rect = rows[i].getBoundingClientRect();
-      const top = rect.top - wrapRect.top + wrapEl.scrollTop;
-      const bottom = rect.bottom - wrapRect.top + wrapEl.scrollTop;
-      if (y >= top && y <= bottom) return i + 1;
+  /**
+   * 重新生成清单
+   *
+   * 用户每改一次选择都要重算：覆写某行可能连带改变另一行的判定（姓名裁决后再撞上库中同号记录）。
+   * 判定只有后端一份，前端绝不本地推演。
+   */
+  async function replan() {
+    const sheet = previewData;
+    if (!configValid || sheet === null) return;
+    const seq = ++planSeq;
+    isPlanning = true;
+    try {
+      const next = await ImportCommand.plan(
+        filePath,
+        sheet.name,
+        headerRows,
+        studentNoColumnIndex,
+        nameColumnIndex,
+        $state.snapshot(choices),
+      );
+      if (seq !== planSeq) return;
+      planState = next;
+    } catch (e) {
+      if (seq !== planSeq) return;
+      planState = null;
+      message = {type: Result.Error, content: "生成清单失败：" + e};
+    } finally {
+      if (seq === planSeq) isPlanning = false;
     }
-    return rows.length;
   }
 
-  function moveArrow(clientY: number) {
-    const h = computeHeaderFromY(clientY);
-    if (h !== headerRows) {
-      headerRows = h;
-      onConfigChange(); // 表头行数变化 → 之前冲突决策作废
+  async function chooseOverwrite(studentNo: string, overwrite: boolean) {
+    choices.overwrite[studentNo] = overwrite;
+    await replan();
+  }
+
+  /** 一次改完所有待决行再重算一次：逐条调用会触发 N 次 IPC，且中间的半成品计划没有意义 */
+  async function chooseOverwriteAll(overwrite: boolean) {
+    for (const row of planState?.rows ?? []) {
+      if (row.action === "Decide") choices.overwrite[row.student_no] = overwrite;
     }
+    await replan();
   }
 
-  function onArrowDown(e: PointerEvent) {
-    if (isPreviewing || isImporting) return;
-    e.preventDefault();
-    dragging = true;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    moveArrow(e.clientY);
+  async function chooseAdopt(studentNo: string, name: string) {
+    choices.adopt[studentNo] = name;
+    await replan();
   }
 
-  function onArrowMove(e: PointerEvent) {
-    if (!dragging) return;
-    moveArrow(e.clientY);
+  /** 「放弃选择」：明确告诉用户下一步该做什么，而不是让按钮无声地没反应 */
+  function giveUp() {
+    message = {
+      type: Result.Info,
+      content: "清单里已标出需要修改的行号，改完 Excel 后重新导入即可。",
+    };
   }
 
-  function onArrowUp() {
-    dragging = false;
+  function onHeaderRowsChange(rows: number) {
+    if (rows === headerRows) return;
+    headerRows = rows;
+    onConfigChange();
   }
 
   /** 表头下拉选择列角色（"" = 取消映射） */
@@ -272,41 +299,43 @@
     onConfigChange();
   }
 
-  function chooseDecision(studentNo: string, override: boolean) {
-    const next = new Map(pendingChoices);
-    if (next.get(studentNo) === override) {
-      next.delete(studentNo);
-    } else {
-      next.set(studentNo, override);
+  /** 导入成功后的那句话：写进去多少 != 文件里有多少行，差额必须说清楚 */
+  function describeImport(written: {inserted: number; restored: number; overwritten: number}): string {
+    const plan = planState;
+    if (plan !== null && plan.rows.length === 0) {
+      return "工作表里没有可导入的数据行。";
     }
-    pendingChoices = next;
-  }
+    const skipped = plan?.rows.filter((row) => row.action === "Skip" || row.action === "Retain").length ?? 0;
+    const folded = plan?.rows.filter((row) => row.action === "Duplicate" || row.action === "Rejected").length ?? 0;
 
-  function decideAll(override: boolean) {
-    const next = new Map(pendingChoices);
-    for (const s of pendingDecisions) {
-      next.set(s.student_no, override);
+    const total = written.inserted + written.restored + written.overwritten;
+    if (total === 0) {
+      return "名单里的人都已在册，没有需要写入的记录。";
     }
-    pendingChoices = next;
+    const parts = [`新增 ${written.inserted}`];
+    if (written.restored > 0) parts.push(`恢复 ${written.restored}`);
+    if (written.overwritten > 0) parts.push(`覆写 ${written.overwritten}`);
+    if (skipped > 0) parts.push(`跳过 ${skipped}`);
+    if (folded > 0) parts.push(`去重 ${folded}`);
+    return `已导入：${parts.join(" · ")}。`;
   }
 
   async function runImport() {
     // 先取出当前工作表，避免 await 之后再读派生值
     const sheet = previewData;
-    if (!configValid || isImporting || sheet === null) return;
-    // 存在待决策冲突时必须全部处理完才能导入
-    if (pendingDecisions.length > 0 && !allDecided) return;
+    if (!configValid || isImporting || isPlanning || sheet === null || planState === null) return;
+    if (hasBlockers(planState)) return;
 
-    // Tauri IPC 按 JSON 序列化，Map 需转成普通对象才能正确传递
-    const decisions = Object.fromEntries(pendingChoices);
-    // 后端只记 sheet 与解析条数，列映射与决策次数只有前端知道
+    // 后端只记 sheet 与解析条数，列映射与选择次数只有前端知道
     console.info(
       "[import] 确认导入",
       `sheet=${sheet.name}`,
       `表头=${headerRows}`,
       `学号列=${studentNoColumnIndex}`,
       `姓名列=${nameColumnIndex}`,
-      `决策=${pendingChoices.size}`,
+      `将写入=${writableCount(planState)}`,
+      `覆写决策=${Object.keys(choices.overwrite).length}`,
+      `姓名裁决=${Object.keys(choices.adopt).length}`,
     );
     isImporting = true;
     message = null;
@@ -317,46 +346,29 @@
         headerRows,
         studentNoColumnIndex,
         nameColumnIndex,
-        decisions,
+        $state.snapshot(choices),
       );
-      switch (result.type) {
-        case "Insert":
-        case "Upsert": {
-          await studentStore.load();
-          importSucceeded = true;
-          message = {
-            type: Result.Success,
-            content:
-              result.type === "Upsert"
-                ? `成功导入 ${result.data.length} 名学生（含自动恢复/覆写）`
-                : `成功导入 ${result.data.length} 名学生`,
-          };
-          await recordStore.load();
-          // 导入成功后延时 3s 自动关闭，让用户看到成功消息
-          clearAutoClose();
-          autoCloseTimer = setTimeout(requestClose, 3000);
-          break;
-        }
-        case "DuplicateInput":
-          message = {
-            type: Result.Error,
-            content: `导入数据中存在重复学号：${result.data.join("、")}，请去重后重试。`,
-          };
-          break;
-        case "Conflict":
-          message = {
-            type: Result.Warning,
-            content: `以下学号已存在活跃记录，无法导入：${result.data
-              .map((s: {student_no: string; name: string}) => `${s.student_no}（${s.name}）`)
-              .join("、")}。`,
-          };
-          break;
-        case "DecisionRequired":
-          pendingDecisions = result.data;
-          pendingChoices = new Map<string, boolean>();
-          // 冲突面板自带说明文案，无需额外弹消息
-          break;
+      if (result.type === "Blocked") {
+        // 执行时重新判定过，以新计划为准（文件或库在预览之后被改动过）
+        planState = result.data;
+        message = {type: Result.Warning, content: "还有未处理的行，本次一条都没有写入。"};
+        return;
       }
+      const outcome = result.data;
+      await studentStore.load();
+      await recordStore.load();
+      importSucceeded = true;
+      message = {
+        type: Result.Success,
+        content: describeImport({
+          inserted: outcome.inserted.length,
+          restored: outcome.restored.length,
+          overwritten: outcome.overwritten.length,
+        }),
+      };
+      // 导入成功后延时 3s 自动关闭，让用户看到成功消息
+      clearAutoClose();
+      autoCloseTimer = setTimeout(requestClose, 3000);
     } catch (e) {
       message = {type: Result.Error, content: "导入失败：" + e};
     } finally {
@@ -400,7 +412,7 @@
           <span class="step-badge">
             {#if importSucceeded}<CheckIcon size={13} />{:else}3{/if}
           </span>
-          <span class="step-label">导入</span>
+          <span class="step-label">确认并导入</span>
         </li>
       </ol>
 
@@ -457,103 +469,15 @@
                 <span class="text-subtitle">此工作表无任何数据</span>
               </div>
             {:else if previewData}
-              <div class="step2-layout">
-                <div class="table-area">
-                  <!-- svelte-ignore a11y_no_static_element_interactions -->
-                  <!-- svelte-ignore a11y_interactive_supports_focus -->
-                  <div class="preview-table-wrap" bind:this={wrapEl}>
-                    <table class="preview-table">
-                      <thead>
-                        <tr>
-                          <!-- svelte-ignore a11y_no_static_element_interactions -->
-                          <!-- svelte-ignore a11y_interactive_supports_focus -->
-                          <th
-                            class="col-arrow"
-                            role="slider"
-                            aria-label="拖动设置要忽略的表头行数"
-                            aria-valuemin={0}
-                            aria-valuemax={previewData.rows.length}
-                            aria-valuenow={headerRows}
-                            onpointerdown={onArrowDown}
-                            onpointermove={onArrowMove}
-                            onpointerup={onArrowUp}
-                            onpointercancel={onArrowUp}
-                          >
-                            {#if headerRows === 0}
-                              <ArrowFatRightIcon size={20} weight="fill" style="color: var(--color-primary)" />
-                            {/if}
-                          </th>
-                          <th class="col-rowno">#</th>
-                          {#each Array(previewData.total_columns) as _, colIndex (colIndex)}
-                            <th
-                              class:is-no-col={studentNoColumnIndex == colIndex}
-                              class:is-name-col={nameColumnIndex == colIndex}
-                            >
-                              <div class="col-head">
-                                <select
-                                  class="col-select"
-                                  class:sel-no={studentNoColumnIndex == colIndex}
-                                  class:sel-name={nameColumnIndex == colIndex}
-                                  value={studentNoColumnIndex == colIndex
-                                    ? "student_no"
-                                    : nameColumnIndex == colIndex
-                                      ? "name"
-                                      : ""}
-                                  onchange={(e) => onHeaderRoleChange(colIndex, e.currentTarget.value)}
-                                  aria-label={`第 ${colIndex + 1} 列的映射`}
-                                >
-                                  <option value="">忽略此列</option>
-                                  <option value="student_no">学号</option>
-                                  <option value="name">姓名</option>
-                                </select>
-                              </div>
-                            </th>
-                          {/each}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {#each previewData.rows as row, rowIndex (rowIndex)}
-                          <tr class:is-header={rowIndex < headerRows}>
-                            <!-- svelte-ignore a11y_no_static_element_interactions -->
-                            <!-- svelte-ignore a11y_interactive_supports_focus -->
-                            <td
-                              class="col-arrow"
-                              role="slider"
-                              aria-label="拖动设置要忽略的表头行数"
-                              aria-valuemin={0}
-                              aria-valuemax={previewData.rows.length}
-                              aria-valuenow={headerRows}
-                              onpointerdown={onArrowDown}
-                              onpointermove={onArrowMove}
-                              onpointerup={onArrowUp}
-                              onpointercancel={onArrowUp}
-                            >
-                              {#if rowIndex === headerRows - 1}
-                                <ArrowFatRightIcon size={20} weight="fill" style="color: var(--color-primary)" />
-                              {/if}
-                            </td>
-                            <td class="col-rowno">{rowIndex + 1}</td>
-                            {#each row as cell, colIndex (colIndex)}
-                              <td
-                                class:is-no-col={studentNoColumnIndex == colIndex}
-                                class:is-name-col={nameColumnIndex == colIndex}
-                              >
-                                {cell || ""}
-                              </td>
-                            {/each}
-                          </tr>
-                        {/each}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="preview-summary">
-                    <span>
-                      共 {previewData.total_rows} 行 × {previewData.total_columns} 列 · 预览前 {previewData.rows.length}
-                      行
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <PreviewTable
+                {previewData}
+                {studentNoColumnIndex}
+                {nameColumnIndex}
+                {headerRows}
+                disabled={isPreviewing}
+                onRoleChange={onHeaderRoleChange}
+                {onHeaderRowsChange}
+              />
             {:else}
               <div class="state">
                 <WarningCircleIcon size="18" />
@@ -562,87 +486,51 @@
             {/if}
           </section>
         {:else}
-          <!-- 步骤 3：导入与冲突处理 -->
+          <!-- 步骤 3：确认清单并导入 -->
           <section class="step-section">
             <div class="section-head">
               <span class="section-no">3</span>
-              <span class="section-title">导入与冲突处理</span>
-              {#if pendingDecisions.length > 0}
-                <span class="section-hint">需处理 {pendingDecisions.length} 条冲突</span>
-              {:else if isImporting}
-                <span class="section-hint">正在导入…</span>
+              <span class="section-title">确认导入清单</span>
+              {#if isPlanning}
+                <span class="section-hint">正在生成清单…</span>
+              {:else if planState}
+                <span class="section-hint">
+                  将写入 {writable} 条{planBlocked
+                    ? ` · ${pendingCount(planState) + blockedCount(planState)} 条待处理`
+                    : ""}
+                </span>
               {/if}
             </div>
 
-            {#if pendingDecisions.length > 0}
-              <div class="decide-panel">
-                <div class="decide-head">
-                  <div class="decide-title">
-                    <WarningCircleIcon size="22" />
-                    <div>
-                      <strong>发现 {pendingDecisions.length} 条学号冲突</strong>
-                      <p>以下学号存在已删除但姓名不同的记录，需逐条决策后才能导入</p>
-                    </div>
-                  </div>
-                  <div class="decide-all-group">
-                    <button type="button" class="button error" onclick={() => decideAll(true)}>全部覆盖</button>
-                    <button type="button" class="button warn" onclick={() => decideAll(false)}>全部跳过</button>
-                  </div>
-                </div>
-                <div class="decide-progress">
-                  <div class="progress-track">
-                    <div
-                      class="progress-fill"
-                      style={`width: ${pendingDecisions.length ? (decidedCount / pendingDecisions.length) * 100 : 0}%`}
-                    ></div>
-                  </div>
-                  <span class="progress-label">已决策 {decidedCount}/{pendingDecisions.length}</span>
-                </div>
-                <table class="decide-table">
-                  <thead>
-                    <tr>
-                      <th>学号</th>
-                      <th>原记录（已删除）</th>
-                      <th>处理方式</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {#each pendingDecisions as s (s.id)}
-                      <tr>
-                        <td><span class="decide-no">{s.student_no}</span></td>
-                        <td>{s.name}</td>
-                        <td>
-                          <div class="decide-actions">
-                            <button
-                              type="button"
-                              class="button error"
-                              class:chosen={pendingChoices.get(s.student_no) === true}
-                              onclick={() => chooseDecision(s.student_no, true)}
-                            >
-                              <CheckIcon size="15" />
-                              覆盖并恢复
-                            </button>
-                            <button
-                              type="button"
-                              class="button warn"
-                              class:chosen={pendingChoices.get(s.student_no) === false}
-                              onclick={() => chooseDecision(s.student_no, false)}
-                            >
-                              <XIcon size="15" />
-                              跳过
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
-              </div>
-            {:else if isImporting}
+            {#if isPlanning}
               <div class="loading-box">
                 <span class="spinner" aria-hidden="true"></span>
-                <span>正在导入…</span>
+                <span>正在生成清单…</span>
               </div>
+            {:else if planState === null}
+              <div class="state">
+                <WarningCircleIcon size="18" />
+                <span class="text-subtitle error">清单生成失败，请返回上一步重试</span>
+              </div>
+            {:else}
+              <ConflictPanel
+                plan={planState}
+                {choices}
+                disabled={isPlanning || isImporting}
+                onOverwrite={chooseOverwrite}
+                onOverwriteAll={chooseOverwriteAll}
+                onAdopt={chooseAdopt}
+                onGiveUp={giveUp}
+              />
+              <PlanTable plan={planState} />
+              {#if blockedCount(planState) > 0}
+                <div class="notice">
+                  <InfoIcon size={16} />
+                  <span class="text-subtitle">
+                    另有 {blockedCount(planState)} 行只能在 Excel 或学生管理里处理（已在清单中标红）
+                  </span>
+                </div>
+              {/if}
             {/if}
           </section>
         {/if}
@@ -684,7 +572,12 @@
         </button>
         <button type="button" class="button" onclick={requestClose} disabled={isImporting}>关闭 </button>
         {#if step > 1}
-          <button type="button" class="button" onclick={() => (step = step === 3 ? 2 : 1)} disabled={isImporting}>
+          <button
+            type="button"
+            class="button"
+            onclick={() => (step = step === 3 ? 2 : 1)}
+            disabled={isImporting || isPlanning}
+          >
             上一步
           </button>
         {/if}
@@ -696,25 +589,30 @@
             下一步
           </button>
         {:else if step === 2}
-          <button type="button" class="button yes" onclick={goImport} disabled={!configValid || isImporting}>
-            导入学生
+          <button type="button" class="button yes" onclick={goPlan} disabled={!configValid || isPlanning}>
+            {#if isPlanning}
+              <span class="spinner spinner-sm" aria-hidden="true"></span>
+            {/if}
+            生成导入清单
           </button>
         {:else}
           <button
             type="button"
             class="button yes"
             onclick={runImport}
-            disabled={!configValid || isImporting || (pendingDecisions.length > 0 && !allDecided)}
+            disabled={!configValid || isImporting || isPlanning || planState === null || planBlocked}
           >
             {#if isImporting}
               <span class="spinner spinner-sm" aria-hidden="true"></span>
               正在导入…
             {:else}
               <UploadSimpleIcon size={18} />
-              {#if pendingDecisions.length > 0}
-                导入（{decidedCount}/{pendingDecisions.length} 已决策）
-              {:else}
+              {#if planState === null || planBlocked}
                 导入学生
+              {:else if writable > 0}
+                导入 {writable} 名学生
+              {:else}
+                完成
               {/if}
             {/if}
           </button>
@@ -894,288 +792,15 @@
     }
   }
 
-  /* 步骤二：左侧配置 + 右侧预览表格 */
-  .step2-layout {
+  /* 清单下方的补充提示：不复用 .state，那个是整块空态，这里只需要一行 */
+  .notice {
     display: flex;
-    align-items: flex-start;
-    gap: var(--space-lg);
-  }
-
-  /* 预览表格：sticky 表头 + 固定首列 */
-  .table-area {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
+    align-items: center;
     gap: var(--space-xs);
-  }
-
-  .preview-table-wrap {
-    max-height: 22rem;
-    overflow: auto;
+    padding: var(--space-xs) var(--space-sm);
     border: var(--border-size-xxs) solid var(--border-color-3);
     border-radius: var(--radius-sm);
-    background: var(--color-page);
-  }
-
-  /* 表头行数指针所在列：冻结在左侧、背景不透明，滚动时仍可操控箭头 */
-  .preview-table th.col-arrow,
-  .preview-table td.col-arrow {
-    position: sticky;
-    left: 0;
-    width: 2rem;
-    min-width: 1.5rem;
-    padding: 0;
-    border: none;
-    background: var(--color-page);
-    text-align: center;
-    vertical-align: middle;
-    cursor: pointer;
-    touch-action: none;
-    z-index: var(--layer-2);
-  }
-
-  .preview-table thead th.col-arrow {
-    background: color-mix(in srgb, var(--gray-12) 5%, var(--color-page));
-    z-index: var(--layer-3);
-  }
-
-  .preview-table {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: var(--font-size-xs);
-  }
-
-  .preview-table th,
-  .preview-table td {
-    padding: var(--space-xs) var(--space-sm);
-    border-right: var(--border-size-xxs) solid var(--border-color-3);
-    border-bottom: var(--border-size-xxs) solid var(--border-color-3);
-    white-space: nowrap;
-    text-align: left;
-  }
-
-  .preview-table th:last-child,
-  .preview-table td:last-child {
-    border-right: none;
-  }
-
-  .preview-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  .preview-table thead th {
-    position: sticky;
-    top: 0;
-    z-index: var(--layer-2);
-    background: color-mix(in srgb, var(--gray-12) 5%, var(--color-page));
-    color: var(--text-color-primary);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .preview-table th.col-rowno,
-  .preview-table td.col-rowno {
-    position: sticky;
-    left: 1.5rem; /* 让出左侧表头行数指针列 */
-    width: var(--size-lg);
-    min-width: var(--size-lg);
-    border-left: var(--border-size-xxs) solid var(--border-color-3); /* 与指针列分隔 */
-    text-align: center;
     color: var(--text-color-secondary);
-    background: var(--color-page);
-    z-index: var(--layer-1);
-  }
-
-  .preview-table thead th.col-rowno {
-    z-index: var(--layer-3);
-    background: color-mix(in srgb, var(--gray-12) 5%, var(--color-page));
-  }
-
-  .preview-table tbody tr.is-header td {
-    background: color-mix(in srgb, var(--gray-12) 5%, var(--color-page));
-    color: var(--text-color-secondary);
-  }
-
-  .preview-table tbody td.is-no-col {
-    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-page));
-  }
-
-  .preview-table tbody td.is-name-col {
-    background: color-mix(in srgb, var(--green-6) 10%, var(--color-page));
-  }
-
-  .preview-table thead th.is-no-col {
-    background: color-mix(in srgb, var(--color-primary) 8%, color-mix(in srgb, var(--gray-12) 5%, var(--color-page)));
-  }
-
-  .preview-table thead th.is-name-col {
-    background: color-mix(in srgb, var(--green-6) 10%, color-mix(in srgb, var(--gray-12) 5%, var(--color-page)));
-  }
-
-  /* 表头：列号 + 内容预览 + 单一角色下拉 */
-  .col-head {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-xxs);
-    min-width: var(--size-xl);
-  }
-
-  .col-select {
-    width: 100%;
-    padding: var(--space-xxs) var(--space-xs);
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-    transition:
-      border-color var(--transition-duration-fast) var(--transition-ease),
-      background-color var(--transition-duration-fast) var(--transition-ease),
-      color var(--transition-duration-fast) var(--transition-ease);
-  }
-
-  .col-select.sel-no {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-page));
-    color: var(--color-primary);
-    font-weight: var(--font-weight-medium);
-  }
-
-  .col-select.sel-name {
-    border-color: var(--green-6);
-    background: color-mix(in srgb, var(--green-6) 12%, var(--color-page));
-    color: var(--green-6);
-    font-weight: var(--font-weight-medium);
-  }
-
-  /* 预览摘要 + 图例 */
-  .preview-summary {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-    font-size: var(--font-size-xs);
-    color: var(--text-color-secondary);
-  }
-
-  /* 冲突决策区：暖色面板，与预览表格明显区分 */
-  .decide-panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-    padding: var(--space-md);
-    border: var(--border-size-xxs) solid color-mix(in srgb, var(--color-warn) 45%, var(--border-color-3));
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--color-warn) 7%, var(--color-page));
-    box-shadow: var(--shadow-sm);
-  }
-
-  .decide-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-  }
-
-  .decide-title {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-xs);
-    min-width: 0;
-  }
-
-  .decide-title strong {
-    display: block;
-    font-size: var(--font-size-sm);
-    color: var(--text-color-primary);
-  }
-
-  .decide-title p {
-    margin: var(--space-xxs) 0 0;
-    font-size: var(--font-size-xs);
-    color: var(--text-color-secondary);
-  }
-
-  .decide-all-group {
-    display: flex;
-    gap: var(--space-xs);
-    flex-shrink: 0;
-  }
-
-  .decide-progress {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-  }
-
-  .progress-track {
-    flex: 1;
-    height: var(--space-xs);
-    border-radius: var(--radius-round);
-    background: color-mix(in srgb, var(--gray-12) 8%, transparent);
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    border-radius: var(--radius-round);
-    background: var(--color-primary);
-    transition: width var(--transition-duration-md) var(--transition-ease);
-  }
-
-  .progress-label {
-    font-size: var(--font-size-xs);
-    color: var(--text-color-secondary);
-    white-space: nowrap;
-  }
-
-  .decide-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  .decide-table th,
-  .decide-table td {
-    padding: var(--space-xs) var(--space-sm);
-    text-align: left;
-    border-bottom: var(--border-size-xxs) solid var(--border-color-3);
-  }
-
-  .decide-table thead th {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--text-color-secondary);
-  }
-
-  .decide-table tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  .decide-table tbody tr {
-    transition: background-color 100ms var(--transition-ease);
-  }
-
-  .decide-table tbody tr:hover {
-    background: color-mix(in srgb, var(--gray-12) 4%, transparent);
-  }
-
-  .decide-no {
-    font-weight: var(--font-weight-medium);
-  }
-
-  .decide-actions {
-    display: flex;
-    gap: var(--space-xs);
-  }
-
-  /* 已决策的那一个：描边 + 加粗。进度只报"已决策 N/M"，
-     不看具体哪条就不知道这一行的两个按钮里选了哪个 */
-  .decide-actions .button.chosen {
-    outline: var(--border-size-xs) solid var(--color-primary);
-    outline-offset: 1px;
-    font-weight: var(--font-weight-bold);
   }
 
   /* 结果消息：按类型着色 */
