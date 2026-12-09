@@ -1,4 +1,5 @@
 export * as AttendanceStatusCommand from "./attendanceStatus";
+export * as ClassCommand from "./class";
 export * as AppInfoCommand from "./app_info";
 export * as AppPathsCommand from "./app_paths";
 export * as HelpCommand from "./help";

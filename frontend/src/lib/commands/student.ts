@@ -37,6 +37,13 @@ export async function restore(ids: bigint[]) {
   }));
 }
 
+export async function setClass(ids: bigint[], classId: bigint) {
+  return await invoke<StudentTable[]>("student_batch_set_class", {
+    ids: ids,
+    classId: classId,
+  });
+}
+
 export async function expose(path: string, ids: bigint[]) {
   void (await invoke<null>("student_export", {
     path: path,
