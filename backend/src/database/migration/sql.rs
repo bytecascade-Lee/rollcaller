@@ -28,6 +28,11 @@ pub(crate) const MIGRATIONS: &[SqlMigration] = &[
         name: "convert timestamp columns to iso8601",
         sql: include_str!("../../../../resources/database/migrations/V40__convert-timestamp-columns-to-iso8601.sql"),
     },
+    SqlMigration {
+        version: 50,
+        name: "add class and tag",
+        sql: include_str!("../../../../resources/database/migrations/V50__add-class-and-tag.sql"),
+    },
 ];
 
 /// 规范化：去 BOM、CRLF -> LF、去掉文件末尾的空行
@@ -50,6 +55,7 @@ mod tests {
         (20, "177aaf77820dbb74f48bcd5b8d63b54083352a02079244a800a4926e00760ce1"),
         (30, "cdd1e6e2fe4ccc78e258ed456e3004171f5d1ebf41dcc5c599dec084cda63e93"),
         (40, "6dfdb82d363f5f736cd3c2d53d3f2f15686fc1940a2401d65e545aab73715e1e"),
+        (50, "352d4c40f63c9edac1fdcf8e74bceabf09027b97d21fe5478f7b540d4a299612"),
     ];
 
     #[test]

@@ -1,0 +1,64 @@
+-- 班级与标签
+
+-- 班级表
+CREATE TABLE IF NOT EXISTS classes
+(
+    id          INTEGER PRIMARY KEY,
+    name        TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+    color       TEXT    NOT NULL DEFAULT '#868e96',
+    is_archived INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT    NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+-- 默认班级
+INSERT OR IGNORE INTO classes (id, name, color)
+VALUES (0, 'DEFAULT', '#868e96');
+
+-- 标签表
+CREATE TABLE IF NOT EXISTS tags
+(
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    color      TEXT NOT NULL DEFAULT '#868e96',
+    created_at TEXT NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+-- 学生标签表
+CREATE TABLE IF NOT EXISTS student_tags
+(
+    student_id INTEGER NOT NULL REFERENCES students (id) ON DELETE CASCADE,
+    tag_id     INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    PRIMARY KEY (student_id, tag_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_tags_tag ON student_tags (tag_id);
+
+ALTER TABLE students
+    ADD COLUMN class_id INTEGER NOT NULL DEFAULT 0
+        REFERENCES classes (id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS idx_students_class_id ON students (class_id);
+
+ALTER TABLE records
+    ADD COLUMN class_id INTEGER NOT NULL DEFAULT 0
+        REFERENCES classes (id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS idx_records_class ON records (class_id, rollcall_at DESC);
+
+-- 遗留记录分界线
+INSERT OR IGNORE INTO app_meta (key, value)
+VALUES ('legacy_records_no_class_before', STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'));
+
+-- 学生第一次换班时，把处于「默认班级」的旧记录同步到新班级
+CREATE TRIGGER IF NOT EXISTS trg_students_sync_legacy_records
+    AFTER UPDATE OF class_id
+    ON students
+    WHEN NEW.class_id <> OLD.class_id
+BEGIN
+    UPDATE records
+    SET class_id   = NEW.class_id,
+        updated_at = STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE student_id = NEW.id
+      AND class_id = 0
+      AND rollcall_at < (SELECT value FROM app_meta WHERE key = 'legacy_records_no_class_before');
+END;
