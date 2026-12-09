@@ -6,6 +6,11 @@
 
 按 Git 标签 / commit 范围导出 Markdown，默认取「最新标签..HEAD」，仓库没有任何标签时从根提交开始。
 
+分组策略：
+    - 主线上（--first-parent）的每个 merge commit 作为二级标题
+    - 该 merge 引入的分支提交（`M^1..M`）作为其下的三级标题
+    - 未归属任何 merge 的提交汇总到「直接提交」二级标题
+
 用法:
     uv run ./scripts/tool/generate_commit_message.py                      # 最新标签..HEAD，无标签则 --root
     uv run ./scripts/tool/generate_commit_message.py -a                   # --root..HEAD（所有提交）
@@ -15,21 +20,22 @@
 """
 
 import argparse
+import re
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from cli import git
-from cli.git import TOOL
-from cli.tool import Timeout
 from common.constant.paths import DOCS_DIR
 from common.logger import error, info, success
 from util import fs
-from util.str_format import display_width, padding
 
 OUT_DIR = DOCS_DIR / "changes"
+
+# `Merge branch 'xxx'` / `Merge branch "xxx" into yyy`
+_MERGE_BRANCH_PATTERN = re.compile(r"Merge branch ['\"]([^'\"]+)['\"]")
 
 
 class ChangelogError(Exception):
@@ -41,20 +47,18 @@ class Commit:
     """一条 git log 记录：只承载值，渲染版式归本工具"""
 
     commit_hash: str
-    commit_time: datetime
     subject: str = ""
     body: str = ""
-    author: str = "unknown"
-    email: str = "unknown"
+    abbreviated_hash: str = field(init=False)
 
     def __post_init__(self) -> None:
         if not self.commit_hash:
             raise ValueError("commit_hash 不能为空")
+        object.__setattr__(self, "abbreviated_hash", self.commit_hash[git.ABBREVIATED_HASH_SLICE])
 
-    @property
-    def abbreviated_hash(self) -> str:
-        """短哈希的宽度由 git 层约定，不在这里另立一份"""
-        return self.commit_hash[git.ABBREVIATED_HASH_SLICE]
+
+# 分组结果的元素：(merge 提交, 该 merge 引入的提交列表)
+MergeGroup = tuple[Commit, list[Commit]]
 
 
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -71,22 +75,9 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
   %(prog)s -s v0.1.0 -e v0.2.0     # v0.1.0..v0.2.0 (不包含 v0.1.0, 包含 v0.2.0)
         """,
     )
-    parser.add_argument(
-        "-a",
-        "--all",
-        action="store_true",
-        help="生成所有提交 (--root..HEAD)，忽略 -s/-e",
-    )
-    parser.add_argument(
-        "-s",
-        "--start",
-        help="起始标签/commit (不包含自身)",
-    )
-    parser.add_argument(
-        "-e",
-        "--end",
-        help="结束标签/commit (包含自身)",
-    )
+    _ = parser.add_argument("-a", "--all", action="store_true", help="生成所有提交，忽略 -s/-e")
+    _ = parser.add_argument("-s", "--start", help="起始 tag/commit (不包含)")
+    _ = parser.add_argument("-e", "--end", help="结束 tag/commit (包含)")
     return parser.parse_args(argv)
 
 
@@ -95,13 +86,6 @@ def _require_ref(ref: str, flag: str) -> str:
     if not git.try_rev_parse(ref):
         raise ChangelogError(f"无法解析 {flag} 的 {ref!r}，请确认标签或 commit hash 是否存在")
     return ref
-
-
-def _latest_tag() -> str | None:
-    """按创建时间取最新标签；仓库没有标签时返回 None"""
-    args = ["tag", "--sort=-creatordate"]
-    output = TOOL.text(args, timeout=Timeout.NORMAL)
-    return output.splitlines()[0] if output else None
 
 
 def _resolve_range(start: str | None, end: str | None, *, all_commits: bool) -> tuple[str, str]:
@@ -126,31 +110,26 @@ def _resolve_range(start: str | None, end: str | None, *, all_commits: bool) -> 
         _require_ref(end, "--end")
 
     if start is None and end is None:
-        latest = _latest_tag()
+        latest = git.latest_tag()
         return (latest, "HEAD") if latest else ("root", "HEAD")
 
     return start or "root", end or "HEAD"
 
 
-def _log_commits(start: str, end: str) -> list[Commit]:
-    """读取 (start, end] 区间的提交，按时间升序"""
+def _range_spec(start: str, end: str) -> str:
+    """把归一后的 (start, end) 转换成 `git log` / `git rev-list` 的 range 参数"""
     if start != "root":
-        range_spec = f"{start}..{end}"
-    elif end == "HEAD":
-        range_spec = "--root"
-    else:
-        range_spec = end
+        return f"{start}..{end}"
+    if end == "HEAD":
+        return "--root"
+    return end
 
-    # %H=完整 hash  %ct=committer 时间(Unix 秒)  %s=标题  %b=正文
-    # %an=作者名    %ae=作者邮箱
+
+def _log_commits(start: str, end: str) -> list[Commit]:
+    """读取 (start, end] 区间内的所有提交，按时间升序"""
+    # %H=完整 hash  %s=标题  %b=正文
     # \x00 分隔字段，\x01 分隔提交
-    args = [
-        "log",
-        range_spec,
-        "--pretty=format:%H%x00%ct%x00%s%x00%b%x00%an%x00%ae%x01",
-        "--reverse",
-    ]
-    output = TOOL.text(args, timeout=Timeout.NORMAL)
+    output = git.log_commits(_range_spec(start, end))
     if not output:
         return []
 
@@ -159,64 +138,117 @@ def _log_commits(start: str, end: str) -> list[Commit]:
         if not block:
             continue
         parts = block.split("\x00")
-        if len(parts) < 6:
+        if len(parts) < 3:
             continue
-        commit_hash, ts, subject, body, author, email = parts[:6]
-
+        commit_hash, subject, body = parts[:3]
         commits.append(
             Commit(
                 commit_hash=commit_hash.strip(),
-                commit_time=datetime.fromtimestamp(int(ts), tz=UTC),
                 subject=subject,
                 body=body,
-                author=author,
-                email=email,
             )
         )
-
-    commits.sort(key=lambda item: item.commit_time)
     return commits
 
 
-def _render_commit(commit: Commit) -> str:
-    """把单个提交渲染为 changelog 中的一个条目"""
-    left1 = f"Abbreviated hash: {commit.abbreviated_hash}"
-    left2 = f"Author: {commit.author}"
-    width = max(display_width(left1), display_width(left2))
+def _list_mainline_merges(start: str, end: str) -> list[str]:
+    """按第一父链列出区间内的 merge commit hash（时间升序）"""
+    return git.log_mainline_merges(_range_spec(start, end))
 
-    lines = [
-        f"### {commit.subject}",
-        f"> {padding(left1, width)}  |  At: {commit.commit_time.astimezone()}  ",
-        f"> {padding(left2, width)}  |  Email: {commit.email}",
-        commit.body.strip(),
+
+def _list_branch_hashes(merge_hash: str) -> set[str]:
+    """列出 `merge_hash^1..merge_hash` 的提交 hash（含 merge 自身，调用方负责排除）"""
+    return set(git.rev_list(f"{merge_hash}^1..{merge_hash}"))
+
+
+def _branch_name(subject: str) -> str:
+    """从 merge 提交的标题里提取分支名；匹配不到时回退到整个标题"""
+    match = _MERGE_BRANCH_PATTERN.search(subject)
+    return match.group(1) if match else subject
+
+
+def _group_commits(commits: Sequence[Commit], start: str, end: str) -> tuple[list[MergeGroup], list[Commit]]:
+    """
+    按主线 merge 分组，返回 (merge 组列表, 未归属的提交列表)。
+
+    - 主线上每个 merge commit 是一个二级标题
+    - `M^1..M` 与区间内提交的交集作为该组的三级标题
+    - 同一提交被多个 merge 认领时，按 merge 出现顺序先到先得
+    - 剩余未被认领的提交（含游离的子 merge）归入「直接提交」
+    """
+    by_hash = {c.commit_hash: c for c in commits}
+    merge_hashes = _list_mainline_merges(start, end)
+
+    claimed: set[str] = set(merge_hashes)
+    groups: list[MergeGroup] = []
+
+    for merge_hash in merge_hashes:
+        merge_commit = by_hash.get(merge_hash)
+        if merge_commit is None:
+            continue
+        branch_hashes = _list_branch_hashes(merge_hash) - claimed
+        members = [c for c in commits if c.commit_hash in branch_hashes]
+        claimed.update(m.commit_hash for m in members)
+        groups.append((merge_commit, members))
+
+    direct = [c for c in commits if c.commit_hash not in claimed]
+    return groups, direct
+
+
+def _render_commit(commit: Commit, index: int) -> str:
+    """把单个提交渲染为三级标题条目"""
+    parts = [
+        f"### {index}. {commit.subject}\t`{commit.abbreviated_hash}`\n\n",
     ]
-    return "\n".join(lines)
+    body = commit.body.strip()
+    if body:
+        parts.append(f"{body}\n")
+    return "".join(parts)
 
 
-def _render_markdown(commits: Sequence[Commit], start: str, end: str) -> str:
+def _render_markdown(
+    groups: Sequence[MergeGroup],
+    direct: Sequence[Commit],
+    start: str,
+    end: str,
+    total: int,
+) -> str:
     """生成 Markdown 内容"""
     generated_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
-    lines = [
-        "# 提交日志\n\n",
-        f"**生成时间**: {generated_at}  \n",
+    out: list[str] = [
+        "# 提交日志\n",
+        f"\n**生成时间**: {generated_at}  \n",
         f"**当前分支**: {git.current_branch()}  \n",
         f"**版本范围**: {start} → {end}  \n",
-        f"**提交总数**: {len(commits)}\n",
+        f"**提交总数**: {total}\n",
         "\n---\n",
     ]
 
-    if not commits:
-        lines.append("\n## 无提交\n")
-        lines.append(f"\n在范围 `{start} -> {end}` 内没有新的变更。\n")
-        return "".join(lines)
+    if total == 0:
+        out.append("\n## 无提交\n")
+        out.append(f"\n在范围 `{start} -> {end}` 内没有新的变更。\n")
+        return "".join(out)
 
-    lines.append("\n## 提交列表\n")
-    for idx, commit in enumerate(commits, start=1):
-        lines.append(_render_commit(commit))
-        if idx != len(commits):
-            lines.append("\n\n---\n\n")
+    for merge_index, (merge_commit, members) in enumerate(groups, start=1):
+        out.append(f"\n## {merge_index}. {_branch_name(merge_commit.subject)}\t`{merge_commit.abbreviated_hash}`\n")
+        body = merge_commit.body.strip()
+        if body:
+            out.append(f"\n{body}\n")
+        if members:
+            for commit_index, member in enumerate(members, start=1):
+                out.append("\n")
+                out.append(_render_commit(member, commit_index))
+        else:
+            out.append("\n_该合并未引入范围内的其他提交_\n")
+        out.append("\n---\n")
 
-    return "".join(lines)
+    if direct:
+        out.append("\n## 直接提交\n")
+        for index, commit in enumerate(direct, start=1):
+            out.append("\n")
+            out.append(_render_commit(commit, index))
+
+    return "".join(out)
 
 
 def _save(content: str, start: str, end: str) -> Path:
@@ -239,8 +271,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     commits = _log_commits(start, end)
     info(f"在该范围内共找到 {len(commits)} 个提交")
 
-    info("准备生成 Markdown 内容......")
-    content = _render_markdown(commits, start, end)
+    groups, direct = _group_commits(commits, start, end)
+    info(f"识别到 {len(groups)} 个主线合并，{len(direct)} 个直接提交")
+
+    info("准备生成 Markdown 内容...")
+    content = _render_markdown(groups, direct, start, end, len(commits))
     info(f"已生成 {len(content)} 个字符的 Markdown")
 
     path = _save(content, start, end)
