@@ -69,3 +69,13 @@ pub async fn student_batch_restore(ids: Vec<i64>) -> Result<(), String> {
         .await
         .map_err(|e| ipc_err("student_batch_restore", e))
 }
+
+/// 批量修改班级
+#[tauri::command]
+pub async fn student_batch_set_class(ids: Vec<i64>, class_id: i64) -> Result<Vec<StudentTable>, String> {
+    let _timer = IpcTimer::new("student_batch_set_class");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_batch_set_class", e))?;
+    student::set_class(&rb, ids, class_id)
+        .await
+        .map_err(|e| ipc_err("student_batch_set_class", e))
+}
