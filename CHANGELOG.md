@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ## Table of Contents
 
+- [0.9.0](#0-9-0) — Import plan review with deleted-student restore, credential store, unified dialog system, NSIS trilingual wizard, Rust edition 2024.
 - [0.8.6](#0-8-6) — Pinned manifest digests for auto-update, logger package with retention, third-party license page, updater decision rewrite.
 - [0.8.5](#0-8-5) — ISO 8601 timestamps (V40 migration), export status-code fix, routing and toolchain rework.
 - [0.8.4](#0-8-4) — Republish of 0.8.3 content, release job dependency fix.
@@ -26,6 +27,89 @@ All notable changes to this project will be documented in this file.
 - [0.2.0](#0-2-0) — Click-outside/positioning utils, export modes/feedback, UI polish.
 - [0.1.0](#0-1-0) — First stable: CSS design system, components, rollcall engine.
 - [0.1.0-rc.1](#0-1-0-rc1) — Initial RC: core architecture, CRUD, import/export, SQLite, Svelte.
+
+## 0.9.0 {#0-9-0}
+
+### Breaking Changes
+
+- 运行形态模型重命名：`AppMode` → `AppForm`，`Installer` → `Distribution`（新增 `Portable` 变体），`AppForm` 收敛为 `Develop` / `Production(Distribution)`；`app_mode` 命令更名 `app_form`，`AppPaths.mode`、`current_mode`、`detect_mode` 一并改为 `form` 命名。调用方改取 `.form`，`types/AppForm.ts` 与 `Installer.ts` 已删除，不再由 ts-rs 导出
+- CLI 参数模型重写：`Invocation` 改为 `Command` / `Gui(Launch)` 枚举，`--` 之后一律作为更新重启转发的继承参数，`--mode` 命令退役，帮助文本由 `SPECS` 命令表生成；`parse` 收 `OsString`，非 UTF-8 参数不再 panic
+- 导入契约变更：`import_excel` 入参改为 `ImportChoices`、返回 `ImportResult`，新增只读的 `plan_import`；删除 `StudentBatchCreateResult` 与 `service::student::batch_create`，落库职责迁至 `service/import` 的 classify / apply 两步
+- 样式体系替换：删除 `overlay.css` 与 `popup.css`，弹窗统一 `.dialog`（新增 `dialog.css`）、锚点浮层统一 `.popover`（新增 `popover.css`）；字段改双列网格，`.field-label` 收敛为 `.field .label`，页内工作区不再复用 `.dialog`
+- 更新清单新增 `pacman` 槽：`Payloads` 由八槽扩为九槽，`Kind` 新增 `PACMAN`（Linux 下扩展名 `.pkg.tar.zst`），清单 schema、`docs/schema/latest-manifest.schema.json` 与槽名一致性测试同步
+- 前端日志链路替换：移除 `tauri-plugin-tracing` / `@fltsci/tauri-plugin-tracing` 与 `tracing:allow-log` 权限，改由 `logger_write` / `logger_<level>` 命令转发；`logger_set_level` 入参由字符串改为 `LogLevel` 枚举
+- 后端升级至 Rust edition 2024，`repo/` 全部函数参数由 `&mut RBatisTxExecutor` 改为 `&dyn Executor`，写操作统一走 `database::tx::write`
+- 发布产物契约变更：删除按命名规则反推的 `discover`，`release/assets.py::load` 只认构建期写出的 `assets/artifacts-<triple>.jsonl`，缺件或目录内有多余文件直接失败
+
+### Added
+
+- 新增 `credential` 模块：`SecretStore` trait（`set` / `get` / `get_required` / `delete` / `compare`）、`KeyringStore` 与 `MemoryStore` 两种实现，Windows 凭据管理器 / macOS 钥匙串 / Linux Secret Service 三后端按 `target_os` 静态分发；值以 `SecretString` 返回（析构归零、`Debug` 脱敏、常量时间比较），`CREDENTIAL_SERVICE` 以 `LazyLock<Result<..>>` 惰性打开，失败只尝试一次
+- 新增本机身份标识 `state/identity.rs`：UUID v4 落盘、查询与重置命令、启动日志身份行；`bootstrap` 拆为同步 `prepare` 与异步 `init`，目录创建聚合上报
+- 新增已删除学生恢复：`student_list_deleted` 命令、`deletedStudentStore`（带加载互斥）、`RestoreStudents.svelte` 与工具栏恢复入口（有已删除项才渲染），恢复后同步刷新学生与点名记录
+- 新增导入预检清单体系：`enums/import.rs`（`RowAction` / `PlanRow` / `ImportPlan` / `ImportChoices` / `ImportOutcome` / `ImportResult`）、`service/import/classify.rs`（纯判定）与 `apply.rs`（单事务写入新增 / 恢复 / 覆写三类行）、前端同义镜像 `import/plan-meta.ts`
+- 新增导入向导组件：`PreviewTable.svelte`（工作表预览、列映射、拖拽左侧箭头设置忽略表头行数）、`PlanTable.svelte`、选项卡式清单分类审阅、姓名分歧分组选择、需先修正行与已删除异名冲突表格
+- 新增页内全屏工作区形态：导入向导改为覆盖整页的 `.workspace`（同底色、无遮罩无阴影），配合 `leaveGuard` 离开确认与 `messageStore.confirm()` 一问一答，被盖住的工具栏与表格靠 `inert` 断焦点
+- 新增更新残留回收 `updater/retention.rs`：启动时清理暂存、下载碎片（30 分钟宽限）、安装包（保留当前版本与相邻版本）、备份、会话配置（30 天且永远留最新一份）、更新器 bin 与日志
+- 新增 WebView2 缓存回收 `cache/retention.rs`：默认 7 天间隔、256 MiB 上限，以 `pruned` 标记记录上次清理，超限整目录删除重建，时钟回拨与标记丢失各有兜底
+- 新增 `ROLLCALLER_UPDATE_SOURCE` 环境变量切换更新源（取值 `github` 时走 GitHub，其余回退 CNB），开发形态仍固定 `Local`
+- 新增导出列宽估算 `export/width.rs`：按字号与全 / 半角比例估算显示宽度并统一写回，替代 `Worksheet::autofit()`（其字符宽度表把非 ASCII 一律按 8 像素计）；点名时间改用 Excel 原生日期格式，备注列启用换行
+- 新增 IPC 计时 `IpcTimer`：32 个 async 命令首行挂载（早于连接池取用），Drop 记录耗时并汇总到 `CommandTiming` 注册表；新增守卫测试扫描 `cmd/*.rs`，防止新增命令漏挂
+- 新增前端日志桥 `commands/console.ts`：拦截 `console.*`、参数展开为单行、超 2000 字符截断、循环引用替换、解析 JS 调用点，并注册 `error` / `unhandledrejection` 全局处理器
+- 新增 `process_exit` 命令：主窗口 `CloseRequested` 阻止默认关闭改走 `finish_and_exit`，强制更新弹窗提供「退出应用」入口
+- 新增 CLI 能力：`SPECS` 命令表、`Launch` 继承参数、`parse_or_exit` 统一输出入口、`--doctor` 三档自检（`Ok` / `Warn` / `Fail`，新增 WebView2 运行时版本、数据卷剩余空间、日志目录统计与 WebView2 缓存占用）、Ctrl+C / Ctrl+Break 中断接管（第二次中断直接退出）
+- 新增构建态 `cfg(mode = "dev" / "prod")` 与 `config::mode`（`IS_PROD` / `MODE`），替代 `debug_assertions` 与运行期 `profile()`
+- 新增数据库统一事务出口 `database::tx::write`（成功提交、失败回滚、回滚失败只记日志不覆盖原始错误）；新增 `pool::fixture` 测试夹具与测试目录 `test.json` 运行元数据
+- 新增脚本域包：`licenses/`（rules / spdx / components / scan / render）与 `routing/`（nodes / handle / app / help）拆分原 `codegen/` 单文件；新增 `util/fs.write_if_changed` 按字节比对跳过无变化写入，避免 cargo dep-info 误判重编
+- 新增发布脚本：`release/section.py`（章节抽取唯一实现，另含 `local_marker` / `draft_marker` 占位文本）、`release/release_body.py`（按源渲染发布页正文）、`build/artifact_manifest.py`、`release/assets.py::load`、`backfill.py`（校验 / 回填 / `-e` 发布后自检）、`outdated.py`
+- 新增 CI 复合动作：`setup/{node,rust,uv,cnb}`、`platform/{linux,windows}` 与按布尔开关编排的 `setup`；`quality-gate` 与 `release` 改用复合动作
+- 新增前端交互：列表刷新不再清空表格（`loadedOnce`）、空态补图标 / 标题 / 主操作、考勤格触摸反馈与变更高亮、侧栏滑动指示块、帮助树内部蓝条与折叠动画、工具栏图标分组与分隔线、表格斑马纹、编辑记录备注多行
+- 新增 NSIS 三语安装向导（简体中文 / 繁体中文 / English，89 个键 + `^Name`），补齐 `languages` 配置、语言选择器与卸载删除用户数据钩子 `delete-user-data.nsh`
+- 新增帮助文档：版本更新四页（检查与安装 / 自动检查 / 手动更新与回滚 / 失败处理）、命令行选项页、恢复已删除学生页
+- 新增 `just` 命令：`backfill`（合并原 `backfill-versions` 与 `verify-release`）、`outdated`、`gen-code` / `gen-diff`（原 `generate` / `export`）
+
+### Changed
+
+- 弹窗与浮层重构：添加 / 编辑 / 删除 / 消息 / 导出 / 记录编辑等弹窗统一 `.dialog` 结构，错误与冲突提示改为字段下方内联并补 `aria-invalid` / `aria-describedby`，遮罩关闭改用 `target === currentTarget` 判定
+- 更新弹窗按阶段重排：抽出阶段标题、版本迁移串与次要行，错误区改告警卡片并按检查 / 下载 / 安装区分文案，下载进度改为按钮内水位进度槽，正文成为唯一滚动容器、按钮组钉底；更新说明改按 Markdown 正文渲染并放宽弹窗宽度
+- 日志：`LogLevel` 枚举（trace / debug / info / warn / error / off）统一格式器配色、策略解析与前端字面量；`webview` target 不打印 Rust 文件行，改打印 JS 调用点；debug 构建不做日志回收
+- 清单与索引：`versions_index.reconcile` 以线上索引为准对齐本地（线上覆盖 `manifests` 与 `severity`，本地独有待发布占位原样保留），`write` 输出改 2 空格缩进并补末行换行
+- 发布页正文按源各渲染一份：下载表格按 OS × 架构组织、直链按源拼、构建信息列出标签 / 提交 / 目标 / 更新级别 / 发布时间，开发者变更默认折叠，正文超建议长度告警、超硬上限报错
+- 学生与记录列表的选择集改为按存在性派生，表头全选只作用于当前可见行；删除 / 新增 / 恢复学生后同步点名记录列表
+- 依赖：`tauri` 2.12 → 2.13、`vite` 升级至 8、TypeScript 升级至 5.9、`zip` 8.6 → 9.9.0、`jiff` 0.2 → 1.0.3、`rbatis` 4.9.8 → 4.9.11、`fastapi` 0.141 → 0.165、`uvicorn` 0.52 → 0.55、`ruff` 0.17.5 → 0.17.6
+- 配置：`tauri.conf.json5` → `tauri.conf.json`（移除 `config-json5` 特性），打包图标与目标下放到平台覆盖文件；`windows_subsystem` 由 `not(debug_assertions)` 改为 `mode = "prod"`
+- 文件命名：`repo/` 去 `repo` 后缀、`database/` 去 `database` 前缀、`util/` 去 `util` 后缀；`components/` 下 `record-history` 与 `student-management` 移入 `app/`
+- 开发库配置解析改用 `config` 库读取 `[env]` 表，替换手写字符串提取；`tauri dev` 超时档位改为不限时
+
+### Fixed
+
+- 修复点名页空名单越界：`students[0].name` 在「记录先返回、名单仍在加载」时取到 `undefined` 抛错，改为 currentName / 加载中 / 空名单三态分支
+- 修复备注列两行截断写在 `td` 上导致表格结构塌陷；清理 `scrollbar-color` 单值与不存在的 `scrollbar-track-color`；`@keyframes spin` 移出组件 scoped style，恢复更新按钮动画
+- 修复冲突决策按钮 `class:chosen` 只有引用没有样式，逐条决策后看不出选中项
+- 修复删除学生后点名记录残留、新增或恢复学生后记录列表滞后：新增 `record_get_by_student_nos` 按学号回查并增量更新
+- 修复导出浮层在 0 条时静默返回、`isExporting` 从未置位导致可重复触发；补「图标 + 文本」状态行与筛选后 0 条的入口守卫
+- 修复 GUI 子系统下父控制台未附着：`-h` / `-v` / `--doctor` 在终端无任何输出，`rebind_stdout` 补回 `AttachConsole(ATTACH_PARENT_PROCESS)`
+- 修复非 debug 构建下日志回收报告变量作用域错误导致的编译失败
+- 修复 NSIS：卸载未删除真实用户数据目录（`$LOCALAPPDATA\serene\rollcaller`）、语言包双 BOM 致 makensis 报 Invalid command、缺 `languages` 配置致语言选择器不出现、`$(^Name)` 不随界面语言、publisher 由 `Serene Lee` 改回 `Serene` 以修复升级时卸载旧版本失败
+- 修复 NSIS 安装参数拼装顺序：自定义开关排在 `/ARGS` 之前、`/D=` 固定命令行末尾，无继承参数时不再下发裸 `/ARGS --`（旧版会解析到 `--` 退 2）
+- 修复强制更新弹窗无法关闭：`inert` 从 `.shell` 下移到侧边栏、内容区与底栏，标题栏保持可交互
+- 修复更新弹窗正文滚动条反复闪烁、按钮不贴底、发布日期未格式化、「重启并更新」文案顺序
+- 修复打开更新弹窗前未过离开守卫、导入工作区写成页面根的兄弟导致定位基准退化为视口
+- 修复按学号查询命令使用 snake_case 参数名导致 Tauri 调用失败
+- 修复测试数据库连接池用例与测试目录命名，测试数据根隔离到 `data/test/{uuid}`
+
+### Removed
+
+- 移除 `tauri-plugin-tracing` / `@fltsci/tauri-plugin-tracing` 依赖与 `tracing:allow-log` 权限
+- 移除 `overlay.css` / `popup.css`、`codegen/third_party_licenses.py` / `routing_entries.py`、`release/release_notes.py` / `changelog.py` / `release/local.py`
+- 移除 `StudentBatchCreateResult`、`service::student::batch_create`、`release/assets.py::discover`、`--mode` 命令、`types/AppForm.ts` 与 `Installer.ts`
+- 移除未使用依赖 `serde_yaml`、`regex` 与 `[build-dependencies]` 中的 `jiff`
+
+### Security
+
+- `zip` 升级至 9.9.0（连带 `calamine` 0.39.0 与 `rust_xlsxwriter` 0.105.0），解决 GitHub 安全告警 #23 – #27
+- `minimatch` 升级至 11.0.10
+
+---
 
 ## 0.8.6 {#0-8-6}
 
