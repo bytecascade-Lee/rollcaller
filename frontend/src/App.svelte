@@ -25,11 +25,12 @@
   import RollcallPage from "$pages/RollcallPage.svelte";
   import RecordHistoryPage from "$pages/RecordHistoryPage.svelte";
   import StudentManagementPage from "$pages/StudentManagementPage.svelte";
-  import {ClockCounterClockwiseIcon, DiceFourIcon, ListBulletsIcon, QuestionIcon, UsersIcon} from "phosphor-svelte";
-  import {AppInfoCommand, NavCommand} from "$commands";
-  import type {AppInfo} from "$types";
+  import {ClockCounterClockwiseIcon, DiceFourIcon, UsersIcon} from "phosphor-svelte";
+  import {NavCommand} from "$commands";
   import {onMount} from "svelte";
+  import AboutDialog from "$components/app/AboutDialog.svelte";
   import AppTitleBar from "$components/app/AppTitlebar.svelte";
+  import SideMenu from "$components/app/SideMenu.svelte";
   import UpdaterDialog from "$components/app/updater/UpdaterDialog.svelte";
   import MessageDialog from "$components/common/MessageDialog.svelte";
   import {getCurrentWebviewWindow} from "@tauri-apps/api/webviewWindow";
@@ -38,14 +39,13 @@
   import {createEntryRegistry} from "$routing/registry";
   import {appDomain} from "$routing/app/domain.svelte";
   import {APP_ENTRY_PARENT, AppEntry, type AppEntryId, type AppEntryPayload} from "$routing/app/entries.generated";
-  import {HelpRoute} from "$routing/help/entries.generated";
   import {appNavigate} from "$routing/app/navigate";
-  import {DateTimeUtils} from "$utils";
   import {updateUiStore} from "$stores/UpdaterStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
   import {leaveGuard} from "$stores/leaveGuard.svelte";
 
-  let APP_INFO = $state<AppInfo | null>(null);
+  /** 关于面板：只读信息，不占地址，故与更新弹窗同层、本地开关 */
+  let aboutOpen = $state(false);
   const window = getCurrentWebviewWindow();
 
   const overlays = createEntryRegistry<AppEntryId, AppEntryPayload>();
@@ -54,7 +54,7 @@
   /** 当前卡片 = 已落地链的链首 */
   const activeCard = $derived(appDomain.chain[0] ?? null);
   /** 是否有模态弹窗（含需要用户回答的确认框） */
-  const modalOpen = $derived(updateUiStore.open || messageStore.isOpen);
+  const modalOpen = $derived(updateUiStore.open || messageStore.isOpen || aboutOpen);
 
   const uninstallNav = nav.install({
     domain: appDomain,
@@ -74,9 +74,6 @@
   }
 
   onMount(() => {
-    void AppInfoCommand.app_info()
-      .then((info) => (APP_INFO = info))
-      .catch((e) => console.error("[app] 构建信息加载失败，footer 将为空：", e));
     // 更新：订阅广播 + 恢复现场 + 空闲时自动检查一次
     void updateUiStore.bootstrap();
 
@@ -149,17 +146,7 @@
       </button>
     </nav>
     <nav>
-      <button
-        aria-label="帮助文档"
-        class="nav-icon"
-        onclick={() => nav.go({route: HelpRoute.overview})}
-        title="帮助文档"
-      >
-        <QuestionIcon size="24" />
-      </button>
-      <button class="nav-icon" style:display="none">
-        <ListBulletsIcon size="24" />
-      </button>
+      <SideMenu onabout={() => (aboutOpen = true)} />
     </nav>
   </aside>
 
@@ -169,20 +156,14 @@
     <StudentManagementPage active={activeCard === AppEntry.studentManagement} {overlays} />
   </main>
 
-  {#if APP_INFO}
-    <footer class="footbar" inert={modalOpen}>
-      <div>
-        {APP_INFO.version}+{APP_INFO.ref_name}.{APP_INFO.commit_count}.{APP_INFO.abbreviated_hash}
-        #{DateTimeUtils.format(APP_INFO.commit_time)}
-        #{DateTimeUtils.format(APP_INFO.build_time)}
-      </div>
-      <div>
-        {APP_INFO.target}
-      </div>
-    </footer>
-  {/if}
+  <!-- 占位：消息组件进来时往这里长；现在只有一条顶边，不再显示构建信息 -->
+  <footer class="footbar" inert={modalOpen}></footer>
 </div>
 
+<!-- 关于面板与更新弹窗同层：只读信息，不占地址，故挂在 shell 之外、本地开关 -->
+{#if aboutOpen}
+  <AboutDialog onclose={() => (aboutOpen = false)} />
+{/if}
 <!-- 更新弹窗挂在 shell 根：标题栏只留图标（`.titlebar` 的 user-select: none 也不再继承给它） -->
 <UpdaterDialog />
 <!-- 原生 alert 的替代品：挂在 shell 外，才能盖在页面内的弹窗之上 -->

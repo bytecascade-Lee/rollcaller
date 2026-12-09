@@ -86,8 +86,12 @@
     --font-weight-bold: var(--font-weight-6);
     --font-weight-heavy: var(--font-weight-7);
 
-    --font-family-sans: "Microsoft Yahei";
-    --font-family-mono: "Cascadia Code";
+    --font-family-sans:
+        "Microsoft YaHei", "Microsoft YaHei UI", "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC",
+        "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-family-mono:
+        "Maple Mono NF CN", "Cascadia Code", "JetBrains Mono", "Fira Code", "Source Code Pro", "IBM Plex Mono",
+        "Roboto Mono", "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
     --radius-none: 0px;
     --radius-xxs: 1px;
