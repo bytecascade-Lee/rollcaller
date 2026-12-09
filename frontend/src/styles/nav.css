@@ -100,6 +100,21 @@
     color: var(--color-page);
 }
 
+/* 一次性动作按钮（唤出浮窗等）：**没有停留语义**，蓝底只在按下的那一刻。
+   顶栏三个卡片是"当前位置"，蓝底要留着；这类按钮点完就完事，焦点留在它身上也不能继续发蓝，
+   否则与「当前在哪」混为一谈。悬浮仍按普通按钮给图标换色。 */
+.nav-icon.action:hover,
+.nav-icon.action:focus {
+    background: var(--color-hover);
+    color: var(--color-primary);
+}
+
+/* 必须写在上一条之后：按下时 `:active` 与 `:focus` 同时命中，同特异性由源码顺序决定 */
+.nav-icon.action:active {
+    background: var(--color-primary);
+    color: var(--color-page);
+}
+
 .nav-item {
     position: relative;
     /* 抬到共享蓝条之上，否则绝对定位的蓝条会盖住文字 */
