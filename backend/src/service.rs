@@ -1,4 +1,5 @@
 pub mod attendance_status;
+pub mod class;
 pub mod export;
 pub mod import;
 pub mod record;

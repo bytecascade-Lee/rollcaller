@@ -1,0 +1,294 @@
+use crate::common::entity::class::{ClassTable, DEFAULT_CLASS_ID, DEFAULT_CLASS_NAME};
+use crate::repo::class;
+use anyhow::{anyhow, bail};
+use rbatis::RBatis;
+use rbatis::executor::Executor;
+use rbs::value;
+use tracing::{debug, info};
+
+// [TODO]: 此处应该由前端完成
+/// 新建班级时自动配色的调色板
+const PALETTE: [&str; 8] = [
+    "#e8590c", "#1971c2", "#2f9e44", "#9c36b5", "#c2255c", "#0c8599", "#e67700", "#495057",
+];
+
+/// 全部班级
+pub async fn list(rb: &RBatis) -> anyhow::Result<Vec<ClassTable>> {
+    Ok(class::select_all(rb).await?)
+}
+
+/// 校验班级可以被分配给学生：存在、且未归档
+///
+/// 归档班级不该再吸收新学生
+pub async fn ensure_assignable(rb: &dyn Executor, id: i64) -> anyhow::Result<()> {
+    match class::select_by_id(rb, id).await?.into_iter().next() {
+        None => bail!("班级不存在"),
+        Some(row) if row.is_archived => bail!("班级「{}」已归档，不能再分入学生", row.name),
+        Some(_) => Ok(()),
+    }
+}
+
+// [TODO]: 扩展为 util 层面的通用函数
+/// 校验颜色为 `#rrggbb`
+fn ensure_color(color: &str) -> anyhow::Result<&str> {
+    let valid = color.len() == 7 && color.starts_with('#') && color[1..].chars().all(|c| c.is_ascii_hexdigit());
+    if valid {
+        Ok(color)
+    } else {
+        bail!("颜色格式不合法：{color}（应为 #rrggbb）")
+    }
+}
+
+/// 新建班级
+pub async fn create(rb: &RBatis, name: &str, color: &str) -> anyhow::Result<ClassTable> {
+    let name = name.trim();
+    if name.is_empty() {
+        bail!("班级名称不能为空");
+    }
+
+    let tx = rb.acquire_begin().await?;
+    if !class::select_by_name(&tx, name).await?.is_empty() {
+        tx.rollback().await?;
+        bail!("班级「{name}」已存在");
+    }
+
+    let result = class::insert(&tx, name, color).await?;
+    let id = result.last_insert_id.as_i64().ok_or_else(|| anyhow!("插入班级失败"))?;
+    tx.commit().await?;
+    debug!(id, name, color, "创建班级");
+
+    read(rb, id).await
+}
+
+/// 改名 + 改色；默认班级只允许改色
+pub async fn update(rb: &RBatis, id: i64, name: &str, color: &str) -> anyhow::Result<ClassTable> {
+    let name = name.trim();
+    if name.is_empty() {
+        bail!("班级名称不能为空");
+    }
+    if id == DEFAULT_CLASS_ID && name != DEFAULT_CLASS_NAME {
+        bail!("默认班级不能改名");
+    }
+
+    let tx = rb.acquire_begin().await?;
+    if class::select_by_id(&tx, id).await?.is_empty() {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    }
+
+    let result = if id == DEFAULT_CLASS_ID {
+        class::update_color(&tx, id, color).await?
+    } else {
+        if let Some(conflict) = class::select_by_name(&tx, name).await?.into_iter().find(|row| row.id != id) {
+            tx.rollback().await?;
+            bail!("班级「{}」已存在", conflict.name);
+        }
+        class::update(&tx, id, name, color).await?
+    };
+    if result.rows_affected != 1 {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    }
+    tx.commit().await?;
+    debug!(id, name, color, "更新班级");
+
+    read(rb, id).await
+}
+
+/// 归档
+pub async fn archive(rb: &RBatis, id: i64) -> anyhow::Result<()> {
+    if id == DEFAULT_CLASS_ID {
+        bail!("默认班级不能归档");
+    }
+
+    let tx = rb.acquire_begin().await?;
+    let active = class::count_active_students(&tx, id).await?;
+    if active > 0 {
+        tx.rollback().await?;
+        bail!("该班还有 {active} 名学生，先分班再归档");
+    }
+    let result = class::archive(&tx, id).await?;
+    if result.rows_affected != 1 {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    }
+    tx.commit().await?;
+    info!(id, "归档班级");
+    Ok(())
+}
+
+/// 删除
+pub async fn delete(rb: &RBatis, id: i64) -> anyhow::Result<()> {
+    if id == DEFAULT_CLASS_ID {
+        bail!("默认班级不能删除");
+    }
+
+    let tx = rb.acquire_begin().await?;
+    let records = class::count_records(&tx, id).await?;
+    if records > 0 {
+        tx.rollback().await?;
+        bail!("该班已产生 {records} 条点名记录，不能删除；请改为归档");
+    }
+    let students = class::count_students(&tx, id).await?;
+    if students > 0 {
+        let deleted = class::count_deleted_students(&tx, id).await?;
+        tx.rollback().await?;
+        bail!("该班还有 {students} 名学生（其中已删除 {deleted} 名），先分班再删除");
+    }
+    let result = class::delete(&tx, id).await?;
+    if result.rows_affected != 1 {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    }
+    tx.commit().await?;
+    info!(id, "删除班级");
+    Ok(())
+}
+
+/// 回读单个班级
+async fn read(rb: &RBatis, id: i64) -> anyhow::Result<ClassTable> {
+    class::select_by_id(rb, id)
+        .await?
+        .into_iter()
+        .next()
+        .ok_or_else(|| anyhow!("通过 id[{id}] 查询班级失败"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::entity::student::Student;
+    use crate::common::enums::student::StudentSingleCreateResult;
+    use crate::database::pool::fixture;
+
+    fn run<T>(future: impl Future<Output = T>) -> T {
+        tauri::async_runtime::block_on(future)
+    }
+
+    fn seed_student(fx: &fixture::Fixture, student_no: &str) -> i64 {
+        match run(crate::service::student::create(
+            fx,
+            Student::new(student_no, "张三", DEFAULT_CLASS_ID),
+            None,
+        ))
+        .expect("种子学生应创建成功")
+        {
+            StudentSingleCreateResult::Insert(row) => row.id,
+            other => panic!("种子学生应走 Insert，实际 {other:?}"),
+        }
+    }
+
+    /// 全新库必须自带默认班级：id 0、哨兵名、展示名由 SQL 给出
+    #[test]
+    fn fresh_database_has_default_class() {
+        let fx = fixture::setup();
+        let rows = run(list(&fx)).expect("查询班级");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, DEFAULT_CLASS_ID);
+        assert_eq!(rows[0].name, DEFAULT_CLASS_NAME);
+        assert!(!rows[0].is_archived);
+    }
+
+    #[test]
+    fn rejects_duplicate_name_ignoring_ascii_case() {
+        let fx = fixture::setup();
+        run(create(&fx, "Class 1", "#000000")).expect("首次创建应成功");
+        let err = run(create(&fx, "class 1", "#000000")).expect_err("同名应被拒绝");
+        assert!(err.to_string().contains("已存在"), "实际错误: {err}");
+    }
+
+    /// 默认班级：不能改名、不能归档、不能删除，但可以改色
+    #[test]
+    fn default_class_is_protected_but_recolorable() {
+        let fx = fixture::setup();
+
+        let err = run(update(&fx, DEFAULT_CLASS_ID, "改名", "#ffffff")).expect_err("默认班级不能改名");
+        assert!(err.to_string().contains("不能改名"), "实际错误: {err}");
+        assert!(run(archive(&fx, DEFAULT_CLASS_ID)).is_err());
+        assert!(run(delete(&fx, DEFAULT_CLASS_ID)).is_err());
+
+        let row = run(update(&fx, DEFAULT_CLASS_ID, DEFAULT_CLASS_NAME, "#123456")).expect("改色应成功");
+        assert_eq!(row.color, "#123456");
+    }
+
+    /// 删除守卫：有学生拒绝、有记录拒绝、都没有才删得掉
+    #[test]
+    fn delete_requires_no_students_and_no_records() {
+        let fx = fixture::setup();
+        let with_student = run(create(&fx, "有学生的班", "#000000")).expect("建班");
+        let student_id = seed_student(&fx, "2024001");
+        run(crate::service::student::set_class(&fx, vec![student_id], with_student.id)).expect("分班");
+
+        let err = run(delete(&fx, with_student.id)).expect_err("有学生应拒绝");
+        assert!(err.to_string().contains("先分班再删除"), "实际错误: {err}");
+
+        // 把学生移走后仍然删不掉：这条记录已经挂在班上了
+        run(crate::service::student::set_class(&fx, vec![student_id], DEFAULT_CLASS_ID)).expect("移回默认班");
+        let sql = format!(
+            "INSERT INTO records (student_id, class_id, attendance_status, rollcall_at, session_id) \
+             VALUES ({student_id}, {}, 2, '2000-01-01T00:00:00.000Z', 'session-x')",
+            with_student.id
+        );
+        run(fx.exec(&sql, vec![])).expect("插入记录");
+        let err = run(delete(&fx, with_student.id)).expect_err("有记录应拒绝");
+        assert!(err.to_string().contains("请改为归档"), "实际错误: {err}");
+
+        let empty = run(create(&fx, "空班", "#000000")).expect("建班");
+        run(delete(&fx, empty.id)).expect("空班应可删除");
+        assert!(run(read(&fx, empty.id)).is_err(), "删掉之后不该再查得到");
+    }
+
+    /// 归档：活跃学生挡住、软删除的学生不挡
+    #[test]
+    fn archive_is_blocked_by_active_students_only() {
+        let fx = fixture::setup();
+        let row = run(create(&fx, "高三(1)班", "#000000")).expect("建班");
+        let student_id = seed_student(&fx, "2024001");
+        run(crate::service::student::set_class(&fx, vec![student_id], row.id)).expect("分班");
+
+        let err = run(archive(&fx, row.id)).expect_err("有活跃学生应拒绝");
+        assert!(err.to_string().contains("先分班再归档"), "实际错误: {err}");
+
+        run(crate::service::student::delete(&fx, vec![student_id])).expect("软删除学生");
+        run(archive(&fx, row.id)).expect("只剩已删除学生时应可归档");
+        let archived = run(read(&fx, row.id)).expect("查询班级");
+        assert!(archived.is_archived);
+    }
+
+    /// 归档班级不能再吸收学生
+    #[test]
+    fn archived_class_rejects_new_members() {
+        let fx = fixture::setup();
+        let row = run(create(&fx, "归档班", "#000000")).expect("建班");
+        run(archive(&fx, row.id)).expect("无学生应可归档");
+
+        let student_id = seed_student(&fx, "2024001");
+        let err = run(crate::service::student::set_class(&fx, vec![student_id], row.id)).expect_err("应拒绝");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+    }
+
+    /// 换班时只同步「班级未知」的遗留记录，V50 之后写入的不动
+    #[test]
+    fn class_change_syncs_legacy_records_only() {
+        let fx = fixture::setup();
+        let target = run(create(&fx, "高一(3)班", "#000000")).expect("建班");
+        let student_id = seed_student(&fx, "2024001");
+
+        // 两条记录：一条早于分界线（遗留），一条晚于分界线（班级已知）
+        let sql = format!(
+            "INSERT INTO records (student_id, class_id, attendance_status, rollcall_at, session_id) VALUES \
+             ({student_id}, 0, 2, '2000-01-01T00:00:00.000Z', 'legacy'), \
+             ({student_id}, 0, 2, '2999-01-01T00:00:00.000Z', 'fresh')"
+        );
+        run(fx.exec(&sql, vec![])).expect("插入记录");
+
+        run(crate::service::student::set_class(&fx, vec![student_id], target.id)).expect("分班");
+
+        let legacy: i64 =
+            run(fx.exec_decode("SELECT class_id FROM records WHERE session_id = 'legacy'", vec![])).expect("查询遗留记录");
+        let fresh: i64 =
+            run(fx.exec_decode("SELECT class_id FROM records WHERE session_id = 'fresh'", vec![])).expect("查询新记录");
+        assert_eq!(legacy, target.id, "遗留记录应随首次分班落位");
+        assert_eq!(fresh, DEFAULT_CLASS_ID, "分界线之后的记录不该被改写");
+    }
+}
