@@ -94,16 +94,16 @@ bump *args:
 backfill *args:
     {{ uv }} run python {{ scripts_dir }}/backfill.py {{ args }}
 
-# 重新生成代码（开发时手动刷新，流水线不走这里）
-generate:
-    {{ uv }} run python {{ scripts_dir }}/generate.py
+# 生成代码
+gen-code:
+    {{ uv }} run python {{ scripts_dir }}/codegen.py
 
 # 生成提交信息
 gen-msg *args:
     {{ uv }} run python {{ scripts_dir }}/tool/generate_commit_message.py {{ args }}
 
-# 导出 git 变更到 docs/diff（每个文件一个 md），用法: just export backend/src --from HEAD~1
-export *args:
+# 导出 git 变更到 docs/diff
+gen-diff *args:
     {{ uv }} run python {{ scripts_dir }}/tool/export_git_diff.py {{ args }}
 
 # 清理

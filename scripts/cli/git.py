@@ -198,3 +198,41 @@ def show_blob(ref: str, path: str) -> bytes | None:
     except GitError as error:
         debug(f"{ref}:{path} 读取失败，按「不存在」处理: {error}")
         return None
+
+
+def latest_tag() -> str | None:
+    """按创建时间取最新标签；仓库没有标签时返回 None"""
+    args = ["tag", "--sort=-creatordate"]
+    output = TOOL.text(args)
+    return output.splitlines()[0] if output else None
+
+
+def log_commits(range_spec: str) -> str:
+    """`git log <range_spec> --pretty=format:%H%x00%s%x00%b%x01 --reverse`"""
+    args = [
+        "log",
+        range_spec,
+        "--pretty=format:%H%x00%s%x00%b%x01",
+        "--reverse",
+    ]
+    return TOOL.text(args)
+
+
+def log_mainline_merges(range_spec: str) -> list[str]:
+    """`git log <range_spec> --merges --first-parent --pretty=format:%H --reverse`"""
+    args = [
+        "log",
+        range_spec,
+        "--merges",
+        "--first-parent",
+        "--pretty=format:%H",
+        "--reverse",
+    ]
+    output = TOOL.text(args)
+    return output.split() if output else []
+
+
+def rev_list(range_spec: str) -> list[str]:
+    """`git rev-list <range_spec>`，返回每行一个 commit hash"""
+    output = TOOL.text(["rev-list", range_spec])
+    return output.split() if output else []
