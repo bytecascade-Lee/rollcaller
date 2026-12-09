@@ -165,7 +165,7 @@ pub async fn update(rb: &RBatis, student: Student) -> anyhow::Result<StudentSing
         Ok(StudentSingleUpdate::Conflict(conflict))
     } else {
         class::ensure_assignable(&tx, student.class_id).await?;
-        student::update(&tx, id, &student.student_no, &student.name, student.class_id).await?;
+        student::update(&tx, id, &student.student_no, student.class_id, &student.name).await?;
         tx.commit().await?;
         debug!(id, student_no = %student.student_no, name = %student.name, class_id = student.class_id, "更新学生");
         Ok(StudentSingleUpdate::Update(
