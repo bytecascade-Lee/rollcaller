@@ -5,7 +5,7 @@
 手动执行代码生成入口
 
 用法:
-    uv run ./scripts/generate.py
+    uv run ./scripts/codegen.py
 """
 
 import sys
