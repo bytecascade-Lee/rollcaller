@@ -4,7 +4,7 @@
   import {nav} from "$routing/nav";
   import {InfoIcon, ListBulletsIcon, QuestionIcon} from "phosphor-svelte";
 
-  let {onabout}: { onabout: () => void } = $props();
+  let {onabout}: {onabout: () => void} = $props();
 
   let open = $state(false);
   /** 触发按钮兼作 clickOutside 的排除项：否则点它会被判成「外部」，先关再被自己打开 */
@@ -34,7 +34,7 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown}/>
+<svelte:window onkeydown={onKeydown} />
 
 <div class="entry">
   <button
@@ -52,11 +52,11 @@
   {#if open}
     <div class="menu" role="menu" use:clickOutside={{callback: close, exclude: trigger ?? undefined}}>
       <button class="menu-item" onclick={goHelp} role="menuitem" type="button">
-        <QuestionIcon size="18"/>
+        <QuestionIcon size="18" />
         <span>帮助文档</span>
       </button>
       <button class="menu-item" onclick={goAbout} role="menuitem" type="button">
-        <InfoIcon size="18"/>
+        <InfoIcon size="18" />
         <span>关于</span>
       </button>
     </div>
@@ -98,8 +98,9 @@
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--transition-duration-fast) var(--transition-ease-in),
-    color var(--transition-duration-fast) var(--transition-ease-in);
+    transition:
+      background-color var(--transition-duration-fast) var(--transition-ease-in),
+      color var(--transition-duration-fast) var(--transition-ease-in);
   }
 
   .menu-item:hover {
