@@ -186,7 +186,7 @@ mod tests {
                     "SELECT COUNT(*) FROM sqlite_master
                      WHERE type = 'table'
                        AND name IN ('students', 'records', 'attendance_status_definition',
-                                    'classes', 'tags', 'student_tags',
+                                    'classes', 'tags', 'students_tags',
                                     'database_migration_history', 'app_meta')",
                     vec![],
                 )

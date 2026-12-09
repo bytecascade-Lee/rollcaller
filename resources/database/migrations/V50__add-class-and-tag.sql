@@ -24,14 +24,14 @@ CREATE TABLE IF NOT EXISTS tags
 );
 
 -- 学生标签表
-CREATE TABLE IF NOT EXISTS student_tags
+CREATE TABLE IF NOT EXISTS students_tags
 (
     student_id INTEGER NOT NULL REFERENCES students (id) ON DELETE CASCADE,
     tag_id     INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
     PRIMARY KEY (student_id, tag_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_student_tags_tag ON student_tags (tag_id);
+CREATE INDEX IF NOT EXISTS idx_student_tags_tag ON students_tags (tag_id);
 
 ALTER TABLE students
     ADD COLUMN class_id INTEGER NOT NULL DEFAULT 0
