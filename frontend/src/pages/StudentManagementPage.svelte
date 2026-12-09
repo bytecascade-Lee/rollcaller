@@ -1,15 +1,17 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
+  import {deletedStudentStore} from "$stores/deletedStudentStore.svelte";
   import {DateTimeUtils} from "$utils";
-  import SingleCreateStudent from "$components/student-management/SingleCreateStudent.svelte";
-  import DeleteStudents from "$components/student-management/DeleteStudents.svelte";
-  import ImportStudents from "$components/student-management/ImportStudents.svelte";
+  import SingleCreateStudent from "$components/app/student-management/SingleCreateStudent.svelte";
+  import DeleteStudents from "$components/app/student-management/DeleteStudents.svelte";
+  import RestoreStudents from "$components/app/student-management/RestoreStudents.svelte";
+  import ImportStudents from "$components/app/student-management/ImportStudents.svelte";
   import {
     ArrowClockwiseIcon,
     ArrowDownIcon,
     ArrowsDownUpIcon,
     ArrowUpIcon,
-    ClockClockwiseIcon,
+    BoxArrowUpIcon,
     FileArrowDownIcon,
     FileArrowUpIcon,
     MagnifyingGlassIcon,
@@ -17,14 +19,16 @@
     PencilSimpleIcon,
     PlusIcon,
     TrashIcon,
+    UsersIcon,
   } from "phosphor-svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
-  import EditStudent from "$components/student-management/EditStudent.svelte";
-  import ExportStudents from "$components/student-management/ExportStudents.svelte";
+  import EditStudent from "$components/app/student-management/EditStudent.svelte";
+  import ExportStudents from "$components/app/student-management/ExportStudents.svelte";
   import {appNavigate} from "$routing/app/navigate";
+  import {appDomain} from "$routing/app/domain.svelte";
 
   let selected = $state<Set<bigint>>(new Set());
   let {
@@ -35,6 +39,8 @@
     /** 本页可见的落点表（类型收窄到本页子树：写别的页的名字编译报错） */
     overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>;
   } = $props();
+  /** 导入工作区盖住整页时，被盖住的工具栏与表格不该再能 Tab 进去 */
+  const importOpen = $derived(appDomain.chain.includes(AppEntry.importStudent));
   let searchQuery = $state("");
   let sortKey = $state("");
   let isAsc = $state(true);
@@ -88,6 +94,15 @@
     }
   }
 
+  /** 空态里的两个主操作，走与工具栏相同的入口 */
+  function startImport() {
+    appNavigate.enter(AppEntry.importStudent);
+  }
+
+  function startCreate() {
+    appNavigate.enter(AppEntry.createStudent);
+  }
+
   function select(id: bigint) {
     if (selected.has(id)) {
       let set = new Set(selected);
@@ -99,10 +114,7 @@
   }
 
   /**
-   * 表头全选：只作用于**当前可见**的行，且不丢掉看不见的选中项。
-   *
-   * 用 `displaySelectedCount` 判断"是否已全选可见行"，故与表头勾选态永远一致 ——
-   * 旧实现作用于全体学生，带筛选时表头会撒谎。
+   * 表头全选，只作用于当前可见的行，且保留被隐藏的选中项。、
    */
   function selectAll() {
     if (display.length > 0 && displaySelectedCount === display.length) {
@@ -116,11 +128,19 @@
 
   /** 勾选集 → 载荷。载荷只装 id，行由弹窗按 id 从 store 实时取 */
   let selectedIds = $derived([...liveSelected].map(Number));
+
+  let deletedCount = $derived(deletedStudentStore.students.length);
+
+  // 首次激活本页时拉一次已删除学生
+  $effect(() => {
+    if (active && !deletedStudentStore.loadedOnce) void deletedStudentStore.load();
+  });
 </script>
 
-<!-- 页面根节点由 .content > * 提供布局与激活态 -->
+<!-- 页面根节点由 .content > * 提供布局与激活态；`position: relative` 也让这一层成为
+     页内工作区（导入）的定位基准 —— 工作区必须是它的子节点，`inset: 0` 才只盖住本页 -->
 <div class:active>
-  <div class="toolbar">
+  <div class="toolbar" inert={importOpen}>
     <div class="icon-button-group">
       <button
         aria-label="添加学生"
@@ -141,15 +161,6 @@
         <PencilIcon size="24" />
       </button>
       <button
-        aria-label="删除学生"
-        class="icon-button"
-        disabled={selectedIds.length == 0}
-        onclick={() => appNavigate.enter(AppEntry.deleteStudent, selectedIds)}
-        title="删除学生"
-      >
-        <TrashIcon size="24" />
-      </button>
-      <button
         aria-label="导入学生"
         class="icon-button"
         disabled={studentStore.isLoading}
@@ -162,7 +173,7 @@
         aria-label="导出学生"
         class="icon-button"
         data-anchor={AppEntry.exportStudent}
-        disabled={studentStore.isLoading}
+        disabled={studentStore.isLoading || studentStore.students.length === 0}
         onclick={() =>
           appNavigate.enter(AppEntry.exportStudent, {
             filtered: display.map((student) => Number(student.id)),
@@ -172,21 +183,36 @@
       >
         <FileArrowDownIcon size="24" />
       </button>
-      <!-- 功能后期添加 -->
+      <span aria-hidden="true" class="divider"></span>
       <button
-        aria-label="恢复已删除学生"
+        aria-label="删除学生"
         class="icon-button"
-        onclick={() => console.warn("[TODO] restore 尚未实现：恢复已删除学生的入口还没接上")}
-        style="display: none"
-        title="恢复已删除学生"
+        disabled={selectedIds.length == 0}
+        onclick={() => appNavigate.enter(AppEntry.deleteStudent, selectedIds)}
+        title="删除学生"
       >
-        <ClockClockwiseIcon size="24" />
+        <TrashIcon size="24" />
       </button>
+      {#if deletedCount > 0}
+        <button
+          aria-label="恢复已删除学生"
+          class="icon-button"
+          onclick={() => appNavigate.enter(AppEntry.restoreStudent)}
+          title="恢复已删除学生"
+        >
+          <BoxArrowUpIcon size="24" />
+        </button>
+      {/if}
+      <span aria-hidden="true" class="divider"></span>
       <button
         aria-label="刷新"
         class="icon-button"
         disabled={studentStore.isLoading}
-        onclick={() => studentStore.load()}
+        onclick={() => {
+          void studentStore.load();
+          // 已删除列表带着工具栏徽标的计数，刷新是一页之内的整体刷新
+          void deletedStudentStore.load();
+        }}
         title="刷新"
       >
         <ArrowClockwiseIcon size="24" />
@@ -198,77 +224,96 @@
     </div>
   </div>
 
-  {#if studentStore.isLoading}
-    <div class="state">数据加载中...</div>
-  {:else if display.length == 0}
-    <div class="state">暂无学生数据</div>
-  {:else}
-    <div class="table">
-      <table>
-        <thead>
+  <div class="table" inert={importOpen}>
+    <table>
+      <thead>
+        <tr>
+          <th>
+            <input
+              type="checkbox"
+              checked={display.length > 0 && displaySelectedCount == display.length}
+              indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
+              onchange={selectAll}
+              style:visibility={studentStore.students.length > 0 ? "visible" : "hidden"}
+            />
+          </th>
+          <th>序号</th>
+          <th class="sortable" onclick={() => sort("name")}>
+            <PencilSimpleIcon size="14" weight="bold" />
+            姓名
+            {#if sortKey === "name"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("student_no")}>
+            <PencilSimpleIcon size="14" weight="bold" />
+            学号
+            {#if sortKey === "student_no"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("created_at")}>
+            创建时间
+            {#if sortKey === "created_at"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+          <th class="sortable" onclick={() => sort("updated_at")}>
+            最后更新时间
+            {#if sortKey === "updated_at"}
+              {#if isAsc}
+                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+              {:else}
+                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+              {/if}
+            {:else}
+              <ArrowsDownUpIcon size="14" />
+            {/if}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {#if studentStore.isLoading && !studentStore.loadedOnce}
+          {#each Array(5) as _, i (i)}
+            <tr class="placeholder"><td colspan={6}></td></tr>
+          {/each}
+        {:else if display.length == 0}
           <tr>
-            <th>
-              <input
-                type="checkbox"
-                checked={display.length > 0 && displaySelectedCount == display.length}
-                indeterminate={displaySelectedCount > 0 && displaySelectedCount < display.length}
-                onchange={selectAll}
-              />
-            </th>
-            <th style:cursor="auto">序号</th>
-            <th onclick={() => sort("name")}>
-              <PencilSimpleIcon size="14" weight="bold" />
-              姓名
-              {#if sortKey === "name"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
+            <td class="empty" colspan={6}>
+              {#if searchQuery && studentStore.students.length > 0}
+                <MagnifyingGlassIcon size="28" weight="duotone" />
+                <p class="title">没有匹配「{searchQuery}」的学生</p>
+                <p class="detail">换个学号或姓名再试一试</p>
               {:else}
-                <ArrowsDownUpIcon size="14" />
+                <UsersIcon size="28" weight="duotone" />
+                <p class="title">还没有学生</p>
+                <p class="detail">手动添加第一位学生，或者通过 Excel 文件导入一份名单</p>
+                <div class="button-group">
+                  <button class="button yes" onclick={startCreate}>添加学生</button>
+                  <button class="button yes" onclick={startImport}>导入名单</button>
+                </div>
               {/if}
-            </th>
-            <th onclick={() => sort("student_no")}>
-              <PencilSimpleIcon size="14" weight="bold" />
-              学号
-              {#if sortKey === "student_no"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
-            <th onclick={() => sort("created_at")}>
-              创建时间
-              {#if sortKey === "created_at"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
-            <th onclick={() => sort("updated_at")}>
-              最后更新时间
-              {#if sortKey === "updated_at"}
-                {#if isAsc}
-                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                {:else}
-                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                {/if}
-              {:else}
-                <ArrowsDownUpIcon size="14" />
-              {/if}
-            </th>
+            </td>
           </tr>
-        </thead>
-        <tbody>
+        {:else}
           {#each display as student, index (student.id)}
             <tr>
               <td>
@@ -281,14 +326,18 @@
               <td>{DateTimeUtils.format(student.updated_at)}</td>
             </tr>
           {/each}
-        </tbody>
-      </table>
-    </div>
-  {/if}
+        {/if}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 导入工作区必须挂在这一层里面：它是本页唯一按 `inset: 0` 铺满的浮层，
+       父节点没有定位就成了「铺满窗口」，标题栏、侧边栏、底栏会一起被盖掉 -->
+  <ImportStudents {overlays} />
 </div>
 
 <SingleCreateStudent {overlays} />
 <EditStudent {overlays} />
 <DeleteStudents {overlays} />
-<ImportStudents {overlays} />
+<RestoreStudents {overlays} />
 <ExportStudents {overlays} />

@@ -47,7 +47,13 @@ function dispatch(parsed: ParsedAction): void {
     return;
   }
   if (parsed.host !== handlers.host) {
-    handlers.forward?.(target);
+    if (!handlers.forward) {
+      console.warn(`[routing] ${handlers.host} 窗口没有跨窗投递能力，已忽略：${parsed.route}`);
+      return;
+    }
+    // 跨窗这一跳后端只在失败时记日志（ipc_err），成功投递只有前端看得到
+    console.info("[routing] 转交给", parsed.host, parsed.route);
+    handlers.forward(target);
     return;
   }
   if (!handlers.apply(parsed.segments, parsed.payload)) {
@@ -55,6 +61,7 @@ function dispatch(parsed: ParsedAction): void {
     return;
   }
   // 域解释成功才同步地址：解释失败的地址不该进历史
+  console.info("[routing] 落地", parsed.route);
   replaceHash(parsed.route);
 }
 

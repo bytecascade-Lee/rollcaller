@@ -38,14 +38,9 @@ jobs:
                 uses: actions/checkout@v7
 
             -   name: Set up uv
-                uses: astral-sh/setup-uv@v10.3.0
+                uses: ./.github/actions/setup
                 with:
-                    enable-cache: true
-
-            -   name: Install Python dependencies
-                run: |
-                    uv lock --check
-                    uv sync --frozen
+                    uv: true
 
             -   name: Validate version and notes, and generate matrix
                 id: prepare
@@ -65,71 +60,19 @@ jobs:
                 with:
                     fetch-depth: 0
 
-            -   name: Set up uv
-                uses: astral-sh/setup-uv@v10.3.0
+            -   name: Prepare platform
+                uses: ./.github/actions/platform
                 with:
-                    enable-cache: true
+                    os: ${{ matrix.os }}
+                    arch: ${{ matrix.arch }}
 
-            -   name: Set up pnpm
-                uses: pnpm/action-setup@v6
+            -   name: Set up toolchains
+                uses: ./.github/actions/setup
                 with:
-                    version: 12.15.0
-
-            -   name: Set up Node.js
-                uses: actions/setup-node@v7
-                with:
-                    node-version: 26
-                    cache: pnpm
-                    cache-dependency-path: frontend/pnpm-lock.yaml
-
-            -   name: Install Python dependencies
-                run: |
-                    uv lock --check
-                    uv sync --frozen
-
-            -   name: Install frontend dependencies
-                working-directory: frontend
-                run: pnpm install --frozen-lockfile
-
-            #-   name: Install Linux dependencies
-            #    if: matrix.os == 'linux'
-            #    run: |
-            #        sudo apt-get update
-            #        sudo apt-get install -y \
-            #            libwebkit2gtk-4.1-dev \
-            #            build-essential \
-            #            curl \
-            #            wget \
-            #            file \
-            #            libxdo-dev \
-            #            libssl-dev \
-            #            libayatana-appindicator3-dev \
-            #            librsvg2-dev \
-            #            patchelf \
-            #            pkg-config \
-            #            libfuse2
-
-            -   name: Install Rust toolchain
-                uses: dtolnay/rust-toolchain@stable
-                with:
-                    targets: ${{ matrix.target }}
-
-            -   name: Cache Rust build
-                uses: Swatinem/rust-cache@v2
-                with:
-                    workspaces: backend
-                    shared-key: cargo-release
-                    key: ${{ matrix.target }}
-
-            -   name: Configure MSVC environment for arm64
-                if: matrix.os == 'windows' && matrix.arch == 'arm64'
-                uses: step-security/msvc-dev-cmd@v1
-                with:
-                    arch: amd64_arm64
-
-            -   name: Fetch Rust dependencies
-                working-directory: backend
-                run: cargo fetch --locked
+                    uv: true
+                    node: true
+                    rust: true
+                    target: ${{ matrix.target }}
 
             -   name: Build and package
                 env:
@@ -144,6 +87,7 @@ jobs:
                     name: release-assets-${{ matrix.target }}
                     path: |
                         assets/rollcaller-*
+                        assets/artifacts-*.jsonl
                     if-no-files-found: error
 
     release:
@@ -159,32 +103,12 @@ jobs:
             -   name: Check out repository
                 uses: actions/checkout@v7
 
-            -   name: Set up uv
-                uses: astral-sh/setup-uv@v10.3.0
+            -   name: Set up toolchains
+                uses: ./.github/actions/setup
                 with:
-                    enable-cache: true
-
-            -   name: Set up pnpm
-                uses: pnpm/action-setup@v6
-                with:
-                    version: 12.15.0
-
-            -   name: Set up Node.js
-                uses: actions/setup-node@v7
-                with:
-                    node-version: 26
-                    cache: pnpm
-                    cache-dependency-path: frontend/pnpm-lock.yaml
-
-            -   name: Install Python dependencies
-                run: uv sync --frozen
-
-            -   name: Install frontend dependencies
-                working-directory: frontend
-                run: pnpm install --frozen-lockfile
-
-            -   name: Install CNB CLI
-                run: npm install -g @cnbcool/cnb-cli@1.10.17
+                    uv: true
+                    node: true
+                    cnb: true
 
             -   name: Download artifacts
                 uses: actions/download-artifact@v8
@@ -192,6 +116,13 @@ jobs:
                     path: assets
                     pattern: release-assets-*
                     merge-multiple: true
+
+            -   name: List files in assets
+                working-directory: assets
+                run: |
+                    echo "::group::assets contents"
+                    ls -alh
+                    echo "::endgroup::"
 
             -   name: Publish to GitHub and CNB
                 env:
@@ -203,31 +134,7 @@ jobs:
 
             -   name: Verify release
                 if: needs.prepare.outputs.draft != 'true'
-                run: uv run --frozen ./scripts/verify_release.py -v "${{ needs.prepare.outputs.version }}"
-
-    backfill:
-        name: Backfill manifest digests
-        needs: [ prepare, release ]
-        if: needs.prepare.outputs.draft != 'true'
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            pull-requests: write
-        steps:
-            -   name: Check out repository with develop
-                uses: actions/checkout@v7
-                with:
-                    ref: develop
-
-            -   name: Set up uv
-                uses: astral-sh/setup-uv@v10.3.0
-                with:
-                    enable-cache: true
-
-            -   name: Install Python dependencies
-                run: uv sync --frozen
-
-            -   name: Backfill and open pull request
                 env:
                     GH_TOKEN: ${{ github.token }}
-                run: uv run --frozen ./scripts/backfill_versions.py -v "${{ needs.prepare.outputs.version }}" --pr
+                    CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+                run: uv run --frozen ./scripts/backfill.py -e "${{ needs.prepare.outputs.version }}"

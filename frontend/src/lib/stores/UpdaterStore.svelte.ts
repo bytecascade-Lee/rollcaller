@@ -124,9 +124,13 @@ export class UpdateUiStore {
     this.#open = true;
   }
 
-  /** 关闭；强制更新期间是 no-op——退出只有「立即更新 / 重启并更新」两条路 */
+  /** 关闭弹窗；强制更新期间是 no-op——强制的是「不能回旧版本界面」，不是「不能退出进程」 */
   hide() {
-    if (this.forced) return;
+    if (this.forced) {
+      // 退出进程走 ProcessCommand.exit()，与主窗口关闭同一条后端路径
+      console.info("[updater] 强制更新期间请求关闭弹窗，已忽略");
+      return;
+    }
     this.#open = false;
   }
 

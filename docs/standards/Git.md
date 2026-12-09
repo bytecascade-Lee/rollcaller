@@ -319,7 +319,7 @@ git branch -d fix/cnb-mirror-prune-error
 - **tag 形如 `v0.8.2`**（带 `v` 前缀）
 - 构建元数据（`+build`）不进入 tag；`prepare` 会把它静默擦除
 
-**版本号不写在仓库里的文件**。`pyproject.toml`、`backend/Cargo.toml`、`backend/tauri.conf.json5`、`frontend/package.json` 恒为占位值 `0.1.0-dev`；构建时 `build.py -v <version>` 把四处版本号与 `backend/Cargo.lock`、`uv.lock` 一并改写/同步，构建结束用 git 还原（因此本地构建要求这些文件相对 HEAD 干净）。因此本仓库不存在「提升版本号」这一动作，只存在「打 tag」。
+**版本号不写在仓库里的文件**。`pyproject.toml`、`backend/Cargo.toml`、`backend/tauri.conf.json`、`frontend/package.json` 恒为占位值 `0.1.0-dev`；构建时 `build.py -v <version>` 把四处版本号与 `backend/Cargo.lock`、`uv.lock` 一并改写/同步，构建结束用 git 还原（因此本地构建要求这些文件相对 HEAD 干净）。因此本仓库不存在「提升版本号」这一动作，只存在「打 tag」。
 
 tag 统一由 `just bump` 产出，基准是仓库里最大的 `v*` tag：
 
@@ -336,7 +336,7 @@ tag 统一由 `just bump` 产出，基准是仓库里最大的 `v*` tag：
 
 前置条件，任一不满足即拒绝执行：在 `master` 上（detached HEAD 也算失败）、已跟踪文件无未提交改动、`HEAD` 等于 `github/master`、同名 tag 尚不存在、本版本已在 `resources/update/versions.json` 标定 `severity`、**所有更早版本的 GitHub 与 CNB 清单摘要与签名齐全**。
 
-「更早版本摘要与签名齐全」是**回填闸门**：每个正式发布都会把当次两源清单的 `sha256` 与 minisign 签名写进线上 `versions.json`，仓库要用 `just backfill-versions` 把它抄回来，否则下一次 `bump` 直接失败。原理见仓库根 `更新清单摘要校验-方案与实施计划.md`。
+「更早版本摘要与签名齐全」是**回填闸门**：每个正式发布都会把当次两源清单的 `sha256` 与 minisign 签名写进线上 `versions.json`，仓库要在下次发版前用 `just backfill` 把线上索引同步回来——两源索引必须逐条一致，全部通过才写；签名只搬运不校验（`.sig` 带 timestamp，重算不出同一份字节）。刚发布那一版的清单与产物摘要由流水线末尾的 `backfill.py -e <版本>` 核对（平台登记的附件摘要 == 索引 / 清单里声明的值）。**回填是发版前的人工步骤**：流水线不做、也不开 PR（自动开 PR 的 backfill job 已删除——每版都要人处理一次，develop 一动还要变基，而不合并的后果与手动漏跑完全一样）。同步时**线上已有的条目覆盖本地**，线上没有、本地独有的条目（待发布版本的 `severity` 占位）原样保留并在日志里点名。因此仓库索引在两版之间**故意落后一版**，这不是漏同步，`bump` 的闸门就是为此存在的。原理见 `docs/architect/自动更新架构-三段式管线与发布链路.md` §12.2。
 
 ### 6.2 发布前检查清单
 
@@ -345,7 +345,7 @@ tag 统一由 `just bump` 产出，基准是仓库里最大的 `v*` tag：
 - [ ] `CHANGELOG.md` 已新增本版本章节：`## 0.8.2 {#0-8-2}`，并更新顶部目录
 - [ ] `RELEASE_NOTES.md` 已新增本版本章节：`## 0.8.2 {#v0-8-2}`（面向用户，只写可感知的变化），并更新顶部目录
 - [ ] `resources/update/versions.json` 已登记本版本的 `severity`
-- [ ] `just backfill-versions --check` 通过（更早版本的两源摘要齐全，且与线上一致）
+- [ ] `just backfill --check` 通过（两源索引逐条一致；本地落后时以 1 退出，漏了会在 `bump` 处再拦一次）
 - [ ] `master` 上尚无同名 tag（`just bump` 会自己拦住）
 
 CI 的 `prepare` 阶段只解析 `RELEASE_NOTES.md`，要求章节**存在、唯一、非空**，任一不满足即失败（`--draft` 时跳过该校验）。`CHANGELOG.md` 与两份文档的顶部目录不参与校验，但缺失属文档缺陷。章节写法与内容要求见 `docs/standards/CHANGELOG_STANDARD.md` 与 `docs/standards/RELEASE_NOTES_STANDARD.md`。

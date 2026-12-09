@@ -1,3 +1,4 @@
-pub mod database_bootstrap;
-pub mod database_pool;
+pub mod bootstrap;
 pub mod migration;
+pub mod pool;
+pub mod tx;

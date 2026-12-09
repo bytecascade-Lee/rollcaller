@@ -4,7 +4,6 @@
   import bash from "highlight.js/lib/languages/bash";
   import DOMPurify from "dompurify";
   import "highlight.js/styles/github.css";
-  import {error} from "@fltsci/tauri-plugin-tracing";
   import {openUrl} from "@tauri-apps/plugin-opener";
   import {HelpAddress} from "$routing/help/address";
   import {headingIdPlugin} from "$utils/markdownHeadingId";
@@ -32,7 +31,7 @@
       try {
         return hljs.highlight(str, {language: lang}).value;
       } catch (e) {
-        error(e instanceof Error ? e.message : String(e));
+        console.error(e instanceof Error ? e.message : String(e));
         return "";
       }
     },
@@ -69,7 +68,7 @@
     const href = anchor.getAttribute("href") ?? "";
     if (/^https?:\/\//i.test(href)) {
       event.preventDefault();
-      openUrl(href).catch((e) => error(e instanceof Error ? e.message : String(e)));
+      openUrl(href).catch((e) => console.error(e instanceof Error ? e.message : String(e)));
       return;
     }
     const address = HelpAddress.parse(href);

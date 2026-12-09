@@ -1,5 +1,5 @@
 use crate::common::entity::attendance_status::AttendanceStatus;
-use crate::repo::attendance_status_repo;
+use crate::repo::attendance_status;
 use rbatis::RBatis;
 use rbs::value;
 pub async fn create(rb: &RBatis, attendance_status: AttendanceStatus) -> anyhow::Result<()> {
@@ -8,9 +8,9 @@ pub async fn create(rb: &RBatis, attendance_status: AttendanceStatus) -> anyhow:
 }
 
 pub async fn update(rb: &RBatis, attendance_status: AttendanceStatus) -> anyhow::Result<()> {
-    let mut tx = rb.acquire_begin().await?;
-    attendance_status_repo::update(
-        &mut tx,
+    let tx = rb.acquire_begin().await?;
+    attendance_status::update(
+        &tx,
         attendance_status.id,
         &attendance_status.name,
         &attendance_status.background,

@@ -57,3 +57,20 @@ def relative_path(pathname: Path, relative_to: Path = PROJECT_BASE_DIR) -> str:
         return Path(pathname).resolve().relative_to(relative_to).as_posix()
     except ValueError, OSError:
         return str(pathname)
+
+
+def write_if_changed(path: Path, content: str) -> bool:
+    """
+    当文件内容变化时，写入
+
+    :param path: 目标文件，父目录不存在时自动创建
+    :param content: 完整文件内容，按照 UTF-8 编解码，以 LF 格式换行写入
+
+    :return: True 表示已写入；False 内容相同，没有写入
+    """
+    data = content.encode("utf-8")
+    if path.is_file() and path.read_bytes() == data:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _ = path.write_bytes(data)
+    return True

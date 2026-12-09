@@ -1,5 +1,6 @@
 import {AttendanceStatusCommand} from "$commands";
 import type {AttendanceStatus} from "$types";
+import {messageStore} from "./messageStore.svelte";
 
 class AttendanceStatusStore {
   #statuses = $state<Map<number, AttendanceStatus>>(new Map());
@@ -38,7 +39,7 @@ class AttendanceStatusStore {
     try {
       this.#statuses = await AttendanceStatusCommand.list();
     } catch (e) {
-      alert(e);
+      messageStore.show(e);
     } finally {
       this.#isLoading = false;
     }

@@ -43,10 +43,10 @@
   **便携版不支持引导安装**，需自行从 [Microsoft WebView2 下载页面](https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/#download-section) 获取并安装后方可使用。
 - 提供安装包和便携版两种使用方式，便携版解压后即可直接运行。
 
-## 获取与支持
+## 获取与支持 {#get-support}
 
-- 下载最新版本：请访问 [Latest Releases 页面](https://github.com/bytecascade-Lee/rollcaller/releases/latest) 获取最新安装包或便携版压缩包，新版本会持续修复问题并优化体验。
-- 下载以往版本：请访问 [Releases 页面](https://github.com/bytecascade-Lee/rollcaller/releases) 获取所有已发布的安装包或便携版压缩包。
+- 下载最新版本：可访问 [GitHub Latest Releases 页面](https://github.com/bytecascade-Lee/rollcaller/releases/latest) 或 [CNB 发布页](https://cnb.cool/ordinary-glory/rollcaller/-/releases/latest) 获取最新安装包或便携版压缩包，新版本会持续修复问题并优化体验。
+- 下载以往版本：可访问 [GitHub Releases 页面](https://github.com/bytecascade-Lee/rollcaller/releases) 或 [CNB 发布页](https://cnb.cool/ordinary-glory/rollcaller/-/releases) 获取所有已发布的安装包或便携版压缩包。
 - 反馈建议：如果你在使用中遇到问题，或有功能建议，欢迎通过 [Issues 页面](https://github.com/bytecascade-Lee/rollcaller/issues) 提交反馈，我们会及时跟进处理。
 
 ## 从这里开始
@@ -55,6 +55,7 @@
 - 想了解如何点名？请参考 [单次点名](../single-rollcall/single-rollcall-zh-CN.md#operation-steps) 和 [连续点名](../auto-finish/auto-finish-zh-CN.md#operation-steps) 。
 - 想管理学生名单？请从 [添加学生](../add-student/add-student-zh-CN.md#operation-steps) 或 [批量导入学生](../batch-import/batch-import-zh-CN.md#import-steps) 开始。
 - 想开启语音播报？请参考 [语音播报](../tts/tts-zh-CN.md#modes)。
+- 想了解版本更新？请参考 [检查与安装更新](../updater-check/updater-check-zh-CN.md)。
 - 想了解窗口操作？请参考 [主窗口](../app-window/app-window-zh-CN.md) 和 [帮助窗口](../help-window/help-window-zh-CN.md)。
 
 ## 关于

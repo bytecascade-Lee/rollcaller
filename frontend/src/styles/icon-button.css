@@ -140,3 +140,28 @@
     background: var(--color-error);
     color: var(--color-page);
 }
+
+/*
+ * 组内分隔线
+ *
+ * 右边距是 3px 不是 4px，这是为「设备像素相位」对齐，不是排版失误：
+ * - 组内的其他增量都是 4 的倍数（按钮 28、gap 8、左边距 4），而 4 CSS px 在 Windows 的
+ *   125% / 150% / 175% / 200% 缩放下都正好等于整数个设备像素；
+ * - 唯独线自己占的那 1px 会把后续整体推 1px，于是第二条线的起点相差 89px（mod 4 = 1），
+ *   1px 线在不同的半像素相位上会分别画成 1 个和 2 个设备像素 —— 就是「两条线宽度不一样」；
+ * - 右侧少 1px 把「线 + 右留白」补回 4 的倍数，两条线落在同一相位上。
+ *
+ * margin-inline: var(--space-xxs) calc(var(--space-xxs) - 1px);
+ *
+ * 暂时保留现状，不做修改
+ */
+.icon-button-group > .divider {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: var(--size-sm);
+    margin-inline: var(--space-xxs);
+    border-radius: var(--radius-xxs);
+    background: var(--border-color-5);
+    pointer-events: none;
+}

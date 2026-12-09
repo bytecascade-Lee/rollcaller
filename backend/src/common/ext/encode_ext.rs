@@ -2,8 +2,8 @@
 //!
 //! 以 `AsRef<[u8]>` 为约束，`str`/`String`/`[u8]`/`Vec<u8>` 等类型均可直接调用。
 
-use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 use std::error::Error;
 
 /// base64 便捷扩展

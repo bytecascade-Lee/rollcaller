@@ -2,6 +2,7 @@
 //!
 //! 用 `VACUUM INTO` 生成独立副本，连同 WAL 里尚未回写的页；备份失败只告警，不阻断迁移
 
+use crate::config::mode;
 use rbatis::RBatis;
 use std::path::{Path, PathBuf};
 use tracing::{info, warn};
@@ -9,7 +10,7 @@ use tracing::{info, warn};
 /// 发布版同类快照的保留份数
 const KEEP: usize = 3;
 
-const KEEP_LIMIT: Option<usize> = if cfg!(debug_assertions) { None } else { Some(KEEP) };
+const KEEP_LIMIT: Option<usize> = if mode::IS_PROD { Some(KEEP) } else { None };
 
 /// 打一份快照，并按当前构建的保留策略清理过旧备份
 pub(crate) async fn database(rb: &RBatis, source: &Path) {
@@ -71,7 +72,7 @@ fn prune(source: &Path, keep: Option<usize>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time_utils::current_timestamp_millis;
+    use crate::util::time::current_timestamp_millis;
     use rbdc_sqlite::SqliteDriver;
     use std::time::{Duration, SystemTime};
 
@@ -127,12 +128,12 @@ mod tests {
     }
 
     fn cleanup(source: &Path) {
-        if let Some(parent) = source.parent() {
-            if let Ok(entries) = std::fs::read_dir(parent) {
-                for entry in entries.flatten() {
-                    if entry.file_name().to_string_lossy().starts_with(stem(source)) {
-                        let _ = std::fs::remove_file(entry.path());
-                    }
+        if let Some(parent) = source.parent()
+            && let Ok(entries) = std::fs::read_dir(parent)
+        {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().starts_with(stem(source)) {
+                    let _ = std::fs::remove_file(entry.path());
                 }
             }
         }

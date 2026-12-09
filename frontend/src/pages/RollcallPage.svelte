@@ -1,15 +1,24 @@
 <script lang="ts">
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
   import type {RecordGroupMetaData, RollcallRecord} from "$types";
-  import {RollcallPhase} from "$types";
   import {DateTimeUtils, TtsModeUtils} from "$utils";
   import {recordService} from "$services/RecordService.svelte";
-  import AttendanceStatusBadge from "$components/record-history/AttendanceStatusBadge.svelte";
-  import {ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon, MinusIcon, PlusIcon} from "phosphor-svelte";
+  import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
+  import {
+    ArrowDownIcon,
+    ArrowsDownUpIcon,
+    ArrowUpIcon,
+    DiceFourIcon,
+    MinusIcon,
+    PlusIcon,
+    UsersIcon,
+  } from "phosphor-svelte";
   import Switch from "$components/common/Switch.svelte";
   import {attendanceStatusStore, recordStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
   import TriSwitch from "$components/common/TriSwitch.svelte";
+  import {appNavigate} from "$routing/app/navigate";
+  import {AppEntry} from "$routing/app/entries.generated";
 
   const engine = rollcallEngine;
   let {active = $bindable(false)} = $props();
@@ -50,6 +59,10 @@
     }
   }
 
+  function startStudentManagement() {
+    appNavigate.enter(AppEntry.studentManagement);
+  }
+
   $effect(() => {
     studentStore.load();
     recordStore.load();
@@ -75,25 +88,17 @@
 
 <div class:active>
   <section class="result">
-    {#if display.length == 0 && engine.phase == RollcallPhase.Idle}
-      <span class="name waiting">等待点名</span>
+    {#if engine.currentName}
+      <span class="name displaying">{engine.currentName}</span>
+    {:else if studentStore.students.length === 0 && !studentStore.isLoading}
+      <span class="name waiting">暂无学生</span>
     {:else}
-      <span
-        class="name"
-        class:animating={engine.phase == RollcallPhase.Animating}
-        class:displaying={engine.phase != RollcallPhase.Animating}
-      >
-        <!-- 当当前学生为null时，如果开始点名，上方区域会先变低，当展示名字时，才会变回来 -->
-        <!-- 换为空白字符串，问题照旧 -->
-        <!-- 当前先使用学生名单的第一个人临时修复一下 -->
-        <!-- 后期将滚动时显示的名字抽取到当前页面 -->
-        {engine.currentName || studentStore.students[0].name}
-      </span>
+      <span class="name waiting">等待点名</span>
     {/if}
   </section>
 
   <div class="toolbar">
-    <div class="field" style:flex-direction="column">
+    <div class="field stacked">
       <span class="field-label">点名次数</span>
       <div style:display="flex" style:gap="2px">
         <button
@@ -200,84 +205,98 @@
   </div>
 
   <section class="table-section">
-    {#if recordStore.isLoading}
-      <div class="state">数据加载中...</div>
-    {:else if display.length == 0}
-      <div class="state">当前暂无记录</div>
-    {:else}
-      <h3 class="text-title">
-        当前点名记录（{display.length}）
-      </h3>
-      <div class="table" bind:this={tableEl}>
-        <table>
-          <thead>
+    <h3 class="text-title">当前点名记录（{display.length}）</h3>
+    <div class="table" bind:this={tableEl}>
+      <table>
+        <thead>
+          <tr>
+            <th style:border="0px" style:width="8px"></th>
+            <th>序号</th>
+            <th class="sortable" onclick={() => sort("name")}>
+              姓名
+              {#if sortKey === "name"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("student_no")}>
+              学号
+              {#if sortKey === "student_no"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("attendance_status")}>
+              状态
+              {#if sortKey === "attendance_status"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("remark")}>
+              备注
+              {#if sortKey === "remark"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+            <th class="sortable" onclick={() => sort("rollcall_at")}>
+              点名时间
+              {#if sortKey === "rollcall_at"}
+                {#if isAsc}
+                  <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
+                {:else}
+                  <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
+                {/if}
+              {:else}
+                <ArrowsDownUpIcon size="14" />
+              {/if}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {#if recordStore.isLoading && !recordStore.loadedOnce}
+            {#each Array(5) as _, i (i)}
+              <tr class="placeholder"><td colspan={7}></td></tr>
+            {/each}
+          {:else if display.length == 0}
             <tr>
-              <th style:border="0px" style:width="8px"></th>
-              <th style:display="none"></th>
-              <th style:cursor="auto">序号</th>
-              <th onclick={() => sort("name")}>
-                姓名
-                {#if sortKey === "name"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
+              <td class="empty" colspan={7}>
+                {#if studentStore.students.length === 0 && !studentStore.isLoading}
+                  <UsersIcon size="28" weight="duotone" />
+                  <p class="title">还没有学生</p>
+                  <p class="detail">转到「学生管理」添加学生，然后开始点名</p>
+                  <div class="button-group">
+                    <button class="button yes" onclick={startStudentManagement}>学生管理</button>
+                  </div>
                 {:else}
-                  <ArrowsDownUpIcon size="14" />
+                  <DiceFourIcon size="28" weight="duotone" />
+                  <p class="title">还没有点名记录</p>
+                  <p class="detail">点击上方的「开始点名」，第一条记录会出现在这里</p>
                 {/if}
-              </th>
-              <th onclick={() => sort("student_no")}>
-                学号
-                {#if sortKey === "student_no"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th onclick={() => sort("attendance_status")}>
-                状态
-                {#if sortKey === "attendance_status"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th onclick={() => sort("remark")}>
-                备注
-                {#if sortKey === "remark"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
-              <th onclick={() => sort("rollcall_at")}>
-                点名时间
-                {#if sortKey === "rollcall_at"}
-                  {#if isAsc}
-                    <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {:else}
-                    <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-                  {/if}
-                {:else}
-                  <ArrowsDownUpIcon size="14" />
-                {/if}
-              </th>
+              </td>
             </tr>
-          </thead>
-          <tbody>
+          {:else}
             {#each display as record, index (record.id)}
               {@const color = recordService.groupColors[groupInfo[index].groupIndex % recordService.groupColors.length]}
               <tr>
@@ -289,29 +308,33 @@
                     style:visibility={sortKey == "rollcall_at" ? "visible" : "hidden"}
                   ></td>
                 {/if}
-                <td style:display="none"></td>
                 <td>{index + 1}</td>
                 <td>{record.name}</td>
                 <td>{record.student_no}</td>
-                <td onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}>
+                <td
+                  class="cell-status"
+                  class:is-changed={recordService.lastChangedId === record.id}
+                  onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}
+                >
                   <AttendanceStatusBadge id={record.attendance_status} />
                 </td>
-                <td>{record.remark}</td>
+                <td><div class="clamp-2">{record.remark ?? ""}</div></td>
                 <td>{DateTimeUtils.format(record.rollcall_at)}</td>
               </tr>
             {/each}
-          </tbody>
-        </table>
-      </div>
-    {/if}
+          {/if}
+        </tbody>
+      </table>
+    </div>
   </section>
 </div>
 
 <style>
   .result {
-    min-height: 150px;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
+    flex: 1 1 42%;
     align-items: center;
     justify-content: center;
     gap: var(--space-sm);
@@ -321,24 +344,17 @@
   }
 
   .result .name {
-    font-size: 90px;
+    font-size: clamp(80px, min(15vh, 10vw), 200px);
     font-weight: var(--font-weight-heavy);
-    color: var(--color-text);
-    line-height: var(--font-lineheight-1);
-    padding: 0;
-    max-width: 100%;
+    line-height: 1.02;
+    white-space: normal;
+    max-height: 2.04em;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    user-select: none;
+    text-wrap: balance;
   }
 
   .result .name.waiting {
     color: var(--text-color-secondary);
-  }
-
-  .result .name.animating {
-    color: var(--color-warn);
   }
 
   .result .name.displaying {
@@ -352,16 +368,27 @@
     justify-content: center;
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
-    color: var(--color-text);
+    color: var(--text-color-content);
     line-height: var(--font-lineheight-1);
   }
 
   .table-section {
-    flex: 1 1 50%;
+    flex: 1 1 58%;
     min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
+  }
+
+  /* 空态多了「学生管理」按钮后，全局空态留白（上下各 --space-xl = 28px）已把表格撑出纵向滚动条。
+     本页表格高度被姓名区压到 58% 的份额里，只有这里需要收紧；
+     `.table-section` 自带作用域哈希，特异性高于 table.css 里的 `.table .empty`。 */
+  .table-section :global(.table .empty) {
+    padding: var(--space-xs) 0;
+  }
+
+  .table-section :global(.table .empty .button-group) {
+    padding-top: var(--space-xs);
   }
 
   .field {

@@ -40,7 +40,7 @@
         },
         "typeRoots": ["./src/types.d.ts"]
     },
-    "include": ["src/**/*"],
+    "include": ["src/**/*", "*.config.ts"],
     "exclude": ["dist", "node_modules", "**/*.spec.js"]
     // Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
     // except $lib which is handled by https://svelte.dev/docs/kit/configuration#files

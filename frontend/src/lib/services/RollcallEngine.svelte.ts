@@ -3,6 +3,7 @@ import {RollcallEvent, RollcallPhase} from "$types";
 import {RecordCommand, RollcallCommand} from "$commands";
 import {studentStore} from "$stores/studentStore.svelte";
 import {recordStore} from "$stores/recordStore.svelte";
+import {messageStore} from "$stores/messageStore.svelte";
 import {uuid} from "$utils/UuidUtils";
 import {ttsController} from "$controllers/TtsController.svelte.js";
 
@@ -54,7 +55,7 @@ class RollcallEngine {
   toggle() {
     if (this.phase === RollcallPhase.Idle) {
       if (studentStore.students.length === 0) {
-        alert("没有可点名的学生，请先添加学生");
+        messageStore.show("没有可点名的学生，请先添加学生");
         return;
       }
       // 重置会话
@@ -62,6 +63,13 @@ class RollcallEngine {
       this.completedTimes = 0;
       this.#pendingStop = false;
       this.currentName = null;
+      console.info(
+        "[rollcall] 会话开始",
+        `session=${this.#sessionId}`,
+        `轮数=${this.totalTimes}`,
+        `允许重复=${this.allowRepetition}`,
+        `候选=${studentStore.students.length}`,
+      );
       this.#dispatch(RollcallEvent.Start);
     } else {
       this.#dispatch(RollcallEvent.UserStop);
@@ -142,6 +150,8 @@ class RollcallEngine {
     try {
       //. 当学生列表更新时，此处会出现错误
       if (this.called.length == studentStore.students.length) {
+        // 全部点过一遍：这是「重复点到同一人」最直接的解释线索
+        console.debug("[rollcall] 候选已抽空，重置已点列表", `已点=${this.called.length}`);
         this.called = [];
       }
       let ids = studentStore.students.map((s) => s.id);
@@ -150,6 +160,7 @@ class RollcallEngine {
       }
       //* 引入第二次检查，暂时确保一直有人被点到
       if (ids.length === 0) {
+        console.debug("[rollcall] 过滤后无候选，兜底重置已点列表", `学生=${studentStore.students.length}`);
         this.called = [];
         ids = studentStore.students.map((s) => s.id);
       }
@@ -170,6 +181,7 @@ class RollcallEngine {
       };
       this.#savedRecord = await RecordCommand.create(record);
       this.#dispatch(RollcallEvent.SaveSuccess);
+      console.debug("[rollcall] 本轮完成", `${this.completedTimes}/${this.totalTimes}`, student?.name ?? "未知学生");
       if (student) {
         ttsController.speak(student.name);
       }
@@ -177,13 +189,15 @@ class RollcallEngine {
       // SaveFailed：撤销展示的名字，重置状态
       this.#savedRecord = null;
       this.#dispatch(RollcallEvent.SaveFailed);
-      alert("点名保存失败：" + e);
+      messageStore.show("点名保存失败：" + e);
     }
   }
 
   #undoShow() {
     this.#pendingStop = false;
-    this.currentName = "等待点名";
+    // 必须回 null：页面把"非空 currentName"当作正在展示的名字（大字、主色），
+    // 填占位文案会被当成刚点到的人。
+    this.currentName = null;
     this.phase = RollcallPhase.Idle;
   }
 }

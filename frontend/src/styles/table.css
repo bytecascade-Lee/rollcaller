@@ -6,8 +6,10 @@
     border: var(--border-size-xs) solid var(--border-color-3);
     border-radius: var(--radius-md);
     background: var(--color-page);
-    scrollbar-color: var(--color-page);
-    scrollbar-track-color: var(--color-page);
+
+    /* 行底色三档：页面 → 斑马纹 → 悬浮，逐档加深；用半透明混色，跟着容器底色走 */
+    --row-stripe-bg: color-mix(in srgb, var(--gray-6) 10%, transparent);
+    --row-hover-bg: color-mix(in srgb, var(--gray-6) 28%, transparent);
 }
 
 .table::-webkit-scrollbar-track {
@@ -45,9 +47,81 @@
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-lg);
     user-select: none;
+    cursor: default;
+}
+
+.table th.sortable {
     cursor: pointer;
 }
 
-.table tbody tr:hover {
-    background: var(--color-hover);
+/* 斑马纹：偶数行加深一档，奇偶之间拉开差距又不抢内容 */
+.table tbody tr:nth-child(even):not(.placeholder) {
+    background: var(--row-stripe-bg);
+}
+
+/* 悬浮：明显压过斑马纹。第二条选择器专门吃掉「偶数行 + 悬浮」，不依赖书写顺序；
+   :not(.placeholder) 让骨架行统一走下方的重置规则 */
+.table tbody tr:hover,
+.table tbody tr:nth-child(even):hover:not(.placeholder) {
+    background: var(--row-hover-bg);
+}
+
+.table .empty:hover,
+.table .placeholder:hover {
+    background: var(--color-page);
+}
+
+.table .placeholder td {
+    height: 44px;
+}
+
+.table .placeholder td::after {
+    content: "";
+    display: block;
+    width: 60%;
+    height: 12px;
+    margin: 0 auto;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--gray-6) 14%, transparent);
+}
+
+.table .empty {
+    padding: var(--space-xl) 0;
+    border-bottom: 0;
+    white-space: normal;
+    text-align: center;
+}
+
+.table .empty svg {
+    color: var(--on-surface-subtle);
+}
+
+.table .empty .title {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--font-size-md);
+    font-weight: var(--font-weight-bold);
+    color: var(--on-surface);
+}
+
+.table .empty .detail {
+    margin: var(--space-xs) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--on-surface-subtle);
+}
+
+.table .empty .button-group {
+    justify-content: center;
+    padding-top: var(--space-sm);
+}
+
+.table .clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: normal;
+}
+
+.table .col-remark {
+    width: 25%;
 }

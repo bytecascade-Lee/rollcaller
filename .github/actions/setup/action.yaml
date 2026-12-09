@@ -1,0 +1,42 @@
+name: Setup
+description: 按开关准备项目所需的工具链，未开启的工具不做任何准备
+
+# 开关一律取 'true' / 'false' 字符串：composite 的 input 只有字符串，
+# 且非空字符串在表达式里恒为真，所以判定必须写成 inputs.<开关> == 'true'。
+inputs:
+    uv:
+        description: 安装 uv 并同步 Python 依赖
+        default: 'false'
+    node:
+        description: 安装 pnpm 与 Node.js，并安装前端依赖
+        default: 'false'
+    rust:
+        description: 安装 Rust 工具链（含 rustfmt 与 clippy）、恢复构建缓存并预取依赖
+        default: 'false'
+    cnb:
+        description: 安装 CNB CLI，要求同时开启 node
+        default: 'false'
+    target:
+        description: rust 开启时必填，目标三元组
+        default: ''
+
+runs:
+    using: composite
+    steps:
+        -   name: Set up uv
+            if: inputs.uv == 'true'
+            uses: ./.github/actions/setup/uv
+
+        -   name: Set up Node.js
+            if: inputs.node == 'true'
+            uses: ./.github/actions/setup/node
+
+        -   name: Set up Rust
+            if: inputs.rust == 'true'
+            uses: ./.github/actions/setup/rust
+            with:
+                target: ${{ inputs.target }}
+
+        -   name: Set up CNB CLI
+            if: inputs.cnb == 'true'
+            uses: ./.github/actions/setup/cnb

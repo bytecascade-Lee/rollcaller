@@ -8,7 +8,7 @@
   import "$styles/footbar.css";
   import "$styles/text.css";
   import "$styles/global-form-reset.css";
-  import "$styles/popup.css";
+  import "$styles/popover.css";
   import "$styles/search.css";
   import "$styles/state.css";
   import {onMount} from "svelte";

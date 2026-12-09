@@ -1,14 +1,25 @@
-use crate::cmd::ipc_err;
+use crate::cmd::{IpcTimer, ipc_err};
 use crate::common::entity::student::{Student, StudentTable};
 use crate::common::enums::student::{StudentSingleCreateResult, StudentSingleUpdate};
-use crate::database::database_pool;
+use crate::database::pool;
 use crate::service::student;
 
 /// 列出所有活跃学生
 #[tauri::command]
 pub async fn student_list() -> Result<Vec<StudentTable>, String> {
-    let rb = database_pool::database().await.map_err(|e| ipc_err("student_list", e))?;
+    let _timer = IpcTimer::new("student_list");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_list", e))?;
     student::get_all(&*rb).await.map_err(|e| ipc_err("student_list", e))
+}
+
+/// 列出所有已删除的学生，按删除时间倒序
+#[tauri::command]
+pub async fn student_list_deleted() -> Result<Vec<StudentTable>, String> {
+    let _timer = IpcTimer::new("student_list_deleted");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_list_deleted", e))?;
+    student::get_deleted(&*rb)
+        .await
+        .map_err(|e| ipc_err("student_list_deleted", e))
 }
 
 /// 创建单个学生
@@ -19,9 +30,8 @@ pub async fn student_list() -> Result<Vec<StudentTable>, String> {
 /// - `Conflict` → 前端展示已删除记录与新记录的差异
 #[tauri::command]
 pub async fn student_single_create(student: Student, overwrite: Option<bool>) -> Result<StudentSingleCreateResult, String> {
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_single_create", e))?;
+    let _timer = IpcTimer::new("student_single_create");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_single_create", e))?;
     student::create(&rb, student, overwrite)
         .await
         .map_err(|e| ipc_err("student_single_create", e))
@@ -32,9 +42,8 @@ pub async fn student_single_create(student: Student, overwrite: Option<bool>) ->
 /// 若新学号与另一活跃学生冲突，返回错误。
 #[tauri::command]
 pub async fn student_single_update(student: Student) -> Result<StudentSingleUpdate, String> {
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_single_update", e))?;
+    let _timer = IpcTimer::new("student_single_update");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_single_update", e))?;
     student::update(&rb, student)
         .await
         .map_err(|e| ipc_err("student_single_update", e))
@@ -43,9 +52,8 @@ pub async fn student_single_update(student: Student) -> Result<StudentSingleUpda
 /// 删除学生（软删除）
 #[tauri::command]
 pub async fn student_batch_delete(ids: Vec<i64>) -> Result<(), String> {
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_batch_delete", e))?;
+    let _timer = IpcTimer::new("student_batch_delete");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_batch_delete", e))?;
     student::delete(&rb, ids)
         .await
         .map_err(|e| ipc_err("student_batch_delete", e))
@@ -54,9 +62,8 @@ pub async fn student_batch_delete(ids: Vec<i64>) -> Result<(), String> {
 /// 恢复学生
 #[tauri::command]
 pub async fn student_batch_restore(ids: Vec<i64>) -> Result<(), String> {
-    let rb = database_pool::database()
-        .await
-        .map_err(|e| ipc_err("student_batch_restore", e))?;
+    let _timer = IpcTimer::new("student_batch_restore");
+    let rb = pool::database().await.map_err(|e| ipc_err("student_batch_restore", e))?;
     //~ 恢复后不必再次查询，直接修改 is_deleted 为 0、deleted_at 为 None 即可
     student::restore(&rb, ids)
         .await

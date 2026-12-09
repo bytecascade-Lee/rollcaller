@@ -1,0 +1,24 @@
+{
+    "$schema": "../docs/schema/tauri-config.schema.json",
+    "bundle": {
+        "active": true,
+        "icon": ["icons/icon.ico"],
+        "targets": ["nsis"],
+        "windows": {
+            "nsis": {
+                "customLanguageFiles": {
+                    "SimpChinese": "windows/i18n/zh-cn.nsh",
+                    "TradChinese": "windows/i18n/zh-tw.nsh",
+                    "English": "windows/i18n/en-us.nsh"
+                },
+                "displayLanguageSelector": true,
+                "installMode": "both",
+                "installerHooks": "windows/hooks/delete-user-data.nsh",
+                "installerIcon": "icons/icon.ico",
+                "languages": ["SimpChinese", "TradChinese", "English"],
+                "startMenuFolder": "rollcaller",
+                "uninstallerIcon": "icons/uninstall.ico"
+            }
+        }
+    }
+}

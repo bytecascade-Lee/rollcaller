@@ -1,0 +1,64 @@
+.overlay {
+    position: fixed;
+    /* 只盖客户区：标题栏是窗口 chrome，不属于模态作用域，原生窗口也盖不住它 */
+    inset: var(--titlebar-height) 0 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--gray-10) 32%, transparent);
+    z-index: var(--layer-overlay);
+}
+
+.dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    width: 50%;
+    max-height: 50%;
+    overflow-y: auto;
+    padding: var(--space-lg);
+    border-radius: var(--radius-md);
+    background: var(--color-page);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--font-size-md);
+    color: var(--on-surface);
+    z-index: var(--layer-modal);
+}
+
+.dialog.wide {
+    width: 80%;
+    max-height: 70%;
+}
+
+.dialog .title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--on-surface);
+}
+
+.dialog .subtitle {
+    margin: calc(var(--space-xs) * -1) 0 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+    color: var(--on-surface-subtle);
+}
+
+.dialog .text {
+    margin: 0;
+}
+
+.dialog .fields {
+    display: flex;
+    flex-direction: column;
+}
+
+.dialog input[type="text"],
+.dialog select,
+.dialog textarea {
+    font-size: var(--font-size-md);
+}
+
+.dialog .button {
+    font-size: var(--font-size-md);
+}

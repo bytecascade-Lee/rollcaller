@@ -1,7 +1,7 @@
 //! 账本 `database_migration_history`、元数据 `app_meta` 与迁移期外键校验的 SQL
 
 use rbatis::rbdc::ExecResult;
-use rbatis::{py_sql, RBatis, RBatisTxExecutor};
+use rbatis::{RBatis, RBatisTxExecutor, py_sql};
 use serde::Deserialize;
 
 /// 旧账本表名

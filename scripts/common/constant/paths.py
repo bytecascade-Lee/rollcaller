@@ -48,12 +48,13 @@ RELEASE_NOTES_PATH = PROJECT_BASE_DIR / "RELEASE_NOTES.md"
 # 版本号所在文件
 PYPROJECT_PATH = PROJECT_BASE_DIR / "pyproject.toml"
 UV_LOCK_PATH = PROJECT_BASE_DIR / "uv.lock"
-TAURI_CONF_PATH = BACKEND_DIR / "tauri.conf.json5"
+TAURI_CONF_PATH = BACKEND_DIR / "tauri.conf.json"
 CARGO_TOML_PATH = BACKEND_DIR / "Cargo.toml"
 CARGO_LOCK_PATH = BACKEND_DIR / "Cargo.lock"
 PACKAGE_JSON_PATH = FRONTEND_DIR / "package.json"
 
 # 打包时的资源文件
+RESOURCES_HELP_DIR = RESOURCES_DIR / "help"
 RESOURCES_FILES = ("README.md", "LICENSE", "CHANGELOG.md", "RELEASE_NOTES.md", "help")
 
 # 含版本号字段、由脚本按正则改写的文件
@@ -87,6 +88,10 @@ FRONTEND_ROUTING_DIR = FRONTEND_DIR / "src" / "lib" / "routing"
 FRONTEND_APP_ENTRIES_PATH = FRONTEND_ROUTING_DIR / "app" / "entries.generated.ts"
 FRONTEND_HELP_ENTRIES_PATH = FRONTEND_ROUTING_DIR / "help" / "entries.generated.ts"
 FRONTEND_ROUTING_ENTRIES_PATHS = (FRONTEND_APP_ENTRIES_PATH, FRONTEND_HELP_ENTRIES_PATH)
+# 入口表来源
+FRONTEND_RESOURCES_DIR = FRONTEND_DIR / "src" / "lib" / "resources"
+FRONTEND_APP_META_PATH = FRONTEND_RESOURCES_DIR / "app" / "meta.json"
+FRONTEND_HELP_META_PATH = FRONTEND_RESOURCES_DIR / "help" / "meta.json"
 TS_RS_PATHS = FRONTEND_DIR / "src" / "lib" / "types"
 THIRD_PARTY_NOTICES_PATH = RESOURCES_DIR / "help" / "third-party-licenses" / "third-party-licenses-zh-CN.md"
 BACKEND_TARGET_DIR = BACKEND_DIR / "target"

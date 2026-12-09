@@ -41,15 +41,17 @@ def fetch() -> None:
     _ = TOOL.run(args, timeout=Timeout.NETWORK)
 
 
-def test(target: Target, *, lib_only: bool = False) -> None:
+def test(target: Target, *, lib_only: bool = False) -> int:
     """
     运行后端测试：`cargo test --locked --target <triple> [--lib]`
 
     :param target: 测试的编译目标，产物落在 target/<triple> 下
     :param lib_only: 只运行 lib 单测，供 ts-rs 导出类型时使用
+
+    :return: cargo 的退出码
     """
     args = ["test", "--locked", "--target", target.triple, *(["--lib"] if lib_only else [])]
-    _ = TOOL.run(args, timeout=Timeout.EXTENDED)
+    return TOOL.run(args, timeout=Timeout.EXTENDED).returncode
 
 
 def lint(target: Target) -> None:
@@ -77,6 +79,18 @@ def format(*, check: bool = False) -> None:
     """
     args = ["fmt", *(["--check"] if check else [])]
     _ = TOOL.run(args)
+
+
+def direct_dependencies() -> str:
+    """根包直接声明的依赖"""
+    args = ["metadata", "--format-version", "1", "--no-deps", "--offline"]
+    return TOOL.text(args)
+
+
+def update_preview() -> str:
+    """预览一次 `cargo update`"""
+    result = TOOL.run(["update", "--dry-run"], timeout=Timeout.NETWORK, capture=True)
+    return str(result.stderr or "").strip()
 
 
 def licenses(target: Target) -> str:

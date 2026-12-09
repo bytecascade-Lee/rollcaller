@@ -38,7 +38,7 @@ def dev(target: Target, wait_frontend: bool = False) -> None:
     args = ["dev", "--target", target.triple]
     if not wait_frontend:
         args.append("--no-dev-server-wait")
-    _ = TOOL.run(args, timeout=None)
+    _ = TOOL.run(args, timeout=Timeout.UNRESTRICTED)
 
 
 def build(

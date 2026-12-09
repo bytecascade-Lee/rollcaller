@@ -35,6 +35,7 @@ class Kind(Enum):
 
     RPM = (KindStyle.SETUP, ((OS.LINUX, ".rpm"),))
     DEB = (KindStyle.SETUP, ((OS.LINUX, ".deb"),))
+    PACMAN = (KindStyle.SETUP, ((OS.LINUX, ".pkg.tar.zst"),))
     APPIMAGE = (KindStyle.SETUP, ((OS.LINUX, ".AppImage"),))
 
     PORTABLE = (KindStyle.PORTABLE, ((OS.WINDOWS, ".zip"), (OS.LINUX, ".tar.gz")))
@@ -60,6 +61,21 @@ class Kind(Enum):
                 f"载荷 {self.key!r} 不支持 {os.value!r}，当前仅支持 {join_repr(o.value for o in self.oses)}"
             )
         return self.extensions[os]
+
+    @property
+    def label(self) -> str:
+        """面向用户的载荷名：相对固定的缩写照搬，其余写成常见拼写"""
+        match self:
+            case Kind.PACMAN:
+                return "Pacman"
+            case Kind.APPIMAGE:
+                return "AppImage"
+            case Kind.PORTABLE:
+                return "Portable"
+            case Kind.DEVELOP:
+                return "Develop"
+            case _:
+                return self.name
 
     def __str__(self) -> str:
         return self.key

@@ -1,49 +1,55 @@
 use crate::config::{app_info, app_paths};
-use crate::database::{database_bootstrap, database_pool};
+use crate::database::{bootstrap, pool};
 use crate::logger;
-use anyhow::{anyhow, Context, Result};
+use crate::startup::Launch;
+use crate::state::identity;
+use anyhow::{Result, anyhow};
 use std::fs;
 use std::io;
 use std::path::Path;
 use tracing::{debug, info};
 
-/// 启动初始化：统筹整个启动流程
+/// 启动前段（同步）：日志与启动身份行
+pub fn prepare(launch: &Launch) {
+    logger::init();
+    information(launch);
+}
+
+/// 启动后段（异步）：统筹目录、数据目录与数据库
 ///
 /// 执行顺序：
-/// 1. 初始化日志系统——最先，之后每一步的输出与失败原因都能落进日志；也可先于
-///    目录准备调用（`crate::logger::build` 建不出文件层时降级，不 panic）
-/// 2. 打印启动身份行（版本 / 形态 / 构建提交）
-/// 3. 回显应用路径（与 `--app-paths` 同形的单行 JSON，debug 级）
-/// 4. 创建应用运行所需的全部目录（config / data / cache / temp / logs / webview）
-/// 5. 校验数据目录可读可写（打包后的常见失败点：安装目录不可写）
-/// 6. 初始化数据库连接池并执行迁移
+/// 1. 回显应用路径
+/// 2. 创建应用运行所需的全部目录
+/// 3. 校验数据目录可读可写
+/// 4. 初始化数据库连接池并执行迁移
 ///
 /// 任一步骤失败都会返回错误，由调用方（Tauri setup 钩子）弹出原生对话框提示，
 /// 避免打包后应用启动失败却无任何报错输出。
 pub async fn init() -> Result<()> {
-    logger::init();
-    log_identity();
     debug!("应用路径：{}", serde_json::to_string(app_paths::paths()).unwrap_or_default());
 
     ensure_directories()?;
     ensure_data_dir_writable()?;
-    database_bootstrap::init().await?;
+    bootstrap::init().await?;
     register_exit_hooks();
     Ok(())
 }
 
-/// 启动身份行：版本 / 形态 / 构建提交
-///
-/// 排障时用户能给的第一份材料，也是「换了个版本以后就不对」这类反馈唯一的判断依据。
-fn log_identity() {
+/// 启动信息行：版本 / 形态 / 构建提交 / 本机标识
+fn information(launch: &Launch) {
+    identity::init();
     let meta = app_info::app_info();
     info!(
         version = %meta.version,
-        mode = %app_paths::current_mode().slug(),
+        form = %app_paths::current_form().slug(),
         target = %meta.target,
         commit = %meta.build_info.abbreviated_hash,
+        identity = %identity::get().id,
         "启动"
     );
+    if !launch.inherited.is_empty() {
+        info!(inherited = ?launch.inherited, "继承的启动参数");
+    }
 }
 
 /// 注册进程退出前的清理钩子（供更新安装链路 spawn 成功后统一执行）
@@ -52,7 +58,7 @@ fn log_identity() {
 /// 无需注册。
 fn register_exit_hooks() {
     crate::shutdown_hooks::register(|| async {
-        if let Err(e) = database_pool::close().await {
+        if let Err(e) = pool::close().await {
             tracing::error!("退出前关闭数据库失败：{e}");
         }
     });
@@ -60,19 +66,35 @@ fn register_exit_hooks() {
 
 /// 创建应用运行所需的全部目录
 fn ensure_directories() -> Result<()> {
-    let dirs = [
+    let mut created: Vec<&Path> = Vec::new();
+    let mut failed: Vec<(&Path, io::Error)> = Vec::new();
+
+    for dir in [
         app_paths::config_dir(),
         app_paths::data_dir(),
         app_paths::cache_dir(),
         app_paths::temp_dir(),
         app_paths::logs_dir(),
         app_paths::webview2_dir(),
-    ];
-    for dir in dirs {
-        fs::create_dir_all(dir).with_context(|| format!("创建目录失败: {}", dir.display()))?;
-        info!("目录已就绪: {}", dir.display());
+    ] {
+        match fs::create_dir_all(dir) {
+            Ok(()) => created.push(dir),
+            Err(error) => failed.push((dir, error)),
+        }
     }
-    Ok(())
+
+    info!(count = created.len(), "目录已就绪");
+
+    if failed.is_empty() {
+        return Ok(());
+    }
+
+    let detail = failed
+        .iter()
+        .map(|(dir, error)| format!("{} ({error})", dir.display()))
+        .collect::<Vec<_>>()
+        .join("; ");
+    Err(anyhow!("创建目录失败: {detail}"))
 }
 
 /// 校验数据目录可读可写
@@ -113,7 +135,7 @@ pub fn ensure_read_write(path: &Path) -> io::Result<()> {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 format!("文件不可读: {:?}, 错误: {}", path, e),
-            ))
+            ));
         }
     }
 

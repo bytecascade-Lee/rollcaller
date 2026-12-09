@@ -70,8 +70,8 @@ pub fn install(exec_path: PathBuf, opts: NsisOptions) -> anyhow::Result<()> {
     let parameters = encode_wide(&args);
 
     use windows_sys::{
-        w,
         Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOW},
+        w,
     };
 
     let result = unsafe {
@@ -87,7 +87,9 @@ pub fn install(exec_path: PathBuf, opts: NsisOptions) -> anyhow::Result<()> {
     check_shell_execute_result(result as isize)
 }
 
-/// 构造完整命令行：`<界面参数> /UPDATE [/R /ARGS <逐项转义的原启动参数>] [自定义参数]`
+/// 构造完整命令行
+///
+/// `<界面参数> /UPDATE [自定义开关] [/R [/ARGS -- <逐项转义的原启动参数>]] [/D=<目录>]`
 pub(crate) fn build_nsis_args(opts: &NsisOptions) -> OsString {
     let current_exe_args: Vec<OsString> = std::env::args_os().skip(1).collect();
     compose_nsis_args(opts.mode, opts.restart_after_install, &current_exe_args, &opts.args)
@@ -104,16 +106,30 @@ fn compose_nsis_args(
     parts.extend(install_mode.nsis_args().iter().map(OsStr::new));
     parts.push(OsStr::new("/UPDATE"));
 
+    // 自定义参数分两段：`/D=` 必须是整条命令行的最后一项，且不能加引号；
+    // 其余开关必须排在 `/ARGS` 之前——安装器用 `${GetOptions}` 取 `/ARGS` 的值，一直取到
+    // 「下一个未加引号的 `/`」或行尾，不以 `/` 开头的自定义项会被视为继承参数忽略。
+    let (directory_args, switches): (Vec<&OsStr>, Vec<&OsStr>) = installer_args
+        .iter()
+        .map(OsString::as_os_str)
+        .partition(|arg| arg.to_string_lossy().starts_with("/D="));
+    parts.extend(switches);
+
     // 与插件一致：`escaped` 声明在 if 之外，使其存活到 join 之后
     let escaped: Vec<OsString>;
     if restart_after_install {
         escaped = current_exe_args.iter().map(escape_nsis_current_exe_arg).collect();
         parts.extend(install_mode.nsis_restart_after_install_args().iter().map(OsStr::new));
-        parts.push(OsStr::new("/ARGS"));
-        parts.extend(escaped.iter().map(OsString::as_os_str));
+        // 没有要继承的参数时不下发 `/ARGS --`：`--` 对 v0.8.6 版本是致命的
+        if !escaped.is_empty() {
+            parts.push(OsStr::new("/ARGS"));
+            // `--` 之后一律是继承参数
+            parts.push(OsStr::new("--"));
+            parts.extend(escaped.iter().map(OsString::as_os_str));
+        }
     }
 
-    parts.extend(installer_args.iter().map(OsString::as_os_str));
+    parts.extend(directory_args);
     parts.join(OsStr::new(" "))
 }
 
@@ -266,7 +282,38 @@ mod tests {
             &[OsString::from("--port"), OsString::from("8080")],
             &[],
         );
-        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS --port 8080"));
+        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS -- --port 8080"));
+    }
+
+    /// 没有要继承的参数时不下发 `/ARGS --`
+    #[test]
+    fn compose_args_passive_restart_without_current_args() {
+        let args = compose_nsis_args(NsisInstallMode::Passive, true, &[], &[]);
+        assert_eq!(args, OsString::from("/P /UPDATE /R"));
+    }
+
+    /// 自定义开关排在 `/ARGS` 之前
+    #[test]
+    fn compose_args_custom_switch_precedes_args() {
+        let args = compose_nsis_args(
+            NsisInstallMode::Passive,
+            true,
+            &[OsString::from("--flag")],
+            &[OsString::from("/NCRC")],
+        );
+        assert_eq!(args, OsString::from("/P /UPDATE /NCRC /R /ARGS -- --flag"));
+    }
+
+    /// `/D=` 必须是整条命令行的最后一项，且不能加引号，不被 `/ARGS` 吞掉
+    #[test]
+    fn compose_args_directory_stays_last() {
+        let args = compose_nsis_args(
+            NsisInstallMode::Passive,
+            true,
+            &[OsString::from("--flag")],
+            &[OsString::from("/NCRC"), OsString::from("/D=C:\\Tools\\app")],
+        );
+        assert_eq!(args, OsString::from("/P /UPDATE /NCRC /R /ARGS -- --flag /D=C:\\Tools\\app"));
     }
 
     #[test]
@@ -295,7 +342,7 @@ mod tests {
             &[OsString::from("--arg"), OsString::from("some space")],
             &[],
         );
-        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS --arg \"some space\""));
+        assert_eq!(args, OsString::from("/P /UPDATE /R /ARGS -- --arg \"some space\""));
     }
 
     #[test]

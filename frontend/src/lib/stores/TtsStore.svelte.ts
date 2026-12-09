@@ -90,6 +90,8 @@ export class TtsStore {
       case "AICloud":
         this.#mode = "Off";
     }
+    // 后端只知道「有没有合成」，不知道用户此刻用的是哪个模式
+    console.info("[tts] 播报模式切换为", this.#mode);
   }
 }
 

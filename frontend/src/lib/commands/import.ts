@@ -1,5 +1,5 @@
 import {invoke} from "@tauri-apps/api/core";
-import {SheetPreview, StudentBatchCreateResult} from "$types";
+import type {ImportChoices, ImportPlan, ImportResult, SheetPreview} from "$types";
 
 /** 预览文件：一次读回全部工作表（每张表自带前若干行与行列数） */
 export async function preview(filePath: string) {
@@ -8,20 +8,42 @@ export async function preview(filePath: string) {
   });
 }
 
+/**
+ * 只读生成导入清单
+ */
+export async function plan(
+  filePath: string,
+  sheetName: string,
+  headerRows: number,
+  studentNoColumn: number,
+  nameColumn: number,
+  choices: ImportChoices,
+) {
+  return await invoke<ImportPlan>("plan_import", {
+    filePath: filePath,
+    sheetName: sheetName,
+    headerRows: headerRows,
+    studentNoColumn: studentNoColumn,
+    nameColumn: nameColumn,
+    choices: choices,
+  });
+}
+
+/** 执行导入：清单里仍有阻断项时返回 Blocked */
 export async function load(
   filePath: string,
   sheetName: string,
   headerRows: number,
   studentNoColumn: number,
   nameColumn: number,
-  decisions: Record<string, boolean>,
+  choices: ImportChoices,
 ) {
-  return await invoke<StudentBatchCreateResult>("import_excel", {
+  return await invoke<ImportResult>("import_excel", {
     filePath: filePath,
     sheetName: sheetName,
     headerRows: headerRows,
     studentNoColumn: studentNoColumn,
     nameColumn: nameColumn,
-    decisions: decisions,
+    choices: choices,
   });
 }

@@ -1,11 +1,15 @@
 //! 应用日志
 
 pub mod format;
+pub mod level;
 pub mod policy;
 pub mod retention;
 
-use crate::config::app_paths;
-use policy::{LogLevel, LoggerPolicy};
+pub use level::LogLevel;
+
+use crate::config::{app_paths, mode};
+use crate::console::{self, Caps};
+use policy::LoggerPolicy;
 use retention::RetentionPolicy;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -14,7 +18,7 @@ use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_core::Subscriber;
 use tracing_log::LogTracer;
 use tracing_subscriber::registry::Registry;
-use tracing_subscriber::{fmt::layer, layer::SubscriberExt, reload, Layer};
+use tracing_subscriber::{Layer, fmt::layer, layer::SubscriberExt, reload};
 
 /// 文件层的级别句柄
 pub type LevelHandle = reload::Handle<LevelFilter, Registry>;
@@ -32,27 +36,33 @@ pub fn telemetry_dir() -> PathBuf {
     app_paths::logs_dir().join("telemetry")
 }
 
+/// 开发 / 生产环境的控制台日志级别
+const CONSOLE_LEVEL: LevelFilter = if mode::IS_PROD {
+    LevelFilter::INFO
+} else {
+    LevelFilter::DEBUG
+};
+
 /// 构建全局日志订阅器，并返回文件层的级别句柄
 ///
 /// 返回 `None` 表示文件层没建出来，降级为只输出控制台，此时句柄不存在。
-pub fn build(policy: &LoggerPolicy) -> (impl Subscriber, Option<LevelHandle>) {
-    // 开发/生产环境控制台日志级别
-    #[cfg(debug_assertions)]
-    let console_level = LevelFilter::DEBUG;
-    #[cfg(not(debug_assertions))]
-    let console_level = LevelFilter::INFO;
-
-    build_at(&file_dir(), policy, crate::console::has_output().then_some(console_level))
+pub fn build(policy: &LoggerPolicy) -> (impl Subscriber + use<>, Option<LevelHandle>) {
+    build_at(&file_dir(), policy, console::caps(), CONSOLE_LEVEL)
 }
 
 /// [`build`] 的可测试部分
-fn build_at(dir: &Path, policy: &LoggerPolicy, console: Option<LevelFilter>) -> (impl Subscriber, Option<LevelHandle>) {
-    let console_layer = console.map(|level| {
+fn build_at(
+    dir: &Path,
+    policy: &LoggerPolicy,
+    caps: Caps,
+    console_level: LevelFilter,
+) -> (impl Subscriber + use<>, Option<LevelHandle>) {
+    let console_layer = caps.output.then(|| {
         layer()
             .event_format(format::LogFormat)
-            .with_ansi(crate::console::ansi_enabled())
+            .with_ansi(caps.ansi)
             .with_writer(std::io::stdout)
-            .with_filter(level)
+            .with_filter(console_level)
     });
 
     let _ = std::fs::create_dir_all(dir);
@@ -130,8 +140,13 @@ pub fn init() {
     // 回收必须在 `build()` 之前，appender 一旦构造就会创建 0 字节当期文件，
     // 之后回收会把它当空文件删掉；而 Rust 在 Windows 上采用 `FILE_SHARE_DELETE`
     // 的方式打开文件，删除会成功，但后续写入静默丢失。
-    let text_report = retention::prune(&file_dir(), &policy.retention);
-    let telemetry_report = retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY);
+    // 非发布态不进行回收
+    let reports = mode::IS_PROD.then(|| {
+        (
+            retention::prune(&file_dir(), &policy.retention),
+            retention::prune(&telemetry_dir(), &RetentionPolicy::TELEMETRY),
+        )
+    });
 
     let (subscriber, level_handle) = build(&policy);
     tracing::subscriber::set_global_default(subscriber).expect("Failed to set up global log subscriber.");
@@ -140,8 +155,13 @@ pub fn init() {
     LogTracer::init().expect("Failed to bridge log to tracing.");
 
     // 订阅器装好后报告
-    report("f", &text_report, &policy.retention);
-    report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+    match reports {
+        Some((text_report, telemetry_report)) => {
+            report("f", &text_report, &policy.retention);
+            report("telemetry", &telemetry_report, &RetentionPolicy::TELEMETRY);
+        }
+        None => tracing::debug!("非发布态不进行日志回收"),
+    }
 
     tracing::info!(
         level = %policy.level,
@@ -232,7 +252,7 @@ mod tests {
     fn reload_takes_effect_at_runtime() {
         let dir = scratch("reload");
         // 刻意不给控制台层：这条用例只验证文件层，输出也不会混进测试日志
-        let (subscriber, handle) = build_at(&dir, &LoggerPolicy::default(), None);
+        let (subscriber, handle) = build_at(&dir, &LoggerPolicy::default(), Caps::SILENT, LevelFilter::INFO);
         let handle = handle.expect("临时目录应能建出文件层");
         let dispatch = tracing::Dispatch::new(subscriber);
 

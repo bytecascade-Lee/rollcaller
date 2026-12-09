@@ -68,6 +68,9 @@
     --size-lg: var(--size-8);
     --size-xl: var(--size-10);
 
+    /* 自绘标题栏高度：遮罩要从它下沿开始，别在 dialog.css 里再写一遍 32px */
+    --titlebar-height: 32px;
+
     --font-size-xxs: 10px;
     --font-size-xs: 12px;
     --font-size-sm: 13px;
@@ -121,4 +124,34 @@
     --opacity-disabled: 0.7;
     --opacity-loading: 0.8;
     --opacity-hover: 0.9;
+
+    /* 表面：取值与现状等价，只是给了名字 */
+    --surface-page: #f5f5f5; /* = 现在到处在用的 --color-page */
+    --surface-card: #ffffff;
+    --surface-sunken: #eceef0; /* 输入框、代码块，略深于页面 */
+    --surface-hover: var(--gray-3);
+    --surface-active: var(--gray-4);
+
+    /* 前景：按强调度递减 */
+    --on-surface: var(--gray-9);
+    --on-surface-muted: var(--gray-7);
+    --on-surface-subtle: var(--gray-6);
+    --on-surface-disabled: var(--gray-5);
+    --on-primary: #ffffff;
+
+    /* 描边：三档 */
+    --border-subtle: var(--gray-4);
+    --border-default: var(--gray-6);
+    --border-strong: var(--gray-8);
+
+    /* 意图：现名是颜色，新名是用途 */
+    --intent-primary: var(--color-primary);
+    --intent-success: var(--color-success);
+    --intent-warn: var(--color-warn);
+    --intent-danger: var(--color-error);
+
+    /* 尺寸：供工具栏等高与表单两列网格使用 */
+    --label-h: 22px;
+    --control-h: 28px;
+    --field-label-w: 3.5rem;
 }

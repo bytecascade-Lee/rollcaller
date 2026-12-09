@@ -1,12 +1,13 @@
 //! 日志行格式：时间戳、级别、线程名、目标与位置
 
-use crate::util::time_utils::ISO8601;
+use crate::logger::level::LogLevel;
+use crate::util::time::ISO8601;
 use std::fmt;
 use tracing_core::{Event, Subscriber};
 use tracing_subscriber::{
+    fmt::FmtContext,
     fmt::format::{FormatEvent, FormatFields, Writer},
     fmt::time::FormatTime,
-    fmt::FmtContext,
     registry::LookupSpan,
 };
 
@@ -14,6 +15,11 @@ use tracing_subscriber::{
 const RESET: &str = "\x1b[0m";
 /// 元信息的灰暗色
 const DIM: &str = "\x1b[2m";
+
+/// 前端日志的 target
+///
+/// 这类事件的位置由 JS 侧给出（拼在正文最前），行里不印 Rust 的文件与行号。
+pub const WEBVIEW_TARGET: &str = "webview";
 
 /// 日志时间戳
 pub struct Timer;
@@ -38,8 +44,9 @@ where
         Timer.format_time(&mut writer)?;
         writer.write_str(" ")?;
 
-        let tag = format!("[{}]", meta.level().name());
-        styled(&mut writer, meta.level().color(), &format!("{tag:<10}"))?;
+        let level = LogLevel::from(meta.level());
+        let tag = format!("[{}]", level.name());
+        styled(&mut writer, level.color(), &format!("{tag:<10}"))?;
         writer.write_str(" ")?;
 
         // 只写线程名足以区分线程
@@ -54,7 +61,10 @@ where
             writer.write_str(" ")?;
         }
 
-        if let Some(file) = meta.file() {
+        // 位前端事件让给 JS 调用点，只有后端事件才印 Rust 的文件行
+        if meta.target() != WEBVIEW_TARGET
+            && let Some(file) = meta.file()
+        {
             let path = format_file(file);
             let place = match meta.line() {
                 Some(line) => format!("{path}:{line}"),
@@ -66,35 +76,6 @@ where
 
         ctx.format_fields(writer.by_ref(), event)?;
         writeln!(writer)
-    }
-}
-
-trait LevelInfo {
-    /// 级别名称
-    fn name(&self) -> &'static str;
-    /// 级别配色
-    fn color(&self) -> &'static str;
-}
-
-impl LevelInfo for tracing::Level {
-    fn name(&self) -> &'static str {
-        match *self {
-            tracing::Level::ERROR => "ERROR",
-            tracing::Level::WARN => "WARNING",
-            tracing::Level::INFO => "INFO",
-            tracing::Level::DEBUG => "DEBUG",
-            tracing::Level::TRACE => "TRACE",
-        }
-    }
-
-    fn color(&self) -> &'static str {
-        match *self {
-            tracing::Level::ERROR => "\x1b[31m", // 红
-            tracing::Level::WARN => "\x1b[33m",  // 黄
-            tracing::Level::INFO => "\x1b[32m",  // 绿
-            tracing::Level::DEBUG => "\x1b[34m", // 蓝
-            tracing::Level::TRACE => "\x1b[35m", // 紫
-        }
     }
 }
 
@@ -230,9 +211,9 @@ mod tests {
 
     #[test]
     fn level_names() {
-        assert_eq!(tracing::Level::WARN.name(), "WARNING");
-        assert_eq!(tracing::Level::ERROR.name(), "ERROR");
-        assert_eq!(tracing::Level::INFO.name(), "INFO");
+        assert_eq!(LogLevel::Warn.name(), "WARNING");
+        assert_eq!(LogLevel::Error.name(), "ERROR");
+        assert_eq!(LogLevel::Info.name(), "INFO");
     }
 
     #[test]

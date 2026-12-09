@@ -56,7 +56,7 @@ preview:
 
 # 运行前后端测试，用法: just test x86_64-pc-windows-msvc
 test target:
-    {{ uv }} run python {{ scripts_dir }}/test.py -t {{ target }}
+    {{ uv }} run python {{ scripts_dir }}/test.py -t {{ target }} -m local
 
 # 仅运行前端单元测试（后端测试请用 just test，它还会先刷新生成物）
 test-fe:
@@ -76,6 +76,10 @@ check-fe:
 check-be target:
     cd {{ backend_dir }} && cargo check --target {{ target }}
 
+# 检查后端 / 前端 / 脚本的直接依赖有没有更新版本，用法: just outdated / just outdated --check
+outdated *args:
+    {{ uv }} run python {{ scripts_dir }}/outdated.py {{ args }}
+
 # 格式化全部代码：前端 Prettier、后端 rustfmt、脚本 ruff format
 format:
     {{ uv }} run python {{ scripts_dir }}/format.py
@@ -86,24 +90,20 @@ format:
 bump *args:
     {{ uv }} run python {{ scripts_dir }}/bump.py {{ args }}
 
-# 把线上清单的 sha256 回填进仓库版本索引，用法: just backfill-versions / just backfill-versions -v 0.8.6
-backfill-versions *args:
-    {{ uv }} run python {{ scripts_dir }}/backfill_versions.py {{ args }}
+# 把线上版本索引同步进仓库，用法: just backfill / just backfill --check / just backfill -e 0.8.6
+backfill *args:
+    {{ uv }} run python {{ scripts_dir }}/backfill.py {{ args }}
 
-# 发布后自检：逐源逐版本核对线上清单 / 版本索引，用法: just verify-release / just verify-release -v 0.8.5
-verify-release *args:
-    {{ uv }} run python {{ scripts_dir }}/verify_release.py {{ args }}
-
-# 重新生成代码（开发时手动刷新，流水线不走这里）
-generate:
-    {{ uv }} run python {{ scripts_dir }}/generate.py
+# 生成代码
+gen-code:
+    {{ uv }} run python {{ scripts_dir }}/codegen.py
 
 # 生成提交信息
 gen-msg *args:
     {{ uv }} run python {{ scripts_dir }}/tool/generate_commit_message.py {{ args }}
 
-# 导出 git 变更到 docs/diff（每个文件一个 md），用法: just export backend/src --from HEAD~1
-export *args:
+# 导出 git 变更到 docs/diff
+gen-diff *args:
     {{ uv }} run python {{ scripts_dir }}/tool/export_git_diff.py {{ args }}
 
 # 清理

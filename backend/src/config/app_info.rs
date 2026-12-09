@@ -11,11 +11,11 @@ pub struct BuildInfo {
     pub commit_hash: String,
     pub abbreviated_hash: String,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub commit_time: jiff::Timestamp,
 
-    #[serde(with = "crate::util::serde_utils::timestamp_iso8601")]
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
     #[ts(type = "string")]
     pub build_time: jiff::Timestamp,
 }
@@ -33,13 +33,13 @@ pub struct AppInfo {
     pub build_info: BuildInfo,
 }
 
-#[cfg(debug_assertions)]
+#[cfg(mode = "dev")]
 fn raw() -> String {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("gen/build/build_info.json");
     std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("读取 {} 失败：{e}；请先运行 codegen 脚本", path.display()))
 }
 
-#[cfg(not(debug_assertions))]
+#[cfg(mode = "prod")]
 fn raw() -> &'static str {
     include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/gen/build/build_info.json"))
 }

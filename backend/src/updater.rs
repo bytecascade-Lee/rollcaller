@@ -6,7 +6,7 @@
 //! 三条贯穿全文件的约定：产物路径由凭据现推（磁盘是事实源，路径不入会话）；进度只落
 //! 原子槽、不进会话；入口拒绝返回 `Err`，业务失败折叠成 `UpdateView::Error`。
 
-use crate::config::app_paths::{current_mode, AppMode};
+use crate::config::app_paths::{AppForm, current_form};
 use crate::state::http_client;
 use crate::updater::download::Cancelled;
 use model::{Artifact, DownloadProgress, Policy, UpdateError, UpdateSession, UpdateSource, UpdateStatus, UpdateView};
@@ -24,6 +24,7 @@ pub mod install;
 pub mod model;
 pub mod paths;
 pub mod remote;
+pub mod retention;
 pub mod state;
 pub mod urls;
 pub mod verify;
@@ -33,6 +34,24 @@ const PROGRESS_BROADCAST_INTERVAL: Duration = Duration::from_millis(100);
 /// 当前用户更新策略（TODO(设置存储)：接入用户设置后只需改这一处）
 pub fn current_policy() -> Policy {
     Policy::default()
+}
+
+/// 生产形态的更新源，`ROLLCALLER_UPDATE_SOURCE` 环境变量优先，缺省回退 CNB
+fn resolve_source(form: AppForm) -> UpdateSource {
+    if matches!(form, AppForm::Develop) {
+        return UpdateSource::Local;
+    }
+    let raw = crate::util::env::value(constant::ROLLCALLER_UPDATE_SOURCE);
+    let source = source_from(raw.as_deref());
+    debug!(env = ?raw, source = ?source, "解析更新源");
+    source
+}
+
+fn source_from(raw: Option<&str>) -> UpdateSource {
+    match raw.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
+        Some("github") => UpdateSource::GitHub,
+        _ => UpdateSource::CNB,
+    }
 }
 
 /// 检查是否有可用更新
@@ -56,13 +75,10 @@ pub async fn check(
     on_view(&checking);
 
     let policy = current_policy();
-    let mode = current_mode();
-    let source = match mode {
-        AppMode::Develop => UpdateSource::Local,
-        AppMode::Portable | AppMode::Install(_) => UpdateSource::CNB,
-    };
-    info!(current = %current_version, source = ?source, mode = %mode.slug(), "检查更新");
-    let outcome = check::check(http_client::client(), source, current_version, &policy, mode).await;
+    let form = current_form();
+    let source = resolve_source(form);
+    info!(current = %current_version, source = ?source, form = %form.slug(), "检查更新");
+    let outcome = check::check(http_client::client(), source, current_version, &policy, form).await;
 
     // 锁外磁盘探测：命中即恢复为 Downloaded（可跳过下载直接安装），损坏则清除待重下
     let ready = match &outcome {
@@ -133,7 +149,7 @@ pub async fn download(
     let plan = match DownloadPlan::new(&state.session(), current_version) {
         Ok(plan) => plan,
         Err(Refusal::SettingsChanged) => {
-            return state.fail(UpdateError::Check("更新设置已变更，请重新执行 check".to_string()))
+            return state.fail(UpdateError::Check("更新设置已变更，请重新执行 check".to_string()));
         }
         Err(Refusal::Incomplete) => return Err("更新凭据不完整，请重新执行 check".to_string()),
     };
@@ -251,12 +267,12 @@ pub fn cancel(state: &UpdaterState) -> Result<UpdateView, String> {
     let session = state.session();
 
     if session.status == UpdateStatus::Downloaded {
-        if let Some(artifact) = session.artifact.as_ref() {
-            if let Ok(path) = paths::package_of(artifact) {
-                match std::fs::remove_file(&path) {
-                    Ok(()) => info!(path = %path.display(), "已放弃下载好的更新包"),
-                    Err(e) => warn!(path = %path.display(), "删除更新包失败：{e}"),
-                }
+        if let Some(artifact) = session.artifact.as_ref()
+            && let Ok(path) = paths::package_of(artifact)
+        {
+            match std::fs::remove_file(&path) {
+                Ok(()) => info!(path = %path.display(), "已放弃下载好的更新包"),
+                Err(e) => warn!(path = %path.display(), "删除更新包失败：{e}"),
             }
         }
         return state.enter(UpdateStatus::Available);
@@ -287,8 +303,8 @@ pub async fn install(state: &UpdaterState, current_version: &Version) -> Result<
         .map(|c| c.info.version.clone())
         .ok_or_else(|| "目标版本缺失，请重新 check".to_string())?;
 
-    let mode = current_mode();
-    info!(from = %current_version, to = %target, mode = %mode.slug(), "开始安装更新");
+    let form = current_form();
+    info!(from = %current_version, to = %target, form = %form.slug(), "开始安装更新");
 
     if let Err(message) = verify_downloaded(&path, &artifact) {
         warn!(path = %path.display(), "安装前验签失败：{message}");
@@ -296,11 +312,11 @@ pub async fn install(state: &UpdaterState, current_version: &Version) -> Result<
     }
 
     // 更新器准备失败属安装阶段问题：重试 install 会重跑 ensure
-    if let Err(e) = install::ensure_updater(mode).await {
+    if let Err(e) = install::ensure_updater(form).await {
         warn!(error = %format!("{e:#}"), "更新器准备失败");
         return state.fail(UpdateError::Install(format!("更新器准备失败：{e}")));
     }
-    if let Err(e) = install::launch(mode, &path, current_version, &target) {
+    if let Err(e) = install::launch(form, &path, current_version, &target) {
         warn!(error = %format!("{e:#}"), "启动安装器失败");
         return state.fail(UpdateError::Install(e.to_string()));
     }
@@ -325,4 +341,35 @@ fn verify_downloaded(path: &Path, artifact: &Artifact) -> Result<(), String> {
         return Err(format!("下载产物不存在，请重新下载（{}）", path.display()));
     }
     verify::verify_artifact_path(path, artifact).map_err(|e| format!("下载产物校验失败，请重新下载：{e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn source_env_selects_github() {
+        for raw in ["github", "GitHub", "  GITHUB  ", "\tGitHub\n"] {
+            assert_eq!(source_from(Some(raw)), UpdateSource::GitHub, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn source_env_keeps_cnb() {
+        for raw in ["cnb", "CNB", "  CnB  "] {
+            assert_eq!(source_from(Some(raw)), UpdateSource::CNB, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn source_env_falls_back_to_cnb() {
+        for raw in [None, Some(""), Some("   "), Some("gitlab"), Some("c nb")] {
+            assert_eq!(source_from(raw), UpdateSource::CNB, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn develop_form_ignores_env() {
+        assert_eq!(resolve_source(AppForm::Develop), UpdateSource::Local);
+    }
 }
