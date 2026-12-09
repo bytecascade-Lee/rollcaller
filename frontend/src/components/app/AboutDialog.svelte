@@ -189,6 +189,9 @@
     display: grid;
     grid-template-columns: max-content 1fr;
     align-content: start;
+    /* 键是雅黑、值是等宽，两种字体的行框高度不同：默认 stretch 会让各自按行框顶部排，
+       基线必然错开。按基线对齐，键与值才落在同一条水平线上 */
+    align-items: baseline;
     gap: var(--space-xxs) var(--space-sm);
     margin: 0;
   }
