@@ -1,6 +1,7 @@
 export * from "./AppInfo"
 export * from "./Arch";
 export * from "./AttendanceStatus"
+export * from "./ClassTable";
 export * from "./DownloadProgress";
 export * from "./FileType";
 export * from "./Identity";
