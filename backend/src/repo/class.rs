@@ -4,7 +4,10 @@ use rbatis::py_sql;
 use rbatis::rbdc::ExecResult;
 use rbs::Error;
 
-#[py_sql("SELECT * FROM classes")]
+/// 全部班级
+///
+/// 未归档在前，然后按照 `id` 排序
+#[py_sql("SELECT * FROM classes ORDER BY is_archived, id")]
 pub async fn select_all(rb: &dyn Executor) -> Result<Vec<ClassTable>, Error> {
     impled!()
 }
@@ -14,7 +17,8 @@ pub async fn select_by_id(rb: &dyn Executor, id: i64) -> Result<Vec<ClassTable>,
     impled!()
 }
 
-#[py_sql("SELECT * FROM classes WHERE name = #{name} COLLATE NOCASE")]
+/// 按照名字查找未归档班级，用于重名校验
+#[py_sql("SELECT * FROM classes WHERE name = #{name} COLLATE NOCASE AND is_archived = 0")]
 pub async fn select_by_name(rb: &dyn Executor, name: &str) -> Result<Vec<ClassTable>, Error> {
     impled!()
 }
