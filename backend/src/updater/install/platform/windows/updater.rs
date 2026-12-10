@@ -138,6 +138,13 @@ fn verify_payload(bytes: &[u8], artifact: &Artifact) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::app_paths;
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir = app_paths::cache_dir().join(format!("bin/update-{}-{tag}", &uuid::Uuid::new_v4().to_string()[..8]));
+        fs::create_dir_all(&dir).expect("创建临时目录");
+        dir
+    }
 
     /// 更新器清单按锁定版本的 tag 取，不用 latest
     #[test]
@@ -183,16 +190,10 @@ mod tests {
         assert!(!retention::is_pinned_updater("updater-windows-x86_64.exe"));
     }
 
-    fn scratch_dir(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-updaters-{tag}-{}", uuid::Uuid::new_v4()));
-        fs::create_dir_all(&dir).expect("创建临时目录");
-        dir
-    }
-
     /// 空文件是写入中断的痕迹，不能被当成可用更新器
     #[test]
     fn find_skips_empty_and_foreign_files() {
-        let dir = scratch_dir("find");
+        let dir = scratch("find");
         fs::write(dir.join("updater-0.2.0-windows-x86_64.exe"), b"old").unwrap();
         fs::write(dir.join("notes.txt"), b"x").unwrap();
         fs::write(dir.join(format!("updater-{UPDATER_VERSION}-windows-x86_64.exe")), b"").unwrap();

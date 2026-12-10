@@ -177,10 +177,11 @@ pub fn prune(dir: &Path, policy: &RetentionPolicy) -> Report {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::app_paths;
 
     /// 每个用例独占的临时目录
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-retention-{tag}-{}", std::process::id()));
+        let dir = app_paths::logs_dir().join(format!("retention-{tag}-{}", &uuid::Uuid::new_v4().to_string()[..8]));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

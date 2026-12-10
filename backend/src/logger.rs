@@ -230,7 +230,7 @@ mod tests {
 
     /// 每个用例独占的临时目录
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-logger-{tag}-{}", std::process::id()));
+        let dir = app_paths::logs_dir().join(format!("logger/logger-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
