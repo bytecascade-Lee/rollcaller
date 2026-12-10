@@ -72,19 +72,14 @@ fn prune(source: &Path, keep: Option<usize>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time::current_timestamp_millis;
+    use crate::config::app_paths;
     use rbdc_sqlite::SqliteDriver;
     use std::time::{Duration, SystemTime};
 
     fn temp_db() -> PathBuf {
-        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "rollcaller-snapshot-{}-{}-{}.db",
-            std::process::id(),
-            current_timestamp_millis(),
-            seq
-        ))
+        let dir = app_paths::data_dir().join("snapshot");
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(format!("snapshot-{}.db", &uuid::Uuid::new_v4().to_string()[..8]))
     }
 
     fn count_backups(source: &Path) -> usize {

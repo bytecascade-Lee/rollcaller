@@ -172,7 +172,7 @@ async fn rebuild_in_tx(tx: &mut RBatisTxExecutor, kind: Kind, before: i64) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time::current_timestamp_millis;
+    use crate::config::app_paths;
     use rbdc_sqlite::SqliteDriver;
     use std::path::PathBuf;
 
@@ -205,15 +205,9 @@ mod tests {
     ";
 
     fn temp_db() -> PathBuf {
-        // 测试并行执行：毫秒 + 自增序号，避免两个用例撞到同一个文件名
-        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "rollcaller-ledger-{}-{}-{}.db",
-            std::process::id(),
-            current_timestamp_millis(),
-            seq
-        ))
+        let dir = app_paths::data_dir().join("ledger");
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(format!("ledger-{}.db", &uuid::Uuid::new_v4().to_string()[..8]))
     }
 
     /// 收敛账本；调用方负责先打快照

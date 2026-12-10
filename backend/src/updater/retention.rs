@@ -389,10 +389,11 @@ fn log(report: &Report) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::app_paths;
 
     /// 每个用例独占的临时目录
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-updater-retention-{tag}-{}", uuid::Uuid::new_v4()));
+        let dir = app_paths::temp_dir().join(format!("update/retention-{tag}-{}", &uuid::Uuid::new_v4().to_string()[..8]));
         fs::create_dir_all(&dir).unwrap();
         dir
     }

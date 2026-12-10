@@ -133,19 +133,35 @@ async fn restore_foreign_keys(tx: &rbatis::RBatisTxExecutor) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::util::time::current_timestamp_millis;
+    use crate::config::app_paths;
     use rbdc_sqlite::SqliteDriver;
     use std::path::PathBuf;
 
     fn temp_db() -> PathBuf {
-        static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        std::env::temp_dir().join(format!(
-            "rollcaller-migrate-{}-{}-{}.db",
-            std::process::id(),
-            current_timestamp_millis(),
-            seq
-        ))
+        let dir = app_paths::data_dir().join("migration");
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join(format!("migrate-{}.db", &uuid::Uuid::new_v4().to_string()[..8]))
+    }
+
+    fn backup_count(path: &Path) -> usize {
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        std::fs::read_dir(app_paths::data_dir().join("migration"))
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with(&format!("{stem}-bak-")))
+            .count()
+    }
+
+    fn cleanup(path: &Path) {
+        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
+        if let Ok(entries) = std::fs::read_dir(app_paths::data_dir().join("migration")) {
+            for entry in entries.flatten() {
+                if entry.file_name().to_string_lossy().starts_with(&stem) {
+                    let _ = std::fs::remove_file(entry.path());
+                }
+            }
+        }
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
@@ -306,27 +322,6 @@ mod tests {
             drop(rb);
             let _ = std::fs::remove_file(&path);
         });
-    }
-
-    fn backup_count(path: &Path) -> usize {
-        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-        std::fs::read_dir(std::env::temp_dir())
-            .unwrap()
-            .flatten()
-            .filter(|entry| entry.file_name().to_string_lossy().starts_with(&format!("{stem}-bak-")))
-            .count()
-    }
-
-    fn cleanup(path: &Path) {
-        let stem = path.file_stem().unwrap().to_string_lossy().into_owned();
-        if let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) {
-            for entry in entries.flatten() {
-                if entry.file_name().to_string_lossy().starts_with(&stem) {
-                    let _ = std::fs::remove_file(entry.path());
-                }
-            }
-        }
-        let _ = std::fs::remove_file(path);
     }
 
     /// 旧账本收敛 + 无待执行迁移：只应留下一份快照，不重复备份

@@ -145,7 +145,10 @@ mod tests {
 
     /// 每个用例独占的临时目录
     fn scratch(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rollcaller-cache-retention-{tag}-{}", uuid::Uuid::new_v4()));
+        let dir = app_paths::webview2_dir().join(format!(
+            "retention/retention-{tag}-{}",
+            &uuid::Uuid::new_v4().to_string()[..8]
+        ));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
