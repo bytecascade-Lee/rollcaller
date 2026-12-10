@@ -1,18 +1,10 @@
 use crate::common::entity::record::{Record, RollcallRecord};
 use crate::database::tx;
 use crate::repo::record;
-use anyhow::{Context, anyhow, bail};
+use crate::util::ids::unique;
+use anyhow::{anyhow, bail};
 use rbatis::RBatis;
-use std::collections::HashSet;
 use tracing::{debug, info};
-
-/// 按 id 去重并保持首次出现的顺序
-///
-/// `IN (...)` 对重复 id 只命中一次，若不去重会使得 `rows_affected` 校验出错。
-fn unique(ids: Vec<i64>) -> Vec<i64> {
-    let mut seen = HashSet::with_capacity(ids.len());
-    ids.into_iter().filter(|id| seen.insert(*id)).collect()
-}
 
 /// 查询最近 100 条点名记录
 pub async fn list_all(rb: &RBatis) -> anyhow::Result<Vec<RollcallRecord>> {
