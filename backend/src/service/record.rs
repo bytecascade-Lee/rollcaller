@@ -1,18 +1,10 @@
 use crate::common::entity::record::{Record, RollcallRecord};
 use crate::database::tx;
 use crate::repo::record;
-use anyhow::{Context, anyhow, bail};
+use crate::util::ids::unique;
+use anyhow::{anyhow, bail};
 use rbatis::RBatis;
-use std::collections::HashSet;
 use tracing::{debug, info};
-
-/// 按 id 去重并保持首次出现的顺序
-///
-/// `IN (...)` 对重复 id 只命中一次，若不去重会使得 `rows_affected` 校验出错。
-fn unique(ids: Vec<i64>) -> Vec<i64> {
-    let mut seen = HashSet::with_capacity(ids.len());
-    ids.into_iter().filter(|id| seen.insert(*id)).collect()
-}
 
 /// 查询最近 100 条点名记录
 pub async fn list_all(rb: &RBatis) -> anyhow::Result<Vec<RollcallRecord>> {
@@ -134,6 +126,7 @@ pub async fn get_by_student_nos(rb: &RBatis, student_nos: Vec<String>) -> anyhow
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::entity::class::DEFAULT_CLASS_ID;
     use crate::common::entity::student::Student;
     use crate::common::enums::student::StudentSingleCreateResult;
     use crate::database::pool::fixture;
@@ -144,7 +137,8 @@ mod tests {
     }
 
     fn seed_student(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
-        match run(student::create(fx, Student::new(student_no, name), None)).expect("种子学生应创建成功") {
+        match run(student::create(fx, Student::new(student_no, name, DEFAULT_CLASS_ID), None)).expect("种子学生应创建成功")
+        {
             StudentSingleCreateResult::Insert(row) => row.id,
             other => panic!("种子学生应走 Insert，实际 {other:?}"),
         }
@@ -153,7 +147,7 @@ mod tests {
     /// 建学生 + 一条点名记录，返回记录 id
     fn seed_record(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
         let student_id = seed_student(fx, student_no, name);
-        run(create(fx, Record::new(student_id, "session-1")))
+        run(create(fx, Record::new(student_id, DEFAULT_CLASS_ID, "session-1")))
             .expect("种子记录应创建成功")
             .id
     }
@@ -163,7 +157,7 @@ mod tests {
         let fx = fixture::setup();
         let student_id = seed_student(&fx, "2024001", "张三");
 
-        let created = run(create(&fx, Record::new(student_id, "session-1"))).expect("应创建成功");
+        let created = run(create(&fx, Record::new(student_id, DEFAULT_CLASS_ID, "session-1"))).expect("应创建成功");
         assert_eq!(created.student_id, student_id);
         assert_eq!(created.student_no, "2024001");
         assert_eq!(created.name, "张三", "回查必须走 JOIN，带上学生信息");

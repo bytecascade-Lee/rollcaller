@@ -1,6 +1,7 @@
 pub mod app_info;
 pub mod app_paths;
 pub mod attendance_status;
+pub mod class;
 pub mod export;
 pub mod help;
 pub mod identity;
@@ -11,6 +12,7 @@ pub mod process;
 pub mod record;
 pub mod rollcall;
 pub mod student;
+pub mod tag;
 pub mod tts;
 pub mod updater;
 pub mod windows;

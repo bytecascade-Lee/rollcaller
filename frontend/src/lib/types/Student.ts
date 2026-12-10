@@ -10,4 +10,4 @@ export type Student = {
  * INSERT 时传 None 由 SQLite 自增
  * UPDATE 时传 Some(id)
  */
-id: bigint | null, student_no: string, name: string, };
+id: bigint | null, student_no: string, class_id: bigint, name: string, };

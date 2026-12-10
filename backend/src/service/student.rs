@@ -2,6 +2,7 @@ use crate::common::entity::student::Student;
 use crate::common::entity::student::StudentTable;
 use crate::common::enums::student::{StudentSingleCreateResult, StudentSingleUpdate};
 use crate::repo::student;
+use crate::service::class;
 use anyhow::anyhow;
 use rbatis::RBatis;
 use rbatis::executor::Executor;
@@ -108,6 +109,8 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
 
         //* 3.2 不存在该学号的学生
         None => {
+            // 先确认班级可分配
+            class::ensure_assignable(&tx, student.class_id).await?;
             // 插入时自动忽略 id，新 id 通过 ExecResult.last_insert_id 获取（insert 不回填自增 id）
             // Deepseek v4 flash official-version
             // omp --resume 019fb824-b9cc-7000-8f16-4d2222d66cbc
@@ -161,9 +164,10 @@ pub async fn update(rb: &RBatis, student: Student) -> anyhow::Result<StudentSing
         info!(student_no = %student.student_no, "学号被其它记录占用，更新中止");
         Ok(StudentSingleUpdate::Conflict(conflict))
     } else {
-        Student::update_by_map(&tx, &student, value! {"id": id}).await?;
+        class::ensure_assignable(&tx, student.class_id).await?;
+        student::update(&tx, id, &student.student_no, student.class_id, &student.name).await?;
         tx.commit().await?;
-        debug!(id, student_no = %student.student_no, name = %student.name, "更新学生");
+        debug!(id, student_no = %student.student_no, name = %student.name, class_id = student.class_id, "更新学生");
         Ok(StudentSingleUpdate::Update(
             StudentTable::select_by_map(rb, value! {"id": id})
                 .await?
@@ -172,6 +176,23 @@ pub async fn update(rb: &RBatis, student: Student) -> anyhow::Result<StudentSing
                 .unwrap(),
         ))
     }
+}
+
+/// 批量分班
+pub async fn set_class(rb: &RBatis, ids: Vec<i64>, class_id: i64) -> anyhow::Result<Vec<StudentTable>> {
+    // 空选择会拼出非法的 `IN ()`
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    class::ensure_assignable(rb, class_id).await?;
+
+    let count = ids.len();
+    let tx = rb.acquire_begin().await?;
+    student::update_class(&tx, ids.clone(), class_id).await?;
+    tx.commit().await?;
+    info!(count, class_id, "批量分班");
+
+    get_by_ids(rb, ids).await
 }
 
 /// 删除学生
@@ -208,15 +229,16 @@ pub async fn restore(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::entity::class::DEFAULT_CLASS_ID;
     use crate::database::pool::fixture;
 
     /// 统一切到 tauri 的全局 runtime，理由见 `pool::fixture::setup`
-    fn run<T>(future: impl std::future::Future<Output = T>) -> T {
+    fn run<T>(future: impl Future<Output = T>) -> T {
         tauri::async_runtime::block_on(future)
     }
 
     fn seed_active(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
-        match run(create(fx, Student::new(student_no, name), None)).expect("种子学生应创建成功") {
+        match run(create(fx, Student::new(student_no, name, DEFAULT_CLASS_ID), None)).expect("种子学生应创建成功") {
             StudentSingleCreateResult::Insert(row) => row.id,
             other => panic!("种子学生应走 Insert，实际 {other:?}"),
         }
@@ -232,7 +254,7 @@ mod tests {
     #[test]
     fn create_inserts_new_student() {
         let fx = fixture::setup();
-        match run(create(&fx, Student::new("2024001", "张三"), None)).expect("应创建成功") {
+        match run(create(&fx, Student::new("2024001", "张三", DEFAULT_CLASS_ID), None)).expect("应创建成功") {
             StudentSingleCreateResult::Insert(row) => {
                 assert_eq!(row.student_no, "2024001");
                 assert_eq!(row.name, "张三");
@@ -247,7 +269,7 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_deleted(&fx, "2024001", "张三");
 
-        match run(create(&fx, Student::new("2024001", "张三"), None)).expect("应恢复成功") {
+        match run(create(&fx, Student::new("2024001", "张三", DEFAULT_CLASS_ID), None)).expect("应恢复成功") {
             StudentSingleCreateResult::Restore(row) => {
                 assert_eq!(row.id, id);
                 assert!(!row.is_deleted);
@@ -261,7 +283,8 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_deleted(&fx, "2024001", "张三");
 
-        match run(create(&fx, Student::new("2024001", "李四"), None)).expect("应返回冲突而非报错") {
+        match run(create(&fx, Student::new("2024001", "李四", DEFAULT_CLASS_ID), None)).expect("应返回冲突而非报错")
+        {
             StudentSingleCreateResult::Conflict(row) => {
                 assert_eq!(row.id, id);
                 assert_eq!(row.name, "张三", "冲突返回的应是库里那条已删除记录");
@@ -276,7 +299,7 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_deleted(&fx, "2024001", "张三");
 
-        match run(create(&fx, Student::new("2024001", "李四"), Some(true))).expect("应覆写成功") {
+        match run(create(&fx, Student::new("2024001", "李四", DEFAULT_CLASS_ID), Some(true))).expect("应覆写成功") {
             StudentSingleCreateResult::Override(row) => {
                 assert_eq!(row.id, id);
                 assert_eq!(row.name, "李四");
@@ -291,7 +314,8 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_deleted(&fx, "2024001", "张三");
 
-        match run(create(&fx, Student::new("2024001", "李四"), Some(false))).expect("应保留原记录") {
+        match run(create(&fx, Student::new("2024001", "李四", DEFAULT_CLASS_ID), Some(false))).expect("应保留原记录")
+        {
             StudentSingleCreateResult::Retain(row) => {
                 assert_eq!(row.id, id);
                 assert_eq!(row.name, "张三");
@@ -307,7 +331,8 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_active(&fx, "2024001", "张三");
 
-        match run(create(&fx, Student::new("2024001", "李四"), Some(true))).expect("应返回 ActiveExists") {
+        match run(create(&fx, Student::new("2024001", "李四", DEFAULT_CLASS_ID), Some(true))).expect("应返回 ActiveExists")
+        {
             StudentSingleCreateResult::ActiveExists(row) => {
                 assert_eq!(row.id, id);
                 assert!(!row.is_deleted);

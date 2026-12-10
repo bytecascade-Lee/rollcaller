@@ -1,6 +1,7 @@
 export * from "./AppInfo"
 export * from "./Arch";
 export * from "./AttendanceStatus"
+export * from "./ClassTable";
 export * from "./DownloadProgress";
 export * from "./FileType";
 export * from "./Identity";
@@ -28,6 +29,8 @@ export * from "./Student";
 export * from "./StudentSingleCreateResult";
 export * from "./StudentSingleUpdate";
 export * from "./StudentTable";
+export * from "./StudentsTagsTable";
+export * from "./TagTable";
 export * from "./TreeNode"
 export * from "./TriSwitchState"
 export * from "./TtsMode"

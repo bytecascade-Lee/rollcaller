@@ -12,6 +12,7 @@ use ts_rs::TS;
 pub struct Record {
     pub id: Option<i64>,
     pub student_id: i64,
+    pub class_id: i64,
     pub attendance_status: i8,
     pub remark: Option<String>,
 
@@ -22,10 +23,11 @@ pub struct Record {
 }
 
 impl Record {
-    pub fn new(student_id: i64, session_id: &str) -> Self {
+    pub fn new(student_id: i64, class_id: i64, session_id: &str) -> Self {
         Self {
             id: None,
             student_id,
+            class_id,
             attendance_status: 1,
             remark: Some("develop-test".to_string()),
             rollcall_at: jiff::Timestamp::now(),
@@ -42,6 +44,7 @@ impl Record {
 pub struct RecordTable {
     pub id: i64,
     pub student_id: i64,
+    pub class_id: i64,
     pub attendance_status: i8,
     pub remark: Option<String>,
 
@@ -75,6 +78,7 @@ pub struct RollcallRecord {
     pub student_id: i64,
     pub student_no: String,
     pub name: String,
+    pub class_id: i64,
     pub attendance_status: i8,
     pub remark: Option<String>,
 
@@ -85,5 +89,5 @@ pub struct RollcallRecord {
     pub session_id: String,
 }
 
-crud!(RecordTable {}, "records");
 crud!(Record {}, "records");
+crud!(RecordTable {}, "records");

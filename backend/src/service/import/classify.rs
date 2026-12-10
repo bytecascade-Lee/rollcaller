@@ -180,12 +180,14 @@ fn plan_row(source: &SourceRow, action: RowAction, existing: Option<StudentTable
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::entity::class::DEFAULT_CLASS_ID;
 
     fn existing_row(id: i64, student_no: &str, name: &str, is_deleted: bool) -> StudentTable {
         let now: jiff::Timestamp = "2026-01-01T00:00:00.000Z".parse().expect("时间常量应可解析");
         StudentTable {
             id,
             student_no: student_no.to_string(),
+            class_id: DEFAULT_CLASS_ID,
             name: name.to_string(),
             created_at: now,
             updated_at: now,

@@ -13,15 +13,17 @@ pub struct Student {
     /// UPDATE 时传 Some(id)
     pub id: Option<i64>,
     pub student_no: String,
+    pub class_id: i64,
     pub name: String,
 }
 
 impl Student {
-    pub fn new(student_no: &str, name: &str) -> Self {
+    pub fn new(student_no: &str, name: &str, class_id: i64) -> Self {
         Self {
             id: None,
             student_no: student_no.to_string(),
             name: name.to_string(),
+            class_id,
         }
     }
 }
@@ -34,6 +36,7 @@ impl Student {
 pub struct StudentTable {
     pub id: i64,
     pub student_no: String,
+    pub class_id: i64,
     pub name: String,
 
     #[serde(with = "crate::util::serde::timestamp_iso8601")]

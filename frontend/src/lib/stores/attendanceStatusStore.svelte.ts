@@ -25,6 +25,18 @@ class AttendanceStatusStore {
     return this.#validStatusIds;
   }
 
+  get all() {
+    return Array.from(this.#statuses.values())
+      .filter((status) => status.id !== 0)
+      .sort((a, b) => a.id - b.id);
+  }
+
+  upsert(status: AttendanceStatus) {
+    const next = new Map(this.#statuses);
+    next.set(status.id, status);
+    this.#statuses = next;
+  }
+
   attendanceStatus(id: number) {
     let status = this.#statuses.get(id);
     return status ? status : this.fallback;

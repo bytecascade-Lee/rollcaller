@@ -186,12 +186,13 @@ mod tests {
                     "SELECT COUNT(*) FROM sqlite_master
                      WHERE type = 'table'
                        AND name IN ('students', 'records', 'attendance_status_definition',
+                                    'classes', 'tags', 'students_tags',
                                     'database_migration_history', 'app_meta')",
                     vec![],
                 )
                 .await
                 .unwrap();
-            assert_eq!(tables, 5, "业务表与账本表都应已创建");
+            assert_eq!(tables, 8, "业务表与账本表都应已创建");
 
             let versions: Vec<i64> = migrate::select_applied(&rb)
                 .await
@@ -199,7 +200,7 @@ mod tests {
                 .into_iter()
                 .map(|row| row.version)
                 .collect();
-            assert_eq!(versions, vec![0, 20, 30, 40]);
+            assert_eq!(versions, vec![0, 20, 30, 40, 50]);
 
             // 再跑一次，全部跳过，不应重复执行 V30 的 +1
             run(&rb, &path).await.unwrap();
@@ -207,7 +208,7 @@ mod tests {
                 .exec_decode("SELECT COUNT(*) FROM database_migration_history", vec![])
                 .await
                 .unwrap();
-            assert_eq!(total, 4);
+            assert_eq!(total, 5);
 
             // 全新库首次迁移不该留下备份文件
             assert_eq!(backup_count(&path), 0, "全新库迁移不应产生快照");
@@ -343,10 +344,10 @@ mod tests {
             )
             .await
             .unwrap();
-            // 账本声称全部迁移已应用（含最新的 V40），但本库没建任何业务表：
+            // 账本声称全部迁移已应用（含最新的 V50），但本库没建任何业务表：
             // 因此待执行集合为空，只应发生账本收敛
             rb.exec(
-                "INSERT INTO migration_history (version, executed_at) VALUES (0, 1), (20, 2), (30, 3), (40, 4);",
+                "INSERT INTO migration_history (version, executed_at) VALUES (0, 1), (20, 2), (30, 3), (40, 4), (50, 5);",
                 vec![],
             )
             .await
@@ -360,7 +361,7 @@ mod tests {
                 .exec_decode("SELECT COUNT(*) FROM database_migration_history", vec![])
                 .await
                 .unwrap();
-            assert_eq!(total, 4);
+            assert_eq!(total, 5);
 
             drop(rb);
             cleanup(&path);
@@ -415,7 +416,7 @@ mod tests {
                 .into_iter()
                 .map(|row| row.version)
                 .collect();
-            assert_eq!(versions, vec![0, 20, 30, 40]);
+            assert_eq!(versions, vec![0, 20, 30, 40, 50]);
             let stamp: String = rb
                 .exec_decode("SELECT migrated_at FROM database_migration_history WHERE version = 0", vec![])
                 .await

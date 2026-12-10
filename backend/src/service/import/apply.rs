@@ -1,3 +1,4 @@
+use crate::common::entity::class::DEFAULT_CLASS_ID;
 use crate::common::entity::student::Student;
 use crate::common::enums::import::{ImportOutcome, ImportPlan, PlanRow, RowAction};
 use crate::repo::student;
@@ -18,7 +19,7 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
 
     for row in &plan.rows {
         match row.action {
-            RowAction::Insert => to_insert.push(Student::new(&row.student_no, &row.name)),
+            RowAction::Insert => to_insert.push(Student::new(&row.student_no, &row.name, DEFAULT_CLASS_ID)),
             RowAction::Restore => to_restore.push(existing_id(row)?),
             RowAction::Overwrite => to_overwrite.push((existing_id(row)?, row.name.clone())),
             _ => {}
@@ -104,7 +105,13 @@ mod tests {
     }
 
     fn seed_active(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
-        match run(student_service::create(fx, Student::new(student_no, name), None)).expect("种子学生应创建成功") {
+        match run(student_service::create(
+            fx,
+            Student::new(student_no, name, DEFAULT_CLASS_ID),
+            None,
+        ))
+        .expect("种子学生应创建成功")
+        {
             StudentSingleCreateResult::Insert(row) => row.id,
             other => panic!("种子学生应走 Insert，实际 {other:?}"),
         }
