@@ -167,13 +167,18 @@ class RollcallEngine {
       const studentId = await RollcallCommand.pick(ids);
       this.called = [...this.called, studentId];
       const student = studentStore.students.find((s) => s.id === studentId);
+      // 找不到就停在这一步：记录里的班级是"点名那一刻该生所在班级"，拿不到班级
+      // 就只能写默认班，而这条错记录事后无从发现。宁可这一轮失败并提示
+      if (!student) throw new Error(`点名返回的学生 ${studentId} 不在当前名单里`);
 
       // PickDone → Showing：展示学生名字 + 显式写入数据库
       this.phase = RollcallPhase.Showing;
-      this.currentName = student?.name ?? "未知学生";
+      this.currentName = student.name;
       const record: Record = {
         id: null,
         student_id: studentId,
+        // [TODO]: 记录点名那一刻该生所在班级；日后这条由后端自己填，前端不再参与
+        class_id: student.class_id,
         attendance_status: 2, // 出勤
         remark: null,
         rollcall_at: new Date().toISOString(),
@@ -181,10 +186,8 @@ class RollcallEngine {
       };
       this.#savedRecord = await RecordCommand.create(record);
       this.#dispatch(RollcallEvent.SaveSuccess);
-      console.debug("[rollcall] 本轮完成", `${this.completedTimes}/${this.totalTimes}`, student?.name ?? "未知学生");
-      if (student) {
-        ttsController.speak(student.name);
-      }
+      console.debug("[rollcall] 本轮完成", `${this.completedTimes}/${this.totalTimes}`, student.name);
+      ttsController.speak(student.name);
     } catch (e) {
       // SaveFailed：撤销展示的名字，重置状态
       this.#savedRecord = null;
