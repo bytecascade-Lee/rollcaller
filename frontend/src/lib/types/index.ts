@@ -29,6 +29,8 @@ export * from "./Student";
 export * from "./StudentSingleCreateResult";
 export * from "./StudentSingleUpdate";
 export * from "./StudentTable";
+export * from "./StudentsTagsTable";
+export * from "./TagTable";
 export * from "./TreeNode"
 export * from "./TriSwitchState"
 export * from "./TtsMode"
