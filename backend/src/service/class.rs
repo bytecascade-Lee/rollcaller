@@ -1,9 +1,9 @@
 use crate::common::entity::class::{ClassTable, DEFAULT_CLASS_ID, DEFAULT_CLASS_NAME};
 use crate::repo::class;
+use crate::util::color::ensure_hex_color;
 use anyhow::{anyhow, bail};
 use rbatis::RBatis;
 use rbatis::executor::Executor;
-use rbs::value;
 use tracing::{debug, info};
 
 // [TODO]: 此处应该由前端完成
@@ -28,23 +28,13 @@ pub async fn ensure_assignable(rb: &dyn Executor, id: i64) -> anyhow::Result<()>
     }
 }
 
-// [TODO]: 扩展为 util 层面的通用函数
-/// 校验颜色为 `#rrggbb`
-fn ensure_color(color: &str) -> anyhow::Result<&str> {
-    let valid = color.len() == 7 && color.starts_with('#') && color[1..].chars().all(|c| c.is_ascii_hexdigit());
-    if valid {
-        Ok(color)
-    } else {
-        bail!("颜色格式不合法：{color}（应为 #rrggbb）")
-    }
-}
-
 /// 新建班级
 pub async fn create(rb: &RBatis, name: &str, color: &str) -> anyhow::Result<ClassTable> {
     let name = name.trim();
     if name.is_empty() {
         bail!("班级名称不能为空");
     }
+    let color = ensure_hex_color(color)?;
 
     let tx = rb.acquire_begin().await?;
     if !class::select_by_name(&tx, name).await?.is_empty() {
@@ -66,6 +56,7 @@ pub async fn update(rb: &RBatis, id: i64, name: &str, color: &str) -> anyhow::Re
     if name.is_empty() {
         bail!("班级名称不能为空");
     }
+    let color = ensure_hex_color(color)?;
     if id == DEFAULT_CLASS_ID && name != DEFAULT_CLASS_NAME {
         bail!("默认班级不能改名");
     }
@@ -265,6 +256,29 @@ mod tests {
         let student_id = seed_student(&fx, "2024001");
         let err = run(crate::service::student::set_class(&fx, vec![student_id], row.id)).expect_err("应拒绝");
         assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+    }
+
+    /// 归档班级不再占用名字
+    #[test]
+    fn archived_class_releases_its_name() {
+        let fx = fixture::setup();
+        let old = run(create(&fx, "高三(1)班", "#000000")).expect("建班");
+        run(archive(&fx, old.id)).expect("无学生应可归档");
+
+        let fresh = run(create(&fx, "高三(1)班", "#000000")).expect("归档班的同名不该拦住新建");
+        assert_ne!(fresh.id, old.id, "应是新班级，而不是复活归档班");
+        assert!(!fresh.is_archived);
+
+        // 归档的那个仍在列表里，只是不参与重名校验
+        let rows = run(list(&fx)).expect("查询班级");
+        assert_eq!(rows.iter().filter(|row| row.name == "高三(1)班").count(), 2);
+        assert!(
+            rows.iter()
+                .find(|row| row.id == old.id)
+                .expect("归档班应仍在列表里")
+                .is_archived,
+            "旧班应保持归档态"
+        );
     }
 
     /// 换班时只同步「班级未知」的遗留记录，V50 之后写入的不动
