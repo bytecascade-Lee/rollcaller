@@ -215,7 +215,7 @@
 
 <style>
   .create-dialog {
-    width: min(42rem, 90vw);
+    width: min(34rem, 85vw);
     max-height: 80%;
   }
 </style>

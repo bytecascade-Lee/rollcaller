@@ -107,14 +107,12 @@
         {/if}
       {/if}
     </span>
-    {#if dotColors.length > 0}
-      <span class="dots" aria-hidden="true" title={selectedTags.map((row) => row.name).join("、")}>
-        {#each dotColors as color, index (index)}
-          <span class="dot" class:unknown={color === null} style:background={color ?? "var(--text-color-disabled)"}
-          ></span>
-        {/each}
-      </span>
-    {/if}
+    <span class="dots" aria-hidden="true" title={selectedTags.map((row) => row.name).join("、")}>
+      {#each dotColors as color, index (index)}
+        <span class="dot" class:unknown={color === null} style:background={color ?? "var(--text-color-disabled)"}
+        ></span>
+      {/each}
+    </span>
   </button>
 
   {#if open}
@@ -246,6 +244,8 @@
     display: grid;
     grid-template-columns: repeat(3, 6px);
     gap: 2px 3px;
+    min-height: 14px;
+    align-content: start;
     justify-content: center;
   }
 
@@ -359,9 +359,11 @@
   }
 
   .empty-hint {
+    width: 100%;
     margin: var(--space-xs) 0 0;
     color: var(--text-color-secondary);
     font-size: var(--font-size-sm);
+    text-align: center;
   }
 
   .empty-hint span {
