@@ -149,7 +149,8 @@ class ScopeStore {
     const liveClasses = new Set(classes.filter((row) => row.is_archived === 0).map((row) => Number(row.id)));
     const liveTags = new Set(tags.map((row) => Number(row.id)));
 
-    const classIds = this.#classIds.filter((id) => liveClasses.has(id));
+    // 班级列表永不为空（默认班级在库里）；空数组只可能是加载失败，此时别把范围误判成失效
+    const classIds = classes.length === 0 ? [...this.#classIds] : this.#classIds.filter((id) => liveClasses.has(id));
     const tagIds = this.#tagIds.filter((id) => liveTags.has(id));
 
     const changed = classIds.length !== this.#classIds.length || tagIds.length !== this.#tagIds.length;
@@ -175,7 +176,7 @@ class ScopeStore {
   #restore() {
     const target = storage();
     if (target === null) return;
-    let raw: string | null = null;
+    let raw: string | null;
     try {
       raw = target.getItem(STORAGE_KEY);
     } catch {
