@@ -17,6 +17,7 @@ export async function plan(
   headerRows: number,
   studentNoColumn: number,
   nameColumn: number,
+  classColumn: number | null,
   choices: ImportChoices,
 ) {
   return await invoke<ImportPlan>("plan_import", {
@@ -25,6 +26,7 @@ export async function plan(
     headerRows: headerRows,
     studentNoColumn: studentNoColumn,
     nameColumn: nameColumn,
+    classColumn: classColumn,
     choices: choices,
   });
 }
@@ -36,6 +38,7 @@ export async function load(
   headerRows: number,
   studentNoColumn: number,
   nameColumn: number,
+  classColumn: number | null,
   choices: ImportChoices,
 ) {
   return await invoke<ImportResult>("import_excel", {
@@ -44,6 +47,7 @@ export async function load(
     headerRows: headerRows,
     studentNoColumn: studentNoColumn,
     nameColumn: nameColumn,
+    classColumn: classColumn,
     choices: choices,
   });
 }
