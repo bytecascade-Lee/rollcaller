@@ -1,8 +1,11 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte.js";
   import {messageStore} from "$stores/messageStore.svelte.js";
+  import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
   import type {Student, StudentOverlayName, StudentSingleCreateResult} from "$types";
   import {format} from "$utils/DateTimeUtils";
+  import {IdUtils} from "$utils";
   import {RecordCommand, StudentCommand} from "$commands";
   import type {EntryRegistry} from "$routing/registry";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
@@ -13,11 +16,13 @@
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
-  let newStudent = $state<Student>({
-    id: null,
+  let newStudent = $state<{student_no: string; name: string}>({
     student_no: "",
     name: "",
   });
+  const DEFAULT_ID = Number(DEFAULT_CLASS_ID);
+  /** `number` 而非 bigint：select 的 option value 直接用它 */
+  let classId = $state(DEFAULT_ID);
   let result = $state<StudentSingleCreateResult | null>(null);
   let isCreating = $state(false);
   let isVisible = $state(false);
@@ -30,8 +35,15 @@
     isCreating = false;
   }
 
+  /** 范围恰好收窄到一个班时，新建就落在这个班；否则落默认班 */
+  function defaultClassId(): number {
+    return scopeStore.classIds.length === 1 ? scopeStore.classIds[0] : DEFAULT_ID;
+  }
+
   function open() {
     resetForm();
+    if (!classStore.loadedOnce) void classStore.load();
+    classId = defaultClassId();
     isVisible = true;
   }
 
@@ -51,7 +63,13 @@
 
     try {
       isCreating = true;
-      result = await StudentCommand.create({...newStudent}, override);
+      const student: Student = {
+        id: null,
+        student_no: newStudent.student_no,
+        name: newStudent.name,
+        class_id: IdUtils.fromNumber(classId),
+      };
+      result = await StudentCommand.create(student, override);
       switch (result.type) {
         case "Insert":
         case "Restore":
@@ -134,6 +152,15 @@
           {#if result && result.type === "Conflict"}
             <p class="hint">覆盖后将用「{newStudent.name}」恢复这条记录，原姓名不可保留</p>
           {/if}
+        </div>
+
+        <div class="field form">
+          <span class="label">班级</span>
+          <select bind:value={classId}>
+            {#each classStore.active as row (row.id)}
+              <option value={Number(row.id)}>{classStore.displayName(row)}</option>
+            {/each}
+          </select>
         </div>
       </div>
 
