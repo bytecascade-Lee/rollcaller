@@ -33,6 +33,11 @@ pub(crate) const MIGRATIONS: &[SqlMigration] = &[
         name: "add class and tag",
         sql: include_str!("../../../../resources/database/migrations/V50__add-class-and-tag.sql"),
     },
+    SqlMigration {
+        version: 60,
+        name: "rebuild attendance statuses",
+        sql: include_str!("../../../../resources/database/migrations/V60__rebuild-attendance-statuses.sql"),
+    },
 ];
 
 /// 规范化：去 BOM、CRLF -> LF、去掉文件末尾的空行
@@ -56,6 +61,7 @@ mod tests {
         (30, "cdd1e6e2fe4ccc78e258ed456e3004171f5d1ebf41dcc5c599dec084cda63e93"),
         (40, "6dfdb82d363f5f736cd3c2d53d3f2f15686fc1940a2401d65e545aab73715e1e"),
         (50, "7aa8edbaa18e0780406e9957f81898fdc45f33ad92145fc72c253c5814374496"),
+        (60, "40c64fb37d134a763ffcdca91ab5d95f7247560ee6d4450d698c7ea9d4078b60"),
     ];
 
     #[test]
