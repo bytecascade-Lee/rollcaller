@@ -13,7 +13,7 @@ pub struct Record {
     pub id: Option<i64>,
     pub student_id: i64,
     pub class_id: i64,
-    pub attendance_status: i8,
+    pub attendance_status: i64,
     pub remark: Option<String>,
 
     #[serde(with = "crate::util::serde::timestamp_iso8601")]
@@ -45,7 +45,7 @@ pub struct RecordTable {
     pub id: i64,
     pub student_id: i64,
     pub class_id: i64,
-    pub attendance_status: i8,
+    pub attendance_status: i64,
     pub remark: Option<String>,
 
     #[serde(with = "crate::util::serde::timestamp_iso8601")]
@@ -79,7 +79,7 @@ pub struct RollcallRecord {
     pub student_no: String,
     pub name: String,
     pub class_id: i64,
-    pub attendance_status: i8,
+    pub attendance_status: i64,
     pub remark: Option<String>,
 
     #[serde(with = "crate::util::serde::timestamp_iso8601")]

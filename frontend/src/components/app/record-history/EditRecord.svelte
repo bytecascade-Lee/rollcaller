@@ -68,7 +68,7 @@
     if (seeded || targetIds.length !== 1) return;
     const only = recordStore.get(targetIds[0]);
     if (only == null) return;
-    attendanceStatus = only.attendance_status;
+    attendanceStatus = Number(only.attendance_status);
     remark = only.remark ?? "";
     seeded = true;
   });

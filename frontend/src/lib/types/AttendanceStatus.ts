@@ -3,6 +3,6 @@
 /**
  * 出勤状态表
  *
- * 含有全部字段
+ * 只保存一个颜色；徽标文字颜色由前端按底色亮度自动选择。
  */
-export type AttendanceStatus = { id: number, name: string, background: string, color: string, remark: string | null, is_deleted: number, deleted_at: string | null, };
+export type AttendanceStatus = { id: bigint, name: string, color: string, is_deleted: number, created_at: string, deleted_at: string | null, };

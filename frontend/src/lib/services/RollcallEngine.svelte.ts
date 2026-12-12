@@ -182,7 +182,7 @@ class RollcallEngine {
         student_id: studentId,
         // [TODO]: 记录点名那一刻该生所在班级；日后这条由后端自己填，前端不再参与
         class_id: student.class_id,
-        attendance_status: 2, // 出勤
+        attendance_status: 2n, // 出勤
         remark: null,
         rollcall_at: new Date().toISOString(),
         session_id: this.#sessionId,

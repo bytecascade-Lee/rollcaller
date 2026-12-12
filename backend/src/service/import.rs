@@ -395,4 +395,50 @@ mod tests {
             .expect("学生应存在");
         assert_eq!(student.class_id, class.id);
     }
+
+    /// 导出历史记录时状态名来自数据库，软删除后仍应保留当时的名字
+    #[test]
+    fn record_export_reads_status_name_from_database() {
+        let fx = fixture::setup();
+        run(student::create(
+            &fx,
+            crate::common::entity::student::Student::new(
+                "2024999",
+                "导出测试",
+                crate::common::entity::class::DEFAULT_CLASS_ID,
+            ),
+            None,
+        ))
+        .expect("种子学生");
+        let student = run(student::get_all(&*fx))
+            .expect("查询学生")
+            .into_iter()
+            .next()
+            .expect("学生应存在");
+        let record = run(crate::service::record::create(
+            &fx,
+            crate::common::entity::record::Record::new(
+                student.id,
+                crate::common::entity::class::DEFAULT_CLASS_ID,
+                "sess-export",
+            ),
+        ))
+        .expect("创建记录");
+        let status = run(crate::service::attendance_status::create(&fx, "病假", "#eb5050")).expect("新建状态");
+        run(crate::service::record::update_attendance_status(
+            &fx,
+            vec![record.id],
+            status.id,
+        ))
+        .expect("改状态");
+        run(crate::service::attendance_status::delete(&fx, status.id)).expect("软删除状态");
+
+        let exported = std::env::temp_dir().join(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
+        run(export::export_records(&fx, &exported, vec![record.id])).expect("导出应成功");
+
+        let rows = read_xlsx(&exported);
+        assert_eq!(rows[0], vec!["序号", "学号", "姓名", "班级", "状态", "备注", "点名时间"]);
+        assert_eq!(rows[1][4], "病假");
+        let _ = std::fs::remove_file(exported);
+    }
 }

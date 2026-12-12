@@ -23,7 +23,7 @@ pub async fn record_single_create(record: Record) -> Result<RollcallRecord, Stri
 #[tauri::command]
 pub async fn record_batch_update(
     ids: Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
     remark: String,
 ) -> Result<Vec<RollcallRecord>, String> {
     let _timer = IpcTimer::new("record_batch_update");
@@ -36,7 +36,7 @@ pub async fn record_batch_update(
 #[tauri::command]
 pub async fn record_batch_update_attendance_status(
     ids: Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
 ) -> Result<Vec<RollcallRecord>, String> {
     let _timer = IpcTimer::new("record_batch_update_attendance_status");
     let rb = pool::database()

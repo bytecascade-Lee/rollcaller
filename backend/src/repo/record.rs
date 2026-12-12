@@ -87,7 +87,7 @@ pub async fn select_by_student_nos(
 pub async fn update(
     rb: &dyn Executor,
     ids: &Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
     remark: &str,
 ) -> Result<ExecResult, rbatis::Error> {
     impled!()
@@ -97,7 +97,7 @@ pub async fn update(
 pub async fn update_attendance_status(
     rb: &dyn Executor,
     ids: &Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
 ) -> Result<ExecResult, rbatis::Error> {
     impled!()
 }

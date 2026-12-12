@@ -41,9 +41,9 @@ pub async fn create(rb: &RBatis, record: Record) -> anyhow::Result<RollcallRecor
 /// 批量更新的字段组合
 enum Patch {
     /// 状态 + 备注
-    All { attendance_status: i8, remark: String },
+    All { attendance_status: i64, remark: String },
     /// 仅状态
-    Status(i8),
+    Status(i64),
     /// 仅备注
     Remark(String),
 }
@@ -93,7 +93,7 @@ async fn apply_update(rb: &RBatis, ids: Vec<i64>, patch: Patch) -> anyhow::Resul
 pub async fn update(
     rb: &RBatis,
     ids: Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
     remark: String,
 ) -> anyhow::Result<Vec<RollcallRecord>> {
     apply_update(
@@ -110,7 +110,7 @@ pub async fn update(
 pub async fn update_attendance_status(
     rb: &RBatis,
     ids: Vec<i64>,
-    attendance_status: i8,
+    attendance_status: i64,
 ) -> anyhow::Result<Vec<RollcallRecord>> {
     apply_update(rb, ids, Patch::Status(attendance_status)).await
 }

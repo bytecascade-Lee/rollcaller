@@ -56,7 +56,7 @@ class RecordService {
   async updateToNextStatus(id: bigint, attendanceStatusId: number) {
     let status = attendanceStatusStore.nextStatus(attendanceStatusId);
     try {
-      let result = await RecordCommand.update_attendance_status([id], status ? status.id : 1);
+      let result = await RecordCommand.update_attendance_status([id], status ? Number(status.id) : 1);
       recordStore.upsert(result[0]);
       this.#flash(result[0].id);
     } catch (e) {

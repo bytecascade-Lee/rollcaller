@@ -2,9 +2,10 @@
   import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
   import AttendanceStatusDialog from "$components/app/meta-management/AttendanceStatusDialog.svelte";
   import MetaDialog from "$components/app/meta-management/MetaDialog.svelte";
+  import RestoreAttendanceStatuses from "$components/app/meta-management/RestoreAttendanceStatuses.svelte";
   import ClassIcon from "$components/common/ClassIcon.svelte";
   import TagBadge from "$components/common/TagBadge.svelte";
-  import {ClassCommand, TagCommand} from "$commands";
+  import {AttendanceStatusCommand, ClassCommand, TagCommand} from "$commands";
   import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
   import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
@@ -13,7 +14,15 @@
   import {tagStore} from "$stores/tagStore.svelte";
   import type {AttendanceStatus, ClassTable, TagTable} from "$types";
   import {DateTimeUtils} from "$utils";
-  import {ArrowClockwiseIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon, UsersIcon} from "phosphor-svelte";
+  import {
+    ArrowClockwiseIcon,
+    BoxArrowUpIcon,
+    PencilIcon,
+    PlusIcon,
+    TagIcon,
+    TrashIcon,
+    UsersIcon,
+  } from "phosphor-svelte";
 
   let {active = false}: {active?: boolean} = $props();
 
@@ -27,11 +36,13 @@
   let selected = $state<Set<number>>(new Set());
   let createKind = $state<EditableKind | null>(null);
   let editTarget = $state<{kind: EditableKind; row: ClassTable | TagTable} | null>(null);
-  let statusTarget = $state<AttendanceStatus | null>(null);
+  /** status 为 null 表示新建 */
+  let statusDialog = $state<{status: AttendanceStatus | null} | null>(null);
+  let statusRestoreOpen = $state(false);
   let busy = $state(false);
 
   const rows = $derived<Array<ClassTable | TagTable | AttendanceStatus>>(
-    section === "class" ? classStore.classes : section === "tag" ? tagStore.tags : attendanceStatusStore.all,
+    section === "class" ? classStore.classes : section === "tag" ? tagStore.tags : attendanceStatusStore.active,
   );
   const liveSelected = $derived.by(() => {
     const existing = new Set(rows.map((row) => Number(row.id)));
@@ -56,15 +67,17 @@
       ? classStore.loadedOnce
       : section === "tag"
         ? tagStore.loadedOnce
-        : attendanceStatusStore.all.length > 0,
+        : attendanceStatusStore.loadedOnce,
   );
-  const modalOpen = $derived(createKind !== null || editTarget !== null || statusTarget !== null);
+  const modalOpen = $derived(createKind !== null || editTarget !== null || statusDialog !== null || statusRestoreOpen);
 
   const canEdit = $derived(selectedCount === 1);
   const canArchive = $derived(
     section === "class" && selectedCount === 1 && Number(selectedRows[0]?.id ?? DEFAULT_ID) !== DEFAULT_ID,
   );
-  const canDelete = $derived(section === "tag" && selectedCount >= 1);
+  const statusRow = $derived(selectedRows[0] as AttendanceStatus | undefined);
+  const deletedStatusCount = $derived(attendanceStatusStore.deleted.length);
+  const canDelete = $derived(section === "tag" ? selectedCount >= 1 : section === "status" && selectedCount === 1);
 
   const editTitle = $derived(
     selectedCount !== 1
@@ -85,7 +98,17 @@
           : "归档或删除",
   );
   const deleteTitle = $derived(
-    selectedCount === 0 ? "先选择标签" : selectedCount === 1 ? "删除标签" : `删除选中的 ${selectedCount} 个标签`,
+    section === "status"
+      ? selectedCount === 0
+        ? "先选择出勤状态"
+        : selectedCount > 1
+          ? "一次只能删除一个出勤状态"
+          : "删除出勤状态"
+      : selectedCount === 0
+        ? "先选择标签"
+        : selectedCount === 1
+          ? "删除标签"
+          : `删除选中的 ${selectedCount} 个标签`,
   );
 
   $effect(() => {
@@ -93,17 +116,20 @@
       // 页内弹窗不占地址：切走时直接丢弃草稿，回来不会神秘地重新弹出
       createKind = null;
       editTarget = null;
-      statusTarget = null;
+      statusDialog = null;
+      statusRestoreOpen = false;
       return;
     }
     if (!classStore.loadedOnce) void classStore.load();
     if (!tagStore.loadedOnce) void tagStore.load();
-    if (attendanceStatusStore.all.length === 0) void attendanceStatusStore.load();
+    if (!attendanceStatusStore.loadedOnce) void attendanceStatusStore.load();
   });
 
   function go(next: Section) {
     if (next === section) return;
     editTarget = null;
+    statusDialog = null;
+    statusRestoreOpen = false;
     selected = new Set();
     section = next;
   }
@@ -132,7 +158,7 @@
   function startEdit() {
     if (selectedCount !== 1) return;
     if (section === "status") {
-      statusTarget = selectedRows[0] as AttendanceStatus;
+      statusDialog = {status: selectedRows[0] as AttendanceStatus};
       return;
     }
     editTarget = {kind: section, row: selectedRows[0] as ClassTable | TagTable};
@@ -186,7 +212,29 @@
     }
   }
 
+  async function deleteStatus() {
+    if (!canDelete || busy || section !== "status") return;
+    const row = statusRow;
+    if (!row) return;
+    const ok = await messageStore.confirm(
+      `删除出勤状态「${row.name}」？历史记录会保留这个名字，可在「恢复已删除出勤状态」中找回。`,
+      {confirm: "删除", cancel: "取消"},
+    );
+    if (!ok) return;
+    busy = true;
+    try {
+      await AttendanceStatusCommand.remove(Number(row.id));
+      await attendanceStatusStore.load();
+      selected = new Set();
+    } catch (e) {
+      messageStore.show(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function refresh() {
+    statusDialog = null;
     editTarget = null;
     selected = new Set();
     if (section === "class") {
@@ -227,7 +275,7 @@
       </button>
       <button
         aria-selected={section === "status"}
-        class="tab status-tab"
+        class="tab"
         class:active={section === "status"}
         onclick={() => go("status")}
         role="tab"
@@ -238,17 +286,18 @@
     </div>
 
     <div class="icon-button-group">
-      {#if section !== "status"}
-        <button
-          aria-label={section === "class" ? "新建班级" : "新建标签"}
-          class="icon-button"
-          disabled={busy}
-          onclick={() => (createKind = section === "class" ? "class" : "tag")}
-          title={section === "class" ? "新建班级" : "新建标签"}
-        >
-          <PlusIcon size="24" />
-        </button>
-      {/if}
+      <button
+        aria-label={section === "class" ? "新建班级" : section === "tag" ? "新建标签" : "新建出勤状态"}
+        class="icon-button"
+        disabled={busy}
+        onclick={() => {
+          if (section === "status") statusDialog = {status: null};
+          else createKind = section;
+        }}
+        title={section === "class" ? "新建班级" : section === "tag" ? "新建标签" : "新建出勤状态"}
+      >
+        <PlusIcon size="24" />
+      </button>
       <button
         aria-label={editTitle}
         class="icon-button"
@@ -279,6 +328,27 @@
         >
           <TrashIcon size="24" />
         </button>
+      {/if}
+      {#if section === "status"}
+        <button
+          aria-label={deleteTitle}
+          class="icon-button danger"
+          disabled={!canDelete || busy}
+          onclick={() => void deleteStatus()}
+          title={deleteTitle}
+        >
+          <TrashIcon size="24" />
+        </button>
+        {#if deletedStatusCount > 0}
+          <button
+            aria-label="恢复已删除出勤状态"
+            class="icon-button"
+            onclick={() => (statusRestoreOpen = true)}
+            title="恢复已删除出勤状态"
+          >
+            <BoxArrowUpIcon size="24" />
+          </button>
+        {/if}
       {/if}
       <span aria-hidden="true" class="divider"></span>
       <button aria-label="刷新" class="icon-button" disabled={isLoading} onclick={() => void refresh()} title="刷新">
@@ -448,11 +518,17 @@
         <thead>
           <tr>
             <th class="select-cell">
-              <input checked={allSelected} onchange={selectAll} type="checkbox" />
+              <input
+                checked={allSelected}
+                disabled={selectableRows.length === 0}
+                indeterminate={selectedSelectableCount > 0 && selectedSelectableCount < selectableRows.length}
+                onchange={selectAll}
+                type="checkbox"
+              />
             </th>
+            <th>序号</th>
             <th>状态</th>
-            <th>配色</th>
-            <th class="remark-cell">备注</th>
+            <th>创建时间</th>
           </tr>
         </thead>
         <tbody>
@@ -460,34 +536,26 @@
             {#each Array(5) as _, i (i)}
               <tr class="placeholder"><td colspan={4}></td></tr>
             {/each}
+          {:else if rows.length === 0}
+            <tr>
+              <td class="empty" colspan={4}>还没有出勤状态，点击上方加号新建。</td>
+            </tr>
           {:else}
-            {#each rows as row (row.id)}
+            {#each rows as row, index (row.id)}
               {@const status = row as AttendanceStatus}
               <tr>
                 <td class="select-cell">
-                  <input checked={liveSelected.has(status.id)} onchange={() => toggle(status.id)} type="checkbox" />
+                  <input
+                    checked={liveSelected.has(Number(status.id))}
+                    onchange={() => toggle(Number(status.id))}
+                    type="checkbox"
+                  />
                 </td>
-                <td><AttendanceStatusBadge id={status.id} /></td>
-                <td>
-                  <span class="swatches">
-                    <span class="swatch" style:background={status.background}></span>
-                    <span class="swatch" style:background={status.color}></span>
-                  </span>
-                </td>
-                <td class="remark-cell" title={status.remark ?? ""}>{status.remark ?? ""}</td>
+                <td>{index + 1}</td>
+                <td class="name-cell"><AttendanceStatusBadge id={Number(status.id)} /></td>
+                <td>{DateTimeUtils.format(status.created_at)}</td>
               </tr>
             {/each}
-            <tr class="fallback-row">
-              <td class="select-cell"><span class="readonly">—</span></td>
-              <td><AttendanceStatusBadge id={0} /></td>
-              <td>
-                <span class="swatches">
-                  <span class="swatch" style:background={attendanceStatusStore.fallback.background}></span>
-                  <span class="swatch" style:background={attendanceStatusStore.fallback.color}></span>
-                </span>
-              </td>
-              <td class="remark-cell">兜底：未知状态的显示</td>
-            </tr>
           {/if}
         </tbody>
       </table>
@@ -500,8 +568,11 @@
   {#if editTarget !== null}
     <MetaDialog kind={editTarget.kind} onclose={() => (editTarget = null)} row={editTarget.row} />
   {/if}
-  {#if statusTarget !== null}
-    <AttendanceStatusDialog onclose={() => (statusTarget = null)} status={statusTarget} />
+  {#if statusDialog !== null}
+    <AttendanceStatusDialog onclose={() => (statusDialog = null)} status={statusDialog.status} />
+  {/if}
+  {#if statusRestoreOpen}
+    <RestoreAttendanceStatuses onclose={() => (statusRestoreOpen = false)} />
   {/if}
 </div>
 
@@ -543,10 +614,6 @@
     height: 2px;
     border-radius: var(--radius-xxs);
     background: var(--color-primary);
-  }
-
-  .status-tab {
-    display: none;
   }
 
   .select-cell {
@@ -599,27 +666,6 @@
   .row-edit {
     width: 28px;
     height: 28px;
-  }
-
-  .swatches {
-    display: inline-flex;
-    gap: var(--space-xxs);
-  }
-
-  .swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: var(--radius-sm);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-  }
-
-  .remark-cell {
-    max-width: 22rem;
-    text-align: left;
-  }
-
-  .fallback-row {
-    color: var(--text-color-secondary);
   }
 
   .readonly {

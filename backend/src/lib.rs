@@ -69,6 +69,8 @@ async fn run(launch: Launch) {
             crate::cmd::attendance_status::attendance_status_list,
             crate::cmd::attendance_status::attendance_status_create,
             crate::cmd::attendance_status::attendance_status_update,
+            crate::cmd::attendance_status::attendance_status_delete,
+            crate::cmd::attendance_status::attendance_status_restore,
             crate::cmd::app_info::app_info,
             crate::cmd::app_paths::root_dir,
             crate::cmd::app_paths::config_dir,
