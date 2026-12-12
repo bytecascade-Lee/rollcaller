@@ -35,6 +35,8 @@ const STUDENT_HEADERS: [&str; 5] = ["序号", "学号", "姓名", "班级", "标
 const RECORD_HEADERS: [&str; 7] = ["序号", "学号", "姓名", "班级", "状态", "备注", "点名时间"];
 /// 一个学生有多个标签时的分隔符；导入暂不支持标签列
 const TAG_SEPARATOR: &str = ", ";
+/// 归档班级在导出里的后缀，历史记录仍要能区分当时已退役的班级
+const ARCHIVED_CLASS_SUFFIX: &str = "(归档)";
 
 /// 表头格式
 fn header_format() -> Format {
@@ -53,16 +55,26 @@ fn content_format() -> Format {
         .set_font_size(CONTENT_FONT_SIZE)
 }
 
-/// 班级 id -> 名称；默认班级的哨兵名不在导出里出现
-fn class_name_map(classes: &[ClassTable]) -> HashMap<i64, &str> {
-    classes.iter().map(|row| (row.id, row.name.as_str())).collect()
+/// 班级 id -> 展示名；默认班级用展示名，归档班带后缀
+fn class_name_map(classes: &[ClassTable]) -> HashMap<i64, String> {
+    classes
+        .iter()
+        .map(|row| {
+            let name = if row.is_archived {
+                format!("{}{}", row.name, ARCHIVED_CLASS_SUFFIX)
+            } else {
+                row.name.clone()
+            };
+            (row.id, name)
+        })
+        .collect()
 }
 
-fn display_class_name<'a>(class_id: i64, names: &'a HashMap<i64, &'a str>) -> &'a str {
+fn display_class_name(class_id: i64, names: &HashMap<i64, String>) -> &str {
     if class_id == DEFAULT_CLASS_ID {
         DEFAULT_CLASS_DISPLAY_NAME
     } else {
-        names.get(&class_id).copied().unwrap_or("")
+        names.get(&class_id).map(String::as_str).unwrap_or("")
     }
 }
 
