@@ -1,8 +1,9 @@
 <script lang="ts">
   import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
   import AttendanceStatusDialog from "$components/app/meta-management/AttendanceStatusDialog.svelte";
-  import CreateMetaDialog from "$components/app/meta-management/CreateMetaDialog.svelte";
+  import MetaDialog from "$components/app/meta-management/MetaDialog.svelte";
   import ClassIcon from "$components/common/ClassIcon.svelte";
+  import TagBadge from "$components/common/TagBadge.svelte";
   import {ClassCommand, TagCommand} from "$commands";
   import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
   import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
@@ -24,10 +25,8 @@
 
   let section = $state<Section>("class");
   let selected = $state<Set<number>>(new Set());
-  let editing = $state<{kind: EditableKind; id: number} | null>(null);
-  let draftName = $state("");
-  let draftColor = $state("#868e96");
   let createKind = $state<EditableKind | null>(null);
+  let editTarget = $state<{kind: EditableKind; row: ClassTable | TagTable} | null>(null);
   let statusTarget = $state<AttendanceStatus | null>(null);
   let busy = $state(false);
 
@@ -56,7 +55,7 @@
         ? tagStore.loadedOnce
         : attendanceStatusStore.all.length > 0,
   );
-  const modalOpen = $derived(createKind !== null || statusTarget !== null);
+  const modalOpen = $derived(createKind !== null || editTarget !== null || statusTarget !== null);
 
   const canEdit = $derived(selectedCount === 1);
   const canArchive = $derived(
@@ -90,8 +89,8 @@
     if (!active) {
       // 页内弹窗不占地址：切走时直接丢弃草稿，回来不会神秘地重新弹出
       createKind = null;
+      editTarget = null;
       statusTarget = null;
-      editing = null;
       return;
     }
     if (!classStore.loadedOnce) void classStore.load();
@@ -101,7 +100,7 @@
 
   function go(next: Section) {
     if (next === section) return;
-    editing = null;
+    editTarget = null;
     selected = new Set();
     section = next;
   }
@@ -123,51 +122,13 @@
     }
   }
 
-  function isEditing(kind: EditableKind, id: number) {
-    return editing !== null && editing.kind === kind && editing.id === id;
-  }
-
   function startEdit() {
     if (selectedCount !== 1) return;
     if (section === "status") {
       statusTarget = selectedRows[0] as AttendanceStatus;
       return;
     }
-    const row = selectedRows[0] as ClassTable | TagTable;
-    editing = {kind: section, id: Number(row.id)};
-    draftName =
-      section === "class" && Number(row.id) === DEFAULT_ID ? classStore.displayName(row as ClassTable) : row.name;
-    draftColor = row.color;
-  }
-
-  function cancelEdit() {
-    editing = null;
-  }
-
-  async function saveEdit() {
-    if (!editing || busy) return;
-    busy = true;
-    try {
-      if (editing.kind === "class") {
-        const current = classStore.get(editing.id);
-        if (!current) return;
-        const name = Number(current.id) === DEFAULT_ID ? current.name : draftName.trim();
-        if (name === "") return;
-        const row = await ClassCommand.update(editing.id, name, draftColor);
-        classStore.upsert(row);
-      } else {
-        const name = draftName.trim();
-        if (name === "") return;
-        const row = await TagCommand.update(editing.id, name, draftColor);
-        tagStore.upsert(row);
-      }
-      scopeStore.ensureValid(classStore.classes, tagStore.tags);
-      editing = null;
-    } catch (e) {
-      messageStore.show(e);
-    } finally {
-      busy = false;
-    }
+    editTarget = {kind: section, row: selectedRows[0] as ClassTable | TagTable};
   }
 
   async function archiveSelected() {
@@ -185,7 +146,7 @@
       await classStore.load();
       scopeStore.ensureValid(classStore.classes, tagStore.tags);
       selected = new Set();
-      editing = null;
+      editTarget = null;
     } catch (e) {
       messageStore.show(e);
     } finally {
@@ -219,7 +180,7 @@
   }
 
   async function refresh() {
-    editing = null;
+    editTarget = null;
     selected = new Set();
     if (section === "class") {
       await classStore.load();
@@ -332,6 +293,7 @@
                 type="checkbox"
               />
             </th>
+            <th>图标</th>
             <th>班级</th>
             <th>创建时间</th>
           </tr>
@@ -339,11 +301,11 @@
         <tbody>
           {#if isLoading && !loadedOnce}
             {#each Array(5) as _, i (i)}
-              <tr class="placeholder"><td colspan={3}></td></tr>
+              <tr class="placeholder"><td colspan={4}></td></tr>
             {/each}
           {:else if rows.length === 0}
             <tr>
-              <td class="empty" colspan={3}>
+              <td class="empty" colspan={4}>
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">还没有班级</p>
                 <p class="detail">新建一个班级后，就可以把学生分进去。</p>
@@ -358,48 +320,29 @@
               {@const archived = (row as ClassTable).is_archived === 1}
               <tr class:is-archived={archived}>
                 <td class="select-cell">
-                  {#if isEditing("class", id)}
-                    <span class="row-actions">
-                      <button class="link" disabled={busy} onclick={() => void saveEdit()} type="button">保存</button>
-                      <button class="link cancel" disabled={busy} onclick={cancelEdit} type="button">取消</button>
-                    </span>
-                  {:else}
-                    <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
-                  {/if}
+                  <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
+                </td>
+                <td class="icon-cell">
+                  <ClassIcon
+                    color={row.color}
+                    fontSize={13}
+                    name={classStore.displayName(row as ClassTable)}
+                    radius={6}
+                    size={22}
+                  />
                 </td>
                 <td class="name-cell">
-                  {#if isEditing("class", id)}
-                    <span class="edit-wrap">
-                      <input aria-label="班级颜色" bind:value={draftColor} class="color-picker" type="color" />
-                      <input
-                        aria-label="班级名称"
-                        bind:value={draftName}
-                        class="edit-name"
-                        disabled={id === DEFAULT_ID}
-                        maxlength="32"
-                        type="text"
-                      />
+                  <span class="name-wrap">
+                    <span class="name" title={classStore.displayName(row as ClassTable)}>
+                      {classStore.displayName(row as ClassTable)}
                     </span>
-                  {:else}
-                    <span class="name-wrap">
-                      <ClassIcon
-                        color={row.color}
-                        fontSize={13}
-                        name={classStore.displayName(row as ClassTable)}
-                        radius={6}
-                        size={22}
-                      />
-                      <span class="name" title={classStore.displayName(row as ClassTable)}>
-                        {classStore.displayName(row as ClassTable)}
-                      </span>
-                      {#if id === DEFAULT_ID}
-                        <span class="badge-soft">内置</span>
-                      {/if}
-                      {#if archived}
-                        <span class="badge-soft">已归档</span>
-                      {/if}
-                    </span>
-                  {/if}
+                    {#if id === DEFAULT_ID}
+                      <span class="badge-soft">内置</span>
+                    {/if}
+                    {#if archived}
+                      <span class="badge-soft">已归档</span>
+                    {/if}
+                  </span>
                 </td>
                 <td>{DateTimeUtils.format((row as ClassTable).created_at)}</td>
               </tr>
@@ -444,33 +387,10 @@
               {@const id = Number(row.id)}
               <tr>
                 <td class="select-cell">
-                  {#if isEditing("tag", id)}
-                    <span class="row-actions">
-                      <button class="link" disabled={busy} onclick={() => void saveEdit()} type="button">保存</button>
-                      <button class="link cancel" disabled={busy} onclick={cancelEdit} type="button">取消</button>
-                    </span>
-                  {:else}
-                    <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
-                  {/if}
+                  <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
                 </td>
                 <td class="name-cell">
-                  {#if isEditing("tag", id)}
-                    <span class="edit-wrap">
-                      <input aria-label="标签颜色" bind:value={draftColor} class="color-picker" type="color" />
-                      <input
-                        aria-label="标签名称"
-                        bind:value={draftName}
-                        class="edit-name"
-                        maxlength="32"
-                        type="text"
-                      />
-                    </span>
-                  {:else}
-                    <span class="name-wrap">
-                      <span class="dot" style:background={row.color}></span>
-                      <span class="name" title={row.name}>{row.name}</span>
-                    </span>
-                  {/if}
+                  <TagBadge color={row.color} name={row.name} />
                 </td>
                 <td>{DateTimeUtils.format((row as TagTable).created_at)}</td>
               </tr>
@@ -530,7 +450,10 @@
   </div>
 
   {#if createKind !== null}
-    <CreateMetaDialog kind={createKind} onclose={() => (createKind = null)} />
+    <MetaDialog kind={createKind} onclose={() => (createKind = null)} />
+  {/if}
+  {#if editTarget !== null}
+    <MetaDialog kind={editTarget.kind} onclose={() => (editTarget = null)} row={editTarget.row} />
   {/if}
   {#if statusTarget !== null}
     <AttendanceStatusDialog onclose={() => (statusTarget = null)} status={statusTarget} />
@@ -581,6 +504,11 @@
     width: 4.5rem;
   }
 
+  .icon-cell {
+    width: 3rem;
+    text-align: center;
+  }
+
   .name-cell {
     text-align: left;
   }
@@ -599,13 +527,6 @@
     white-space: nowrap;
   }
 
-  .dot {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-round);
-  }
-
   .badge-soft {
     flex: none;
     padding: 0 var(--space-xxs);
@@ -618,56 +539,6 @@
 
   .is-archived .name {
     color: var(--text-color-secondary);
-  }
-
-  .edit-wrap {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .color-picker {
-    flex: none;
-    width: 34px;
-    height: 28px;
-    padding: 1px;
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-md);
-    background: var(--color-page);
-    cursor: pointer;
-  }
-
-  .edit-name {
-    width: min(16rem, 40vw);
-    height: 28px;
-    padding: 0 var(--space-xs);
-    border-radius: var(--radius-md);
-  }
-
-  .row-actions {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xxs);
-  }
-
-  .link {
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--color-primary);
-    font: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-  }
-
-  .link.cancel {
-    color: var(--text-color-secondary);
-  }
-
-  .link:disabled {
-    color: var(--text-color-disabled);
-    cursor: default;
   }
 
   .swatches {

@@ -5,8 +5,8 @@
   import {scopeStore} from "$stores/scopeStore.svelte";
   import {studentTagStore} from "$stores/studentTagStore.svelte";
   import {tagStore} from "$stores/tagStore.svelte";
-  import ClassChip from "$components/common/ClassChip.svelte";
-  import TagChip from "$components/common/TagChip.svelte";
+  import ClassIcon from "$components/common/ClassIcon.svelte";
+  import TagBadge from "$components/common/TagBadge.svelte";
   import {DateTimeUtils} from "$utils";
   import SingleCreateStudent from "$components/app/student-management/SingleCreateStudent.svelte";
   import DeleteStudents from "$components/app/student-management/DeleteStudents.svelte";
@@ -59,11 +59,11 @@
       )
       .sort((a, b) => {
         if (!sortKey) return 0;
-        const key = sortKey as "name" | "student_no" | "created_at" | "updated_at";
+        const key = sortKey as "name" | "student_no" | "updated_at";
         const valA = a[key];
         const valB = b[key];
         let cmp: number;
-        if (key === "created_at" || key === "updated_at") {
+        if (key === "updated_at") {
           const x = String(valA),
             y = String(valB);
           cmp = x < y ? -1 : x > y ? 1 : 0;
@@ -297,18 +297,6 @@
           </th>
           <th>班级</th>
           <th>标签</th>
-          <th class="sortable" onclick={() => sort("created_at")}>
-            创建时间
-            {#if sortKey === "created_at"}
-              {#if isAsc}
-                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-              {:else}
-                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-              {/if}
-            {:else}
-              <ArrowsDownUpIcon size="14" />
-            {/if}
-          </th>
           <th class="sortable" onclick={() => sort("updated_at")}>
             最后更新时间
             {#if sortKey === "updated_at"}
@@ -326,16 +314,16 @@
       <tbody>
         {#if studentStore.isLoading && !studentStore.loadedOnce}
           {#each Array(5) as _, i (i)}
-            <tr class="placeholder"><td colspan={8}></td></tr>
+            <tr class="placeholder"><td colspan={7}></td></tr>
           {/each}
         {:else if display.length == 0}
           <tr>
-            <td class="empty" colspan={8}>
+            <td class="empty" colspan={7}>
               {#if searchQuery && studentStore.students.length > 0}
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的学生</p>
                 <p class="detail">换个学号或姓名再试一试</p>
-              {:else if scopeStore.isActive && studentStore.students.length > 0}
+              {:else if studentStore.students.length > 0}
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">当前范围下没有学生</p>
                 <p class="detail">左下角可以调整班级与标签范围</p>
@@ -361,7 +349,15 @@
               <td>{student.name}</td>
               <td>{student.student_no}</td>
               <td class="cell-class">
-                <ClassChip color={classStore.color(student.class_id)} name={classStore.name(student.class_id)} />
+                <span title={classStore.name(student.class_id)}>
+                  <ClassIcon
+                    color={classStore.color(student.class_id)}
+                    fontSize={12}
+                    name={classStore.name(student.class_id)}
+                    radius={5}
+                    size={22}
+                  />
+                </span>
               </td>
               <td class="cell-tags">
                 {#if tags.length === 0}
@@ -369,7 +365,7 @@
                 {:else}
                   <span class="tag-list" title={tags.map((id) => tagStore.name(id)).join("、")}>
                     {#each tags.slice(0, 2) as tagId (tagId)}
-                      <TagChip color={tagStore.color(tagId)} name={tagStore.name(tagId)} />
+                      <TagBadge color={tagStore.color(tagId)} name={tagStore.name(tagId)} />
                     {/each}
                     {#if tags.length > 2}
                       <span class="tag-more">+{tags.length - 2}</span>
@@ -377,7 +373,6 @@
                   </span>
                 {/if}
               </td>
-              <td>{DateTimeUtils.format(student.created_at)}</td>
               <td>{DateTimeUtils.format(student.updated_at)}</td>
             </tr>
           {/each}
@@ -405,7 +400,8 @@
   }
 
   .cell-class {
-    max-width: 9rem;
+    width: 3.5rem;
+    text-align: center;
   }
 
   .cell-tags {
@@ -419,10 +415,6 @@
     gap: var(--space-xxs);
     max-width: 100%;
     overflow: hidden;
-  }
-
-  .tag-list :global(.tag-chip) {
-    max-width: 5.5rem;
   }
 
   .tag-more {

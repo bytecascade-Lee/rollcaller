@@ -14,7 +14,7 @@
     UsersIcon,
   } from "phosphor-svelte";
   import Switch from "$components/common/Switch.svelte";
-  import {recordStore, rosterStore, scopeStore, studentStore, ttsStore} from "$stores";
+  import {recordStore, rosterStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
   import TriSwitch from "$components/common/TriSwitch.svelte";
   import {appNavigate} from "$routing/app/navigate";
@@ -291,7 +291,7 @@
                   <div class="button-group">
                     <button class="button yes" onclick={startStudentManagement}>学生管理</button>
                   </div>
-                {:else if scopeStore.isActive && rosterStore.count === 0 && !studentStore.isLoading}
+                {:else if rosterStore.count === 0 && !studentStore.isLoading && studentStore.students.length > 0}
                   <UsersIcon size="28" weight="duotone" />
                   <p class="title">当前范围下没有可点的学生</p>
                   <p class="detail">左下角可以调整班级与标签范围</p>

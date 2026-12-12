@@ -2,7 +2,7 @@
   import {recordStore} from "$stores/recordStore.svelte";
   import {classStore} from "$stores/classStore.svelte";
   import {scopeStore} from "$stores/scopeStore.svelte";
-  import ClassChip from "$components/common/ClassChip.svelte";
+  import ClassIcon from "$components/common/ClassIcon.svelte";
   import {DateTimeUtils} from "$utils";
   import type {RecordGroupMetaData, RecordOverlayName, RollcallRecord} from "$types";
   import {
@@ -175,10 +175,6 @@
     </div>
   </div>
 
-  <p class="scope-note">
-    记录里的班级是点名那一刻的班级；转班不改写历史。{scopeStore.hasTags ? "标签只作用于点名。" : ""}
-  </p>
-
   <div class="table">
     <table>
       <thead>
@@ -271,10 +267,10 @@
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的记录</p>
                 <p class="detail">换个学号、姓名或备注再试一试</p>
-              {:else if scopeStore.isActive && recordStore.records.length > 0}
+              {:else if recordStore.records.length > 0}
                 <ClockCounterClockwiseIcon size="28" weight="duotone" />
-                <p class="title">当前范围下没有记录</p>
-                <p class="detail">左下角可以调整班级范围；标签不筛历史。</p>
+                <p class="title">当前班级范围下没有记录</p>
+                <p class="detail">左下角可以调整班级范围。</p>
               {:else}
                 <ClockCounterClockwiseIcon size="28" weight="duotone" />
                 <p class="title">还没有历史记录</p>
@@ -305,7 +301,15 @@
               <td>{record.name}</td>
               <td>{record.student_no}</td>
               <td class="cell-class">
-                <ClassChip color={classStore.color(record.class_id)} name={classStore.name(record.class_id)} />
+                <span title={classStore.name(record.class_id)}>
+                  <ClassIcon
+                    color={classStore.color(record.class_id)}
+                    fontSize={12}
+                    name={classStore.name(record.class_id)}
+                    radius={5}
+                    size={22}
+                  />
+                </span>
               </td>
               <td
                 class="cell-status"
@@ -328,17 +332,8 @@
 <ExportRecords {overlays} />
 
 <style>
-  .scope-note {
-    margin: 0;
-    color: var(--on-surface-subtle);
-    font-size: var(--font-size-xs);
-  }
-
   .cell-class {
-    max-width: 6rem;
-  }
-
-  .cell-class :global(.class-chip) {
-    max-width: 5.5rem;
+    width: 3.5rem;
+    text-align: center;
   }
 </style>

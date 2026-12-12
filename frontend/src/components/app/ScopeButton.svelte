@@ -1,12 +1,13 @@
 <script lang="ts">
   import ClassIcon from "$components/common/ClassIcon.svelte";
+  import TagBadge from "$components/common/TagBadge.svelte";
   import {clickOutside} from "$actions";
   import {classStore} from "$stores/classStore.svelte";
   import {studentStore} from "$stores/studentStore.svelte";
   import {tagStore} from "$stores/tagStore.svelte";
   import {scopeStore} from "$stores/scopeStore.svelte";
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
-  import {CheckIcon, SquaresFourIcon} from "phosphor-svelte";
+  import {QuestionIcon, SquaresFourIcon} from "phosphor-svelte";
 
   let open = $state(false);
   /** 触发按钮兼作 clickOutside 的排除项 */
@@ -38,11 +39,8 @@
   });
 
   const summary = $derived.by(() => {
-    const names = scopeStore.isAllClasses
-      ? "全部班级"
-      : selectedClasses.length > 0
-        ? selectedClasses.map((row) => classStore.displayName(row)).join("、")
-        : "全部班级";
+    const names =
+      selectedClasses.length > 0 ? selectedClasses.map((row) => classStore.displayName(row)).join("、") : "默认班级";
     const tagPart = selectedTags.length > 0 ? `，${selectedTags.length} 个标签` : "";
     return `筛选范围：${names}${tagPart}`;
   });
@@ -70,10 +68,6 @@
     open = true;
   }
 
-  function chooseAll() {
-    scopeStore.allClasses();
-  }
-
   function onKeydown(event: KeyboardEvent) {
     if (event.key === "Escape" && open) close();
   }
@@ -93,7 +87,7 @@
     title={rollcallEngine.isRolling ? "点名进行中，不能调整范围" : summary}
   >
     <span class="glyph">
-      {#if scopeStore.isAllClasses || shownClasses.length === 0}
+      {#if shownClasses.length === 0}
         <SquaresFourIcon size="26" weight="duotone" />
       {:else if shownClasses.length === 1}
         <ClassIcon
@@ -131,40 +125,43 @@
     >
       <div class="scope-head">
         <span class="text-title">筛选范围</span>
-        <span class="scope-hint">点即生效</span>
+        <button aria-label="筛选帮助" class="icon-button" title="筛选帮助（暂未开放）" type="button">
+          <QuestionIcon size="16" />
+        </button>
       </div>
 
       <div class="scope-body">
-        <div class="scope-col class-col">
+        <section class="scope-section">
           <span class="col-title">班级</span>
-          <div class="list">
-            <label class="class-row">
-              <input type="checkbox" checked={scopeStore.isAllClasses} onchange={chooseAll} />
-              <SquaresFourIcon size="20" weight="duotone" />
-              <span class="class-name">全部班级</span>
-              <span class="class-count">{studentStore.students.length}</span>
-            </label>
+          <div class="class-list">
             {#each classStore.active as row (row.id)}
-              <label class="class-row">
-                <input
-                  type="checkbox"
-                  checked={scopeStore.classIds.includes(Number(row.id))}
-                  onchange={() => scopeStore.toggleClass(row.id)}
+              {@const id = Number(row.id)}
+              {@const on = scopeStore.classIds.includes(id)}
+              <button
+                aria-pressed={on}
+                class="class-row"
+                class:on
+                onclick={() => scopeStore.toggleClass(id)}
+                type="button"
+              >
+                <ClassIcon
+                  color={row.color}
+                  fontSize={12}
+                  name={classStore.displayName(row)}
+                  radius={5}
+                  selected={on}
+                  size={22}
                 />
-                <ClassIcon color={row.color} fontSize={12} name={classStore.displayName(row)} radius={5} size={20} />
                 <span class="class-name" title={classStore.displayName(row)}>{classStore.displayName(row)}</span>
-                <span class="class-count">{classCounts.get(Number(row.id)) ?? 0}</span>
-              </label>
+                <span class="class-count">{classCounts.get(id) ?? 0}</span>
+              </button>
             {/each}
           </div>
-        </div>
+        </section>
 
-        <div class="scope-col tag-col">
-          <span class="col-title">
-            标签
-            <span class="col-note">同时命中</span>
-          </span>
-          <div class="list tag-list">
+        <section class="scope-section">
+          <span class="col-title">标签</span>
+          <div class="tag-list">
             {#if tagStore.tags.length === 0}
               <p class="empty-hint">
                 还没有标签
@@ -172,26 +169,17 @@
               </p>
             {:else}
               {#each tagStore.tags as row (row.id)}
-                {@const on = scopeStore.tagIds.includes(Number(row.id))}
-                <button
-                  aria-pressed={on}
-                  class="tag-chip"
-                  class:on
-                  onclick={() => scopeStore.toggleTag(row.id)}
-                  type="button"
-                >
-                  <span class="tag-dot" style:background={row.color} aria-hidden="true"></span>
-                  <span>{row.name}</span>
-                  {#if on}<CheckIcon size="12" weight="bold" />{/if}
-                </button>
+                {@const id = Number(row.id)}
+                <TagBadge
+                  color={row.color}
+                  name={row.name}
+                  onselect={() => scopeStore.toggleTag(id)}
+                  selected={scopeStore.tagIds.includes(id)}
+                />
               {/each}
             {/if}
           </div>
-        </div>
-      </div>
-
-      <div class="button-group scope-foot">
-        <button class="button yes" onclick={close} type="button">完成</button>
+        </section>
       </div>
     </div>
   {/if}
@@ -271,53 +259,43 @@
     opacity: 0.75;
   }
 
-  /* 浮层：整块不滚，两栏各自滚 */
+  /* 浮层：整块不滚，班级与标签各自在区内滚 */
   .scope-popover {
-    width: 34rem;
-    max-width: min(90vw, 34rem);
-    max-height: min(70vh, 560px);
+    width: min(26rem, 85vw);
+    max-width: min(85vw, 26rem);
+    max-height: min(70vh, 480px);
     overflow: hidden;
   }
 
   .scope-head {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-xs);
   }
 
-  .scope-hint {
-    font-size: var(--font-size-xs);
-    color: var(--text-color-placeholder);
+  .scope-head :global(.icon-button) {
+    width: 24px;
+    height: 24px;
   }
 
   .scope-body {
     display: flex;
     flex: 1;
+    flex-direction: column;
     gap: var(--space-sm);
     min-height: 0;
+    overflow: hidden;
   }
 
-  .scope-col {
+  .scope-section {
     display: flex;
     flex-direction: column;
     gap: var(--space-xxs);
     min-height: 0;
   }
 
-  .class-col {
-    flex: 0 0 12rem;
-  }
-
-  .tag-col {
-    flex: 1;
-    min-width: 0;
-  }
-
   .col-title {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-xxs);
     padding-bottom: var(--space-xxs);
     border-bottom: var(--border-size-xxs) solid var(--border-color-3);
     color: var(--text-color-secondary);
@@ -325,14 +303,8 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .col-note {
-    font-weight: var(--font-weight-regular);
-    color: var(--text-color-placeholder);
-  }
-
-  .list {
-    flex: 1;
-    min-height: 0;
+  .class-list {
+    max-height: 12rem;
     padding-right: var(--space-xxs);
     overflow-y: auto;
   }
@@ -341,15 +313,24 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
-    padding: var(--space-xxs) 0;
+    width: 100%;
+    padding: var(--space-xxs) var(--space-xxs);
+    border: none;
     border-radius: var(--radius-sm);
+    background: none;
     color: var(--text-color-content);
+    font-family: inherit;
     font-size: var(--font-size-sm);
+    text-align: left;
     cursor: pointer;
   }
 
   .class-row:hover {
     background: var(--color-hover);
+  }
+
+  .class-row.on {
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
   .class-name {
@@ -372,40 +353,9 @@
     flex-wrap: wrap;
     align-content: flex-start;
     gap: var(--space-xxs);
-  }
-
-  .tag-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xxs);
-    padding: 3px var(--space-xs);
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-round);
-    background: transparent;
-    color: var(--text-color-content);
-    font-family: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-    transition:
-      background-color var(--transition-duration-fast) var(--transition-ease-in),
-      border-color var(--transition-duration-fast) var(--transition-ease-in),
-      color var(--transition-duration-fast) var(--transition-ease-in);
-  }
-
-  .tag-chip:hover {
-    border-color: var(--color-primary);
-  }
-
-  .tag-chip.on {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-page);
-  }
-
-  .tag-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-round);
+    max-height: 8rem;
+    padding-right: var(--space-xxs);
+    overflow-y: auto;
   }
 
   .empty-hint {
@@ -419,9 +369,5 @@
     margin-top: var(--space-xxs);
     color: var(--text-color-placeholder);
     font-size: var(--font-size-xs);
-  }
-
-  .scope-foot {
-    padding-top: var(--space-xxs);
   }
 </style>
