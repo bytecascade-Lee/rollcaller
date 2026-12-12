@@ -28,6 +28,7 @@
         name={tag.name}
         onselect={() => ontoggle(id)}
         selected={selected.has(id)}
+        selectedText="#fff"
       />
     {/each}
   {/if}

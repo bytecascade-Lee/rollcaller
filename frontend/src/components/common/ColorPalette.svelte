@@ -41,9 +41,9 @@
 
 <style>
   .palette {
-    display: grid;
-    grid-template-columns: repeat(4, 30px);
-    gap: var(--space-xs);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xxs);
   }
 
   .swatch {

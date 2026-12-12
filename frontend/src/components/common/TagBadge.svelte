@@ -12,12 +12,15 @@
     color,
     selected = true,
     disabled = false,
+    selectedText,
     onselect,
   }: {
     name: string;
     color: string;
     selected?: boolean;
     disabled?: boolean;
+    /** 选中态文字色；不传时按底色自动取黑/白 */
+    selectedText?: string;
     onselect?: () => void;
   } = $props();
 
@@ -38,7 +41,7 @@
     {disabled}
     onclick={onselect}
     style:--tag-color={color}
-    style:--tag-text={ColorUtils.readableTextColor(color)}
+    style:--tag-text={selectedText ?? ColorUtils.readableTextColor(color)}
     title={name}
     type="button"
   >
