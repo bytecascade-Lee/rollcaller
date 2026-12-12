@@ -6,6 +6,7 @@
     previewData,
     studentNoColumnIndex,
     nameColumnIndex,
+    classColumnIndex,
     headerRows,
     disabled,
     onRoleChange,
@@ -14,6 +15,7 @@
     previewData: SheetPreview;
     studentNoColumnIndex: number;
     nameColumnIndex: number;
+    classColumnIndex: number;
     headerRows: number;
     disabled: boolean;
     onRoleChange: (colIndex: number, role: string) => void;
@@ -93,19 +95,31 @@
           </th>
           <th class="col-rowno">#</th>
           {#each Array(previewData.total_columns) as _, colIndex (colIndex)}
-            <th class:is-no-col={studentNoColumnIndex == colIndex} class:is-name-col={nameColumnIndex == colIndex}>
+            <th
+              class:is-no-col={studentNoColumnIndex == colIndex}
+              class:is-name-col={nameColumnIndex == colIndex}
+              class:is-class-col={classColumnIndex == colIndex}
+            >
               <div class="col-head">
                 <select
                   class="col-select"
                   class:sel-no={studentNoColumnIndex == colIndex}
                   class:sel-name={nameColumnIndex == colIndex}
-                  value={studentNoColumnIndex == colIndex ? "student_no" : nameColumnIndex == colIndex ? "name" : ""}
+                  class:sel-class={classColumnIndex == colIndex}
+                  value={studentNoColumnIndex == colIndex
+                    ? "student_no"
+                    : nameColumnIndex == colIndex
+                      ? "name"
+                      : classColumnIndex == colIndex
+                        ? "class"
+                        : ""}
                   onchange={(e) => onRoleChange(colIndex, e.currentTarget.value)}
                   aria-label={`第 ${colIndex + 1} 列的映射`}
                 >
                   <option value="">忽略此列</option>
                   <option value="student_no">学号</option>
                   <option value="name">姓名</option>
+                  <option value="class">班级</option>
                 </select>
               </div>
             </th>
@@ -135,7 +149,11 @@
             </td>
             <td class="col-rowno">{rowIndex + 1}</td>
             {#each row as cell, colIndex (colIndex)}
-              <td class:is-no-col={studentNoColumnIndex == colIndex} class:is-name-col={nameColumnIndex == colIndex}>
+              <td
+                class:is-no-col={studentNoColumnIndex == colIndex}
+                class:is-name-col={nameColumnIndex == colIndex}
+                class:is-class-col={classColumnIndex == colIndex}
+              >
                 {cell || ""}
               </td>
             {/each}
@@ -266,6 +284,14 @@
     background: color-mix(in srgb, var(--green-6) 10%, color-mix(in srgb, var(--gray-12) 5%, var(--color-page)));
   }
 
+  .preview-table tbody td.is-class-col {
+    background: color-mix(in srgb, var(--color-warn) 10%, var(--color-page));
+  }
+
+  .preview-table thead th.is-class-col {
+    background: color-mix(in srgb, var(--color-warn) 10%, color-mix(in srgb, var(--gray-12) 5%, var(--color-page)));
+  }
+
   /* 表头：列号 + 内容预览 + 单一角色下拉 */
   .col-head {
     display: flex;
@@ -297,6 +323,13 @@
     border-color: var(--green-6);
     background: color-mix(in srgb, var(--green-6) 12%, var(--color-page));
     color: var(--green-6);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .col-select.sel-class {
+    border-color: var(--color-warn);
+    background: color-mix(in srgb, var(--color-warn) 12%, var(--color-page));
+    color: var(--color-warn-active);
     font-weight: var(--font-weight-medium);
   }
 

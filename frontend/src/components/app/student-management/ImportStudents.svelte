@@ -22,7 +22,7 @@
     XCircleIcon,
   } from "phosphor-svelte";
   import {appNavigate} from "$routing/app/navigate";
-  import {recordStore} from "$stores";
+  import {classStore, recordStore} from "$stores";
   import PreviewTable from "./import/PreviewTable.svelte";
   import PlanReview from "./import/PlanReview.svelte";
   import {hasBlockers, planTabs, todoCount, writableCount} from "./import/plan-meta";
@@ -40,6 +40,8 @@
   let filePath = $state("");
   let studentNoColumnIndex = $state(0);
   let nameColumnIndex = $state(1);
+  /** 班级列可选；-1 表示不映射 */
+  let classColumnIndex = $state(-1);
   let headerRows = $state(0);
   // 向导步骤：1 选择文件 → 2 配置列映射 → 3 确认清单并导入
   let step = $state(1);
@@ -67,7 +69,10 @@
       filePath !== "" &&
       studentNoColumnIndex >= 0 &&
       nameColumnIndex >= 0 &&
+      classColumnIndex >= -1 &&
       studentNoColumnIndex !== nameColumnIndex &&
+      classColumnIndex !== studentNoColumnIndex &&
+      classColumnIndex !== nameColumnIndex &&
       headerRows >= 0 &&
       headerRows < (previewData?.total_rows ?? 0),
   );
@@ -89,6 +94,7 @@
     filePath = "";
     studentNoColumnIndex = 0;
     nameColumnIndex = 1;
+    classColumnIndex = -1;
     headerRows = 0;
     step = 1;
     message = null;
@@ -158,6 +164,7 @@
     const columns = previewData?.total_columns ?? 0;
     studentNoColumnIndex = columns > 0 ? 0 : -1;
     nameColumnIndex = columns > 1 ? 1 : -1;
+    classColumnIndex = -1;
     headerRows = 0;
   }
 
@@ -167,6 +174,7 @@
     const rows = previewData?.total_rows ?? 0;
     if (studentNoColumnIndex >= columns) studentNoColumnIndex = columns > 0 ? 0 : -1;
     if (nameColumnIndex >= columns) nameColumnIndex = columns > 1 ? 1 : -1;
+    if (classColumnIndex >= columns) classColumnIndex = -1;
     if (headerRows >= rows) headerRows = Math.max(0, rows - 1);
   }
 
@@ -239,6 +247,7 @@
         headerRows,
         studentNoColumnIndex,
         nameColumnIndex,
+        classColumnIndex >= 0 ? classColumnIndex : null,
         $state.snapshot(choices),
       );
       if (seq !== planSeq) return;
@@ -273,18 +282,31 @@
     if (role === "student_no") {
       studentNoColumnIndex = colIndex;
       if (nameColumnIndex === colIndex) nameColumnIndex = -1;
+      if (classColumnIndex === colIndex) classColumnIndex = -1;
     } else if (role === "name") {
       nameColumnIndex = colIndex;
       if (studentNoColumnIndex === colIndex) studentNoColumnIndex = -1;
+      if (classColumnIndex === colIndex) classColumnIndex = -1;
+    } else if (role === "class") {
+      classColumnIndex = colIndex;
+      if (studentNoColumnIndex === colIndex) studentNoColumnIndex = -1;
+      if (nameColumnIndex === colIndex) nameColumnIndex = -1;
     } else {
       if (studentNoColumnIndex === colIndex) studentNoColumnIndex = -1;
       if (nameColumnIndex === colIndex) nameColumnIndex = -1;
+      if (classColumnIndex === colIndex) classColumnIndex = -1;
     }
     onConfigChange();
   }
 
   /** 导入成功后的那句话：写进去多少 != 文件里有多少行，差额必须说清楚 */
-  function describeImport(written: {inserted: number; restored: number; overwritten: number}): string {
+  function describeImport(written: {
+    inserted: number;
+    restored: number;
+    overwritten: number;
+    reclassed: number;
+    classes_created: number;
+  }): string {
     const plan = planState;
     if (plan !== null && plan.rows.length === 0) {
       return "工作表里没有可导入的数据行。";
@@ -292,13 +314,15 @@
     const skipped = plan?.rows.filter((row) => row.action === "Skip" || row.action === "Retain").length ?? 0;
     const folded = plan?.rows.filter((row) => row.action === "Duplicate" || row.action === "Rejected").length ?? 0;
 
-    const total = written.inserted + written.restored + written.overwritten;
-    if (total === 0) {
+    const total = written.inserted + written.restored + written.overwritten + written.reclassed;
+    if (total === 0 && written.classes_created === 0) {
       return "名单里的人都已在册，没有需要写入的记录。";
     }
     const parts = [`新增 ${written.inserted}`];
+    if (written.reclassed > 0) parts.push(`改班 ${written.reclassed}`);
     if (written.restored > 0) parts.push(`恢复 ${written.restored}`);
     if (written.overwritten > 0) parts.push(`覆写 ${written.overwritten}`);
+    if (written.classes_created > 0) parts.push(`新建班级 ${written.classes_created}`);
     if (skipped > 0) parts.push(`跳过 ${skipped}`);
     if (folded > 0) parts.push(`去重 ${folded}`);
     return `已导入：${parts.join(" · ")}。`;
@@ -330,6 +354,7 @@
         headerRows,
         studentNoColumnIndex,
         nameColumnIndex,
+        classColumnIndex >= 0 ? classColumnIndex : null,
         $state.snapshot(choices),
       );
       if (result.type === "Blocked") {
@@ -341,6 +366,7 @@
       const outcome = result.data;
       await studentStore.load();
       await recordStore.load();
+      if (outcome.classes_created.length > 0) await classStore.load();
       importSucceeded = true;
       message = {
         type: Result.Success,
@@ -348,6 +374,8 @@
           inserted: outcome.inserted.length,
           restored: outcome.restored.length,
           overwritten: outcome.overwritten.length,
+          reclassed: outcome.reclassed.length,
+          classes_created: outcome.classes_created.length,
         }),
       };
     } catch (e) {
@@ -418,7 +446,7 @@
             {:else}
               <span class="picker-icon"><FileXlsIcon size="40" weight="duotone" /></span>
               <span class="picker-title">选择 Excel 文件</span>
-              <span class="picker-hint">需要「学号」「姓名」两列</span>
+              <span class="picker-hint">需要「学号」「姓名」两列，可选「班级」列</span>
               <span class="picker-hint">支持 .xlsx / .xls</span>
             {/if}
           </button>
@@ -441,7 +469,7 @@
               </select>
             {/if}
             {#if hasData}
-              <span>在第一列拖动箭头忽略表头；在表头下拉选择「学号 / 姓名」列</span>
+              <span>在第一列拖动箭头忽略表头；在表头下拉选择「学号 / 姓名 / 班级」列</span>
             {/if}
             {#if fileName}
               <!-- 文件名跟着「哪张表」走，放在这里才知道自己在导哪个文件 -->
@@ -465,6 +493,7 @@
               {previewData}
               {studentNoColumnIndex}
               {nameColumnIndex}
+              {classColumnIndex}
               {headerRows}
               disabled={isPreviewing}
               onRoleChange={onHeaderRoleChange}
