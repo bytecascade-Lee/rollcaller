@@ -12,6 +12,7 @@ class AttendanceStatusStore {
       .sort((a, b) => a - b),
   );
   #isLoading = $state<boolean>(false);
+  #loadedOnce = $state<boolean>(false);
   fallback: AttendanceStatus = {
     id: 0n,
     name: "FALLBACK",
@@ -25,11 +26,23 @@ class AttendanceStatusStore {
     return this.#validStatusIds;
   }
 
-  /** 含已删除状态：基础数据页要能恢复，历史徽标也要能解析旧名字 */
+  /** 含已删除状态：历史徽标要能解析旧名字 */
   get all() {
     return Array.from(this.#statuses.values())
       .filter((status) => Number(status.id) !== 0)
       .sort((a, b) => a.is_deleted - b.is_deleted || Number(a.id) - Number(b.id));
+  }
+
+  /** 基础数据页的主表：已删除项只在恢复弹窗里出现 */
+  get active() {
+    return this.all.filter((status) => !status.is_deleted);
+  }
+
+  /** 恢复弹窗：最近删除的排最前 */
+  get deleted() {
+    return this.all
+      .filter((status) => status.is_deleted)
+      .sort((a, b) => String(b.deleted_at ?? "").localeCompare(String(a.deleted_at ?? "")));
   }
 
   upsert(status: AttendanceStatus) {
@@ -47,10 +60,15 @@ class AttendanceStatusStore {
     return this.#isLoading;
   }
 
+  get loadedOnce() {
+    return this.#loadedOnce;
+  }
+
   async load() {
     this.#isLoading = true;
     try {
       this.#statuses = await AttendanceStatusCommand.list();
+      this.#loadedOnce = true;
     } catch (e) {
       messageStore.show(e);
     } finally {

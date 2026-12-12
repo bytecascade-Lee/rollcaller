@@ -17,7 +17,6 @@
   let busy = $state(false);
 
   const canSubmit = $derived(name.trim() !== "" && !busy);
-  const textColor = $derived(ColorUtils.readableTextColor(color));
 
   function close() {
     if (!busy) onclose();
@@ -67,11 +66,6 @@
       </div>
     </div>
 
-    <div class="preview-row">
-      <span class="preview-label">预览</span>
-      <span class="preview" style:background={color} style:color={textColor}>{name.trim() || "（未命名）"}</span>
-    </div>
-
     <div class="button-group">
       <button class="button" disabled={busy} onclick={close} type="button">取消</button>
       <button class="button yes" disabled={!canSubmit} type="submit">
@@ -80,30 +74,3 @@
     </div>
   </form>
 </div>
-
-<style>
-  .preview-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-md);
-    background: var(--color-hover);
-  }
-
-  .preview-label {
-    color: var(--text-color-secondary);
-    font-size: var(--font-size-xs);
-  }
-
-  .preview {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 4rem;
-    padding: 3px var(--space-sm);
-    border-radius: var(--radius-md);
-    font-size: var(--font-size-md);
-    font-weight: var(--font-weight-medium);
-  }
-</style>
