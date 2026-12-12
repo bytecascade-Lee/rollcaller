@@ -13,12 +13,14 @@
     size = 26,
     fontSize = 15,
     radius = 7,
+    selected = true,
   }: {
     name: string;
     color: string;
     size?: number;
     fontSize?: number;
     radius?: number;
+    selected?: boolean;
   } = $props();
 
   const glyph = $derived(name.trim().charAt(0) || "?");
@@ -26,12 +28,16 @@
 
 <span
   class="class-icon"
+  class:outline={!selected}
   style:width="{size}px"
   style:height="{size}px"
   style:border-radius="{radius}px"
   style:font-size="{fontSize}px"
-  style:color={ColorUtils.readableTextColor(color)}
-  style:background="linear-gradient(145deg, color-mix(in srgb, {color}, #fff 18%), {color})"
+  style:--icon-color={color}
+  style:color={selected ? ColorUtils.readableTextColor(color) : color}
+  style:background={selected
+    ? `linear-gradient(145deg, color-mix(in srgb, ${color}, #fff 18%), ${color})`
+    : "var(--color-page)"}
   aria-hidden="true"
 >
   {glyph}
@@ -44,8 +50,12 @@
     align-items: center;
     justify-content: center;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-    font-weight: var(--font-weight-bold);
+    font-weight: var(--font-weight-regular);
     line-height: 1;
     user-select: none;
+  }
+
+  .class-icon.outline {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--icon-color), transparent 45%);
   }
 </style>
