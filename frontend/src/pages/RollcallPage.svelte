@@ -91,7 +91,7 @@
     {#if engine.currentName}
       <span class="name displaying">{engine.currentName}</span>
     {:else if rosterStore.count === 0 && !studentStore.isLoading}
-      <span class="name waiting">{studentStore.students.length === 0 ? "暂无学生" : "当前范围无学生"}</span>
+      <span class="name waiting">暂无学生</span>
     {:else}
       <span class="name waiting">等待点名</span>
     {/if}
@@ -361,6 +361,7 @@
 
   .result .name.waiting {
     color: var(--text-color-secondary);
+    font-size: clamp(40px, min(8vh, 6vw), 96px);
   }
 
   .result .name.displaying {

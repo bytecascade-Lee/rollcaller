@@ -406,7 +406,7 @@
 
   .cell-tags {
     max-width: 13rem;
-    text-align: left;
+    text-align: center;
   }
 
   .tag-list {

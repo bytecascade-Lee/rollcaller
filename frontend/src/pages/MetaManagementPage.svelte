@@ -13,7 +13,7 @@
   import {tagStore} from "$stores/tagStore.svelte";
   import type {AttendanceStatus, ClassTable, TagTable} from "$types";
   import {DateTimeUtils} from "$utils";
-  import {ArchiveIcon, ArrowClockwiseIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon, UsersIcon} from "phosphor-svelte";
+  import {ArrowClockwiseIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon, UsersIcon} from "phosphor-svelte";
 
   let {active = false}: {active?: boolean} = $props();
 
@@ -39,7 +39,10 @@
   });
   const selectedRows = $derived(rows.filter((row) => liveSelected.has(Number(row.id))));
   const selectedCount = $derived(selectedRows.length);
-  const allSelected = $derived(rows.length > 0 && selectedCount === rows.length);
+  /** 默认班级不参与勾选/归档；行内铅笔仍可直接编辑标签和普通班级 */
+  const selectableRows = $derived(section === "class" ? rows.filter((row) => Number(row.id) !== DEFAULT_ID) : rows);
+  const selectedSelectableCount = $derived(selectableRows.filter((row) => liveSelected.has(Number(row.id))).length);
+  const allSelected = $derived(selectableRows.length > 0 && selectedSelectableCount === selectableRows.length);
 
   const isLoading = $derived(
     section === "class"
@@ -76,10 +79,10 @@
     selectedCount === 0
       ? "先选择班级"
       : selectedCount > 1
-        ? "归档一次只能选一个班级"
+        ? "归档或删除一次只能选一个班级"
         : Number(selectedRows[0].id) === DEFAULT_ID
-          ? "默认班级不能归档"
-          : "归档班级",
+          ? "默认班级不能归档或删除"
+          : "归档或删除",
   );
   const deleteTitle = $derived(
     selectedCount === 0 ? "先选择标签" : selectedCount === 1 ? "删除标签" : `删除选中的 ${selectedCount} 个标签`,
@@ -115,11 +118,15 @@
   function selectAll() {
     if (allSelected) {
       const rest = new Set(selected);
-      for (const row of rows) rest.delete(Number(row.id));
+      for (const row of selectableRows) rest.delete(Number(row.id));
       selected = rest;
     } else {
-      selected = new Set([...selected, ...rows.map((row) => Number(row.id))]);
+      selected = new Set([...selected, ...selectableRows.map((row) => Number(row.id))]);
     }
+  }
+
+  function editRow(kind: EditableKind, row: ClassTable | TagTable) {
+    editTarget = {kind, row};
   }
 
   function startEdit() {
@@ -135,8 +142,8 @@
     if (!canArchive || busy) return;
     const row = selectedRows[0] as ClassTable;
     const ok = await messageStore.confirm(
-      `归档班级「${classStore.displayName(row)}」？归档后不再出现在选择器里；有活跃学生时会被拒绝。`,
-      {confirm: "归档", cancel: "取消"},
+      `归档或删除班级「${classStore.displayName(row)}」？归档后不再出现在选择器里；有活跃学生时会被拒绝。`,
+      {confirm: "归档或删除", cancel: "取消"},
     );
     if (!ok) return;
     busy = true;
@@ -220,7 +227,7 @@
       </button>
       <button
         aria-selected={section === "status"}
-        class="tab"
+        class="tab status-tab"
         class:active={section === "status"}
         onclick={() => go("status")}
         role="tab"
@@ -254,12 +261,12 @@
       {#if section === "class"}
         <button
           aria-label={archiveTitle}
-          class="icon-button"
+          class="icon-button danger"
           disabled={!canArchive || busy}
           onclick={() => void archiveSelected()}
           title={archiveTitle}
         >
-          <ArchiveIcon size="24" />
+          <TrashIcon size="24" />
         </button>
       {/if}
       {#if section === "tag"}
@@ -288,11 +295,13 @@
             <th class="select-cell">
               <input
                 checked={allSelected}
-                indeterminate={selectedCount > 0 && selectedCount < rows.length}
+                disabled={selectableRows.length === 0}
+                indeterminate={selectedSelectableCount > 0 && selectedSelectableCount < selectableRows.length}
                 onchange={selectAll}
                 type="checkbox"
               />
             </th>
+            <th>序号</th>
             <th>图标</th>
             <th>班级</th>
             <th>创建时间</th>
@@ -301,11 +310,11 @@
         <tbody>
           {#if isLoading && !loadedOnce}
             {#each Array(5) as _, i (i)}
-              <tr class="placeholder"><td colspan={4}></td></tr>
+              <tr class="placeholder"><td colspan={6}></td></tr>
             {/each}
           {:else if rows.length === 0}
             <tr>
-              <td class="empty" colspan={4}>
+              <td class="empty" colspan={6}>
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">还没有班级</p>
                 <p class="detail">新建一个班级后，就可以把学生分进去。</p>
@@ -315,13 +324,18 @@
               </td>
             </tr>
           {:else}
-            {#each rows as row (row.id)}
+            {#each rows as row, index (row.id)}
               {@const id = Number(row.id)}
               {@const archived = (row as ClassTable).is_archived === 1}
               <tr class:is-archived={archived}>
                 <td class="select-cell">
-                  <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
+                  {#if id === DEFAULT_ID}
+                    <span class="readonly">—</span>
+                  {:else}
+                    <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
+                  {/if}
                 </td>
+                <td>{index + 1}</td>
                 <td class="icon-cell">
                   <ClassIcon
                     color={row.color}
@@ -337,7 +351,7 @@
                       {classStore.displayName(row as ClassTable)}
                     </span>
                     {#if id === DEFAULT_ID}
-                      <span class="badge-soft">内置</span>
+                      <span class="badge-soft">内置，不可修改</span>
                     {/if}
                     {#if archived}
                       <span class="badge-soft">已归档</span>
@@ -357,11 +371,13 @@
             <th class="select-cell">
               <input
                 checked={allSelected}
-                indeterminate={selectedCount > 0 && selectedCount < rows.length}
+                disabled={selectableRows.length === 0}
+                indeterminate={selectedSelectableCount > 0 && selectedSelectableCount < selectableRows.length}
                 onchange={selectAll}
                 type="checkbox"
               />
             </th>
+            <th>序号</th>
             <th>标签</th>
             <th>创建时间</th>
           </tr>
@@ -369,11 +385,11 @@
         <tbody>
           {#if isLoading && !loadedOnce}
             {#each Array(5) as _, i (i)}
-              <tr class="placeholder"><td colspan={3}></td></tr>
+              <tr class="placeholder"><td colspan={5}></td></tr>
             {/each}
           {:else if rows.length === 0}
             <tr>
-              <td class="empty" colspan={3}>
+              <td class="empty" colspan={5}>
                 <TagIcon size="28" weight="duotone" />
                 <p class="title">还没有标签</p>
                 <p class="detail">标签用于跨班聚合，只影响点名范围。</p>
@@ -383,12 +399,13 @@
               </td>
             </tr>
           {:else}
-            {#each rows as row (row.id)}
+            {#each rows as row, index (row.id)}
               {@const id = Number(row.id)}
               <tr>
                 <td class="select-cell">
                   <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
                 </td>
+                <td>{index + 1}</td>
                 <td class="name-cell">
                   <TagBadge color={row.color} name={row.name} />
                 </td>
@@ -500,6 +517,10 @@
     background: var(--color-primary);
   }
 
+  .status-tab {
+    display: none;
+  }
+
   .select-cell {
     width: 4.5rem;
   }
@@ -510,12 +531,13 @@
   }
 
   .name-cell {
-    text-align: left;
+    text-align: center;
   }
 
   .name-wrap {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-xs);
     min-width: 0;
   }
@@ -535,6 +557,7 @@
     color: var(--text-color-secondary);
     font-size: var(--font-size-xxs);
     font-weight: var(--font-weight-regular);
+    white-space: nowrap;
   }
 
   .is-archived .name {
