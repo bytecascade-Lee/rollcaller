@@ -8,13 +8,9 @@ import {studentTagStore} from "./studentTagStore.svelte";
  */
 class RosterStore {
   get roster(): StudentTable[] {
-    const students = studentStore.students;
-    if (!scopeStore.isActive) return students.slice();
-
-    const allClasses = scopeStore.isAllClasses;
     const byTags = scopeStore.hasTags;
-    return students.filter((student) => {
-      if (!allClasses && !scopeStore.matchesClass(student.class_id)) return false;
+    return studentStore.students.filter((student) => {
+      if (!scopeStore.matchesClass(student.class_id)) return false;
       if (!byTags) return true;
       return scopeStore.matchesTags(studentTagStore.of(student.id));
     });

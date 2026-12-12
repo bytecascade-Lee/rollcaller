@@ -9,6 +9,9 @@
         "record-history": {
             "parentId": null
         },
+        "meta-management": {
+            "parentId": null
+        },
         "create-student": {
             "parentId": "student-management"
         },
@@ -21,7 +24,7 @@
         },
         "edit-student": {
             "parentId": "student-management",
-            "payload": "number"
+            "payload": ["number"]
         },
         "export-student": {
             "parentId": "student-management",

@@ -1,5 +1,8 @@
 <script lang="ts">
   import {recordStore} from "$stores/recordStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
+  import ClassIcon from "$components/common/ClassIcon.svelte";
   import {DateTimeUtils} from "$utils";
   import type {RecordGroupMetaData, RecordOverlayName, RollcallRecord} from "$types";
   import {
@@ -37,6 +40,7 @@
 
   let display = $derived<RollcallRecord[]>(
     [...recordStore.records]
+      .filter((record) => scopeStore.matchesClass(record.class_id))
       .filter((record) => {
         return (
           record.student_no.toLowerCase().includes(searchQuery) ||
@@ -210,6 +214,7 @@
               <ArrowsDownUpIcon size="14" />
             {/if}
           </th>
+          <th>班级</th>
           <th class="sortable" onclick={() => sort("attendance_status")}>
             <PencilSimpleIcon size="14" weight="bold" />
             状态
@@ -253,15 +258,19 @@
       <tbody>
         {#if recordStore.isLoading && !recordStore.loadedOnce}
           {#each Array(5) as _, i (i)}
-            <tr class="placeholder"><td colspan={8}></td></tr>
+            <tr class="placeholder"><td colspan={9}></td></tr>
           {/each}
         {:else if display.length == 0}
           <tr>
-            <td class="empty" colspan={8}>
+            <td class="empty" colspan={9}>
               {#if searchQuery && recordStore.records.length > 0}
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的记录</p>
                 <p class="detail">换个学号、姓名或备注再试一试</p>
+              {:else if recordStore.records.length > 0}
+                <ClockCounterClockwiseIcon size="28" weight="duotone" />
+                <p class="title">当前班级范围下没有记录</p>
+                <p class="detail">左下角可以调整班级范围。</p>
               {:else}
                 <ClockCounterClockwiseIcon size="28" weight="duotone" />
                 <p class="title">还没有历史记录</p>
@@ -291,6 +300,17 @@
               <td>{index + 1}</td>
               <td>{record.name}</td>
               <td>{record.student_no}</td>
+              <td class="cell-class">
+                <span title={classStore.name(record.class_id)}>
+                  <ClassIcon
+                    color={classStore.color(record.class_id)}
+                    fontSize={12}
+                    name={classStore.name(record.class_id)}
+                    radius={5}
+                    size={22}
+                  />
+                </span>
+              </td>
               <td
                 class="cell-status"
                 class:is-changed={recordService.lastChangedId === record.id}
@@ -310,3 +330,10 @@
 
 <EditRecord onselect={setSelection} {overlays} />
 <ExportRecords {overlays} />
+
+<style>
+  .cell-class {
+    width: 3.5rem;
+    text-align: center;
+  }
+</style>

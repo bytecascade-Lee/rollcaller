@@ -14,7 +14,7 @@
     UsersIcon,
   } from "phosphor-svelte";
   import Switch from "$components/common/Switch.svelte";
-  import {attendanceStatusStore, recordStore, studentStore, ttsStore} from "$stores";
+  import {recordStore, rosterStore, studentStore, ttsStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
   import TriSwitch from "$components/common/TriSwitch.svelte";
   import {appNavigate} from "$routing/app/navigate";
@@ -63,10 +63,10 @@
     appNavigate.enter(AppEntry.studentManagement);
   }
 
+  // 范围收窄后，已设定的点名次数不能超过候选人数
   $effect(() => {
-    studentStore.load();
-    recordStore.load();
-    attendanceStatusStore.load();
+    const max = Math.max(1, rosterStore.count);
+    if (engine.totalTimes > max) engine.updateTotalTimes(max);
   });
 
   // 表格按点名时间升序排列，新点名记录追加在最后一行。
@@ -90,7 +90,7 @@
   <section class="result">
     {#if engine.currentName}
       <span class="name displaying">{engine.currentName}</span>
-    {:else if studentStore.students.length === 0 && !studentStore.isLoading}
+    {:else if rosterStore.count === 0 && !studentStore.isLoading}
       <span class="name waiting">暂无学生</span>
     {:else}
       <span class="name waiting">等待点名</span>
@@ -122,7 +122,7 @@
               return;
             }
             let val = Number(cleaned);
-            const max = studentStore.students.length || 1;
+            const max = rosterStore.count || 1;
             if (val < 1) val = 1;
             if (val > max) val = max;
             e.currentTarget.value = String(val);
@@ -131,7 +131,7 @@
           onblur={(e) => {
             // 失焦时最终校验
             const val = Number(e.currentTarget.value);
-            const max = studentStore.students.length || 1;
+            const max = rosterStore.count || 1;
             let finalVal = val;
             if (isNaN(finalVal) || finalVal < 1) finalVal = 1;
             if (finalVal > max) finalVal = max;
@@ -156,7 +156,7 @@
         <button
           class="icon-button"
           onclick={() => engine.updateTotalTimes(engine.totalTimes + 1)}
-          disabled={engine.isRolling || engine.totalTimes == (studentStore.students.length || 1)}
+          disabled={engine.isRolling || engine.totalTimes == (rosterStore.count || 1)}
         >
           <PlusIcon />
         </button>
@@ -165,7 +165,7 @@
 
     <div class="field">
       <span class="field-label">总人数</span>
-      <span class="stat-value">{studentStore.students.length}</span>
+      <span class="stat-value">{rosterStore.count}</span>
     </div>
 
     <div class="field">
@@ -199,7 +199,9 @@
       {#if engine.isRolling}
         <button class="button warn rollcall-button" onclick={() => engine.toggle()}> 停止点名 </button>
       {:else}
-        <button class="button yes rollcall-button" onclick={() => engine.toggle()}> 开始点名 </button>
+        <button class="button yes rollcall-button" disabled={rosterStore.count === 0} onclick={() => engine.toggle()}>
+          开始点名
+        </button>
       {/if}
     </div>
   </div>
@@ -289,6 +291,10 @@
                   <div class="button-group">
                     <button class="button yes" onclick={startStudentManagement}>学生管理</button>
                   </div>
+                {:else if rosterStore.count === 0 && !studentStore.isLoading && studentStore.students.length > 0}
+                  <UsersIcon size="28" weight="duotone" />
+                  <p class="title">当前范围下没有可点的学生</p>
+                  <p class="detail">左下角可以调整班级与标签范围</p>
                 {:else}
                   <DiceFourIcon size="28" weight="duotone" />
                   <p class="title">还没有点名记录</p>
@@ -355,6 +361,7 @@
 
   .result .name.waiting {
     color: var(--text-color-secondary);
+    font-size: clamp(40px, min(8vh, 6vw), 96px);
   }
 
   .result .name.displaying {

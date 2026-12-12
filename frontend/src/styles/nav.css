@@ -5,7 +5,7 @@
     gap: var(--space-xs);
 }
 
-/* 顶部三个图标互斥（点名 / 学生管理 / 历史记录）：蓝底不挂在按钮上，而是这块共享指示块，
+/* 顶部卡片互斥（点名 / 学生管理 / 历史记录 / 基础数据）：蓝底不挂在按钮上，而是这块共享指示块，
    切换时靠 transform 上下滑动过去。尺寸与 `.nav-icon` 严格对齐（同宽 95%、同为正方形）。 */
 .nav::before {
     content: "";
@@ -16,6 +16,8 @@
     aspect-ratio: 1;
     border-radius: var(--radius-lg);
     background: var(--color-primary);
+    /* 位置由根组件按当前卡片写入 `--i`；百分比按指示块自身高度解析，随侧栏宽度自适应 */
+    transform: translateY(calc(var(--i, 0) * (100% + var(--space-xs))));
     /* 没有选中项时（例如切到帮助页）整块淡出，不留在原位 */
     opacity: 0;
     transition:
@@ -24,19 +26,8 @@
     pointer-events: none;
 }
 
-/* 三档位置：0 / 一个图标高 + 一个间距 / 两倍。百分比按指示块自身高度解析，随侧栏宽度自适应 */
-.nav:has(> .nav-icon:nth-child(1).active)::before {
+.nav:has(> .nav-icon.active)::before {
     opacity: 1;
-}
-
-.nav:has(> .nav-icon:nth-child(2).active)::before {
-    opacity: 1;
-    transform: translateY(calc(100% + var(--space-xs)));
-}
-
-.nav:has(> .nav-icon:nth-child(3).active)::before {
-    opacity: 1;
-    transform: translateY(calc(200% + 2 * var(--space-xs)));
 }
 
 .nav-icon {

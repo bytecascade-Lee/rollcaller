@@ -3,6 +3,7 @@
   import {deletedStudentStore} from "$stores/deletedStudentStore.svelte.js";
   import {messageStore} from "$stores/messageStore.svelte.js";
   import {studentStore} from "$stores/studentStore.svelte.js";
+  import {studentTagStore} from "$stores/studentTagStore.svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
@@ -114,6 +115,8 @@
       restoredCount = ids.length;
       await studentStore.load();
       await recordStore.load();
+      // `student_tag_list` 只返回活跃学生的边：软删时边不动，恢复后必须重拉
+      await studentTagStore.load();
     } catch (e) {
       messageStore.show(e);
     } finally {

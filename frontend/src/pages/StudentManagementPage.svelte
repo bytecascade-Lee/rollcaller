@@ -1,6 +1,12 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte";
   import {deletedStudentStore} from "$stores/deletedStudentStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
+  import {studentTagStore} from "$stores/studentTagStore.svelte";
+  import {tagStore} from "$stores/tagStore.svelte";
+  import ClassIcon from "$components/common/ClassIcon.svelte";
+  import TagBadge from "$components/common/TagBadge.svelte";
   import {DateTimeUtils} from "$utils";
   import SingleCreateStudent from "$components/app/student-management/SingleCreateStudent.svelte";
   import DeleteStudents from "$components/app/student-management/DeleteStudents.svelte";
@@ -46,17 +52,18 @@
   let isAsc = $state(true);
   let display = $derived(
     [...studentStore.students]
+      .filter((student) => scopeStore.matchesClass(student.class_id))
       .filter(
         (student) =>
           student.name.toLowerCase().includes(searchQuery) || student.student_no.toLowerCase().includes(searchQuery),
       )
       .sort((a, b) => {
         if (!sortKey) return 0;
-        const key = sortKey as "name" | "student_no" | "created_at" | "updated_at";
+        const key = sortKey as "name" | "student_no" | "updated_at";
         const valA = a[key];
         const valB = b[key];
         let cmp: number;
-        if (key === "created_at" || key === "updated_at") {
+        if (key === "updated_at") {
           const x = String(valA),
             y = String(valB);
           cmp = x < y ? -1 : x > y ? 1 : 0;
@@ -131,6 +138,22 @@
 
   let deletedCount = $derived(deletedStudentStore.students.length);
 
+  /** 修改后离开当前班级范围的人数：只提示，不把行留在列表里假装筛选没发生 */
+  let movedNotice = $state(0);
+
+  function handleChanged(ids: number[]) {
+    movedNotice = ids.filter((id) => {
+      const student = studentStore.get(id);
+      return student != null && !scopeStore.matchesClass(student.class_id);
+    }).length;
+  }
+
+  // 范围一换，上一条提示就过期了
+  $effect(() => {
+    void scopeStore.classIds;
+    movedNotice = 0;
+  });
+
   // 首次激活本页时拉一次已删除学生
   $effect(() => {
     if (active && !deletedStudentStore.loadedOnce) void deletedStudentStore.load();
@@ -152,11 +175,15 @@
         <PlusIcon size="24" />
       </button>
       <button
-        aria-label="修改学生"
+        aria-label={selectedIds.length === 1 ? "修改学生" : "批量修改学生"}
         class="icon-button"
-        disabled={selectedIds.length != 1}
-        onclick={() => appNavigate.enter(AppEntry.editStudent, selectedIds[0])}
-        title="修改学生"
+        disabled={selectedIds.length == 0}
+        onclick={() => appNavigate.enter(AppEntry.editStudent, selectedIds)}
+        title={selectedIds.length === 1
+          ? "修改学生"
+          : selectedIds.length > 1
+            ? `批量修改 ${selectedIds.length} 名学生`
+            : "修改学生"}
       >
         <PencilIcon size="24" />
       </button>
@@ -224,6 +251,10 @@
     </div>
   </div>
 
+  {#if movedNotice > 0}
+    <p class="scope-notice">已移出当前视图 {movedNotice} 名</p>
+  {/if}
+
   <div class="table" inert={importOpen}>
     <table>
       <thead>
@@ -264,18 +295,8 @@
               <ArrowsDownUpIcon size="14" />
             {/if}
           </th>
-          <th class="sortable" onclick={() => sort("created_at")}>
-            创建时间
-            {#if sortKey === "created_at"}
-              {#if isAsc}
-                <ArrowUpIcon size="14" weight="bold" color="var(--color-primary)" />
-              {:else}
-                <ArrowDownIcon size="14" weight="bold" color="var(--color-primary)" />
-              {/if}
-            {:else}
-              <ArrowsDownUpIcon size="14" />
-            {/if}
-          </th>
+          <th>班级</th>
+          <th>标签</th>
           <th class="sortable" onclick={() => sort("updated_at")}>
             最后更新时间
             {#if sortKey === "updated_at"}
@@ -293,15 +314,19 @@
       <tbody>
         {#if studentStore.isLoading && !studentStore.loadedOnce}
           {#each Array(5) as _, i (i)}
-            <tr class="placeholder"><td colspan={6}></td></tr>
+            <tr class="placeholder"><td colspan={7}></td></tr>
           {/each}
         {:else if display.length == 0}
           <tr>
-            <td class="empty" colspan={6}>
+            <td class="empty" colspan={7}>
               {#if searchQuery && studentStore.students.length > 0}
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的学生</p>
                 <p class="detail">换个学号或姓名再试一试</p>
+              {:else if studentStore.students.length > 0}
+                <UsersIcon size="28" weight="duotone" />
+                <p class="title">当前范围下没有学生</p>
+                <p class="detail">左下角可以调整班级与标签范围</p>
               {:else}
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">还没有学生</p>
@@ -315,6 +340,7 @@
           </tr>
         {:else}
           {#each display as student, index (student.id)}
+            {@const tags = studentTagStore.idsOf(student.id)}
             <tr>
               <td>
                 <input type="checkbox" checked={liveSelected.has(student.id)} onchange={() => select(student.id)} />
@@ -322,7 +348,31 @@
               <td>{index + 1}</td>
               <td>{student.name}</td>
               <td>{student.student_no}</td>
-              <td>{DateTimeUtils.format(student.created_at)}</td>
+              <td class="cell-class">
+                <span title={classStore.name(student.class_id)}>
+                  <ClassIcon
+                    color={classStore.color(student.class_id)}
+                    fontSize={12}
+                    name={classStore.name(student.class_id)}
+                    radius={5}
+                    size={22}
+                  />
+                </span>
+              </td>
+              <td class="cell-tags">
+                {#if tags.length === 0}
+                  <span class="muted">—</span>
+                {:else}
+                  <span class="tag-list" title={tags.map((id) => tagStore.name(id)).join("、")}>
+                    {#each tags.slice(0, 2) as tagId (tagId)}
+                      <TagBadge color={tagStore.color(tagId)} name={tagStore.name(tagId)} />
+                    {/each}
+                    {#if tags.length > 2}
+                      <span class="tag-more">+{tags.length - 2}</span>
+                    {/if}
+                  </span>
+                {/if}
+              </td>
               <td>{DateTimeUtils.format(student.updated_at)}</td>
             </tr>
           {/each}
@@ -337,7 +387,44 @@
 </div>
 
 <SingleCreateStudent {overlays} />
-<EditStudent {overlays} />
+<EditStudent {overlays} onchanged={handleChanged} />
 <DeleteStudents {overlays} />
 <RestoreStudents {overlays} />
 <ExportStudents {overlays} />
+
+<style>
+  .scope-notice {
+    margin: 0;
+    color: var(--text-color-secondary);
+    font-size: var(--font-size-xs);
+  }
+
+  .cell-class {
+    width: 3.5rem;
+    text-align: center;
+  }
+
+  .cell-tags {
+    max-width: 13rem;
+    text-align: center;
+  }
+
+  .tag-list {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xxs);
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .tag-more {
+    flex: none;
+    color: var(--text-color-secondary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .muted {
+    color: var(--text-color-placeholder);
+  }
+</style>

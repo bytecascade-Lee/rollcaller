@@ -1,7 +1,7 @@
 import type {Record, RollcallRecord} from "$types";
 import {RollcallEvent, RollcallPhase} from "$types";
 import {RecordCommand, RollcallCommand} from "$commands";
-import {studentStore} from "$stores/studentStore.svelte";
+import {rosterStore} from "$stores/rosterStore.svelte";
 import {recordStore} from "$stores/recordStore.svelte";
 import {messageStore} from "$stores/messageStore.svelte";
 import {uuid} from "$utils/UuidUtils";
@@ -54,8 +54,8 @@ class RollcallEngine {
   /** 开始点名 / 停止点名 */
   toggle() {
     if (this.phase === RollcallPhase.Idle) {
-      if (studentStore.students.length === 0) {
-        messageStore.show("没有可点名的学生，请先添加学生");
+      if (rosterStore.count === 0) {
+        messageStore.show("当前范围下没有可点名的学生，请先添加学生或调整范围");
         return;
       }
       // 重置会话
@@ -68,7 +68,7 @@ class RollcallEngine {
         `session=${this.#sessionId}`,
         `轮数=${this.totalTimes}`,
         `允许重复=${this.allowRepetition}`,
-        `候选=${studentStore.students.length}`,
+        `候选=${rosterStore.count}`,
       );
       this.#dispatch(RollcallEvent.Start);
     } else {
@@ -124,9 +124,10 @@ class RollcallEngine {
     this.phase = RollcallPhase.Animating;
     this.currentName = null;
     this.#animTimer = setInterval(() => {
-      if (studentStore.students.length > 0) {
-        const idx = Math.floor(Math.random() * studentStore.students.length);
-        this.currentName = studentStore.students[idx].name;
+      const roster = rosterStore.roster;
+      if (roster.length > 0) {
+        const idx = Math.floor(Math.random() * roster.length);
+        this.currentName = roster[idx].name;
       }
     }, ROLL_INTERVAL);
     if (autoAdvance) {
@@ -148,25 +149,27 @@ class RollcallEngine {
   /** Picking：随机选人 → 展示名字 → 写入数据库，事务必须完整走完 */
   async #runPicking() {
     try {
-      //. 当学生列表更新时，此处会出现错误
-      if (this.called.length == studentStore.students.length) {
+      // 只读一次：范围过滤会造新数组，循环里反复读会看到不同的快照
+      const roster = rosterStore.roster;
+      if (this.called.length == roster.length) {
         // 全部点过一遍：这是「重复点到同一人」最直接的解释线索
         console.debug("[rollcall] 候选已抽空，重置已点列表", `已点=${this.called.length}`);
         this.called = [];
       }
-      let ids = studentStore.students.map((s) => s.id);
+      let ids = roster.map((s) => s.id);
       if (!this.allowRepetition) {
         ids = ids.filter((id) => !this.called.includes(id));
       }
       //* 引入第二次检查，暂时确保一直有人被点到
       if (ids.length === 0) {
-        console.debug("[rollcall] 过滤后无候选，兜底重置已点列表", `学生=${studentStore.students.length}`);
+        console.debug("[rollcall] 过滤后无候选，兜底重置已点列表", `学生=${roster.length}`);
         this.called = [];
-        ids = studentStore.students.map((s) => s.id);
+        ids = roster.map((s) => s.id);
       }
+      if (ids.length === 0) throw new Error("当前范围下没有可点的学生");
       const studentId = await RollcallCommand.pick(ids);
       this.called = [...this.called, studentId];
-      const student = studentStore.students.find((s) => s.id === studentId);
+      const student = roster.find((s) => s.id === studentId);
       // 找不到就停在这一步：记录里的班级是"点名那一刻该生所在班级"，拿不到班级
       // 就只能写默认班，而这条错记录事后无从发现。宁可这一轮失败并提示
       if (!student) throw new Error(`点名返回的学生 ${studentId} 不在当前名单里`);

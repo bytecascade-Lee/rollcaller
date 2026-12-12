@@ -1,8 +1,15 @@
 <script lang="ts">
   import {studentStore} from "$stores/studentStore.svelte.js";
   import {messageStore} from "$stores/messageStore.svelte.js";
+  import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
+  import {studentTagStore} from "$stores/studentTagStore.svelte";
+  import {tagStore} from "$stores/tagStore.svelte";
+  import ClassPicker from "$components/common/ClassPicker.svelte";
+  import TagPicker from "$components/common/TagPicker.svelte";
   import type {Student, StudentOverlayName, StudentSingleCreateResult} from "$types";
   import {format} from "$utils/DateTimeUtils";
+  import {IdUtils} from "$utils";
   import {RecordCommand, StudentCommand} from "$commands";
   import type {EntryRegistry} from "$routing/registry";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
@@ -13,11 +20,13 @@
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
 
-  let newStudent = $state<Student>({
-    id: null,
+  let newStudent = $state<{student_no: string; name: string}>({
     student_no: "",
     name: "",
   });
+  const DEFAULT_ID = Number(DEFAULT_CLASS_ID);
+  let classId = $state(DEFAULT_ID);
+  let selectedTags = $state<Set<number>>(new Set());
   let result = $state<StudentSingleCreateResult | null>(null);
   let isCreating = $state(false);
   let isVisible = $state(false);
@@ -30,9 +39,26 @@
     isCreating = false;
   }
 
+  /** 范围恰好收窄到一个班时，新建就落在这个班；否则落默认班 */
+  function defaultClassId(): number {
+    return scopeStore.classIds.length === 1 ? scopeStore.classIds[0] : DEFAULT_ID;
+  }
+
   function open() {
     resetForm();
+    if (!classStore.loadedOnce) void classStore.load();
+    if (!tagStore.loadedOnce) void tagStore.load();
+    if (!studentTagStore.loadedOnce) void studentTagStore.load();
+    classId = defaultClassId();
+    selectedTags = new Set();
     isVisible = true;
+  }
+
+  function toggleTag(id: number) {
+    const next = new Set(selectedTags);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    selectedTags = next;
   }
 
   function close() {
@@ -51,19 +77,29 @@
 
     try {
       isCreating = true;
-      result = await StudentCommand.create({...newStudent}, override);
+      const student: Student = {
+        id: null,
+        student_no: newStudent.student_no,
+        name: newStudent.name,
+        class_id: IdUtils.fromNumber(classId),
+      };
+      result = await StudentCommand.create(student, override);
       switch (result.type) {
         case "Insert":
         case "Restore":
         case "Override": {
           // 写入成功：更新列表，清空输入，便于连续录入下一位学生
           studentStore.upsert(result.data);
+          if (selectedTags.size > 0) {
+            await studentTagStore.apply([result.data.id], [...selectedTags], []);
+          }
           let record = await RecordCommand.list_by_student_nos([result.data.student_no]);
           if (record.length == 1) {
             recordStore.upsert(record[0]);
           }
           newStudent.student_no = "";
           newStudent.name = "";
+          selectedTags = new Set();
           break;
         }
         case "Retain":
@@ -95,7 +131,7 @@
   <!-- 点击遮罩不可关闭，确保不会误触 -->
   <div class="overlay">
     <form
-      class="dialog"
+      class="dialog create-dialog"
       onsubmit={(e) => {
         e.preventDefault();
         doCreate(null);
@@ -135,6 +171,16 @@
             <p class="hint">覆盖后将用「{newStudent.name}」恢复这条记录，原姓名不可保留</p>
           {/if}
         </div>
+
+        <div class="field form">
+          <span class="label">班级</span>
+          <ClassPicker value={classId} onselect={(id) => (classId = id)} />
+        </div>
+
+        <div class="field form">
+          <span class="label">标签</span>
+          <TagPicker selected={selectedTags} ontoggle={toggleTag} />
+        </div>
       </div>
 
       <!-- 成功/已恢复/已保留：一行说明，不占字段位置 -->
@@ -166,3 +212,10 @@
     </form>
   </div>
 {/if}
+
+<style>
+  .create-dialog {
+    width: min(34rem, 85vw);
+    max-height: 80%;
+  }
+</style>

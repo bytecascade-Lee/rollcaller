@@ -15,9 +15,10 @@ export interface AppEntryPayload {
   "rollcall": undefined
   "student-management": undefined
   "record-history": undefined
+  "meta-management": undefined
   "create-student": undefined
   "import-student": { path: string; format: FileType }
-  "edit-student": number
+  "edit-student": number[]
   "export-student": { filtered: number[]; selected: number[] }
   "delete-student": number[]
   "restore-student": undefined
@@ -35,6 +36,7 @@ export const AppEntry = {
   rollcall: "rollcall",
   studentManagement: "student-management",
   recordHistory: "record-history",
+  metaManagement: "meta-management",
   createStudent: "create-student",
   importStudent: "import-student",
   editStudent: "edit-student",
@@ -50,6 +52,7 @@ export const APP_ENTRY_PARENT = {
   "rollcall": null,
   "student-management": null,
   "record-history": null,
+  "meta-management": null,
   "create-student": "student-management",
   "import-student": "student-management",
   "edit-student": "student-management",

@@ -25,7 +25,8 @@
   import RollcallPage from "$pages/RollcallPage.svelte";
   import RecordHistoryPage from "$pages/RecordHistoryPage.svelte";
   import StudentManagementPage from "$pages/StudentManagementPage.svelte";
-  import {ClockCounterClockwiseIcon, DiceFourIcon, UsersIcon} from "phosphor-svelte";
+  import MetaManagementPage from "$pages/MetaManagementPage.svelte";
+  import {ClockCounterClockwiseIcon, DiceFourIcon, StackIcon, UsersIcon} from "phosphor-svelte";
   import {NavCommand} from "$commands";
   import {onMount} from "svelte";
   import AboutDialog from "$components/app/AboutDialog.svelte";
@@ -43,6 +44,14 @@
   import {updateUiStore} from "$stores/UpdaterStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
   import {leaveGuard} from "$stores/leaveGuard.svelte";
+  import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
+  import {recordStore} from "$stores/recordStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
+  import {studentStore} from "$stores/studentStore.svelte";
+  import {studentTagStore} from "$stores/studentTagStore.svelte";
+  import {tagStore} from "$stores/tagStore.svelte";
+  import ScopeButton from "$components/app/ScopeButton.svelte";
 
   /** 关于面板：只读信息，不占地址，故与更新弹窗同层、本地开关 */
   let aboutOpen = $state(false);
@@ -53,6 +62,16 @@
   const uninstallLanding = appDomain.install(overlays);
   /** 当前卡片 = 已落地链的链首 */
   const activeCard = $derived(appDomain.chain[0] ?? null);
+  /** 蓝块位置：只由当前卡片决定，样式不再按 nth-child 枚举档位 */
+  const activeIndex = $derived(
+    activeCard === AppEntry.studentManagement
+      ? 1
+      : activeCard === AppEntry.recordHistory
+        ? 2
+        : activeCard === AppEntry.metaManagement
+          ? 3
+          : 0,
+  );
   /** 是否有模态弹窗（含需要用户回答的确认框） */
   const modalOpen = $derived(updateUiStore.open || messageStore.isOpen || aboutOpen);
 
@@ -76,6 +95,23 @@
   onMount(() => {
     // 更新：订阅广播 + 恢复现场 + 空闲时自动检查一次
     void updateUiStore.bootstrap();
+
+    let mounted = true;
+    // 范围按钮住在 shell 上，任何页都点得到：这些仓库必须在骨架启动时就有数据
+    void (async () => {
+      await Promise.all([
+        studentStore.load(),
+        recordStore.load(),
+        attendanceStatusStore.load(),
+        classStore.load(),
+        tagStore.load(),
+        studentTagStore.load(),
+      ]);
+      // 加载失败时数组是空的，别把已保存的范围误判成失效
+      if (mounted && classStore.loadedOnce && tagStore.loadedOnce) {
+        scopeStore.ensureValid(classStore.classes, tagStore.tags);
+      }
+    })();
 
     let disposeNav: (() => void) | null = null;
     let unlisten: (() => void) | null = null;
@@ -101,6 +137,7 @@
     })();
 
     return () => {
+      mounted = false;
       disposeNav?.();
       unlisten?.();
       uninstallNav();
@@ -116,7 +153,7 @@
     <AppTitleBar {window} />
   </div>
   <aside class="sidebar" inert={modalOpen}>
-    <nav class="nav">
+    <nav class="nav" style:--i={activeIndex}>
       <button
         aria-label="点名"
         class="nav-icon"
@@ -144,8 +181,18 @@
       >
         <ClockCounterClockwiseIcon size="24" />
       </button>
+      <button
+        aria-label="基础数据"
+        class="nav-icon"
+        class:active={activeCard === AppEntry.metaManagement}
+        onclick={() => void enterCard(AppEntry.metaManagement)}
+        title="基础数据"
+      >
+        <StackIcon size="24" />
+      </button>
     </nav>
     <nav>
+      <ScopeButton />
       <SideMenu onabout={() => (aboutOpen = true)} />
     </nav>
   </aside>
@@ -154,6 +201,7 @@
     <RollcallPage active={activeCard === AppEntry.rollcall} />
     <RecordHistoryPage active={activeCard === AppEntry.recordHistory} {overlays} />
     <StudentManagementPage active={activeCard === AppEntry.studentManagement} {overlays} />
+    <MetaManagementPage active={activeCard === AppEntry.metaManagement} />
   </main>
 
   <!-- 占位：消息组件进来时往这里长；现在只有一条顶边，不再显示构建信息 -->
@@ -189,5 +237,12 @@
 
   .titlebar-slot {
     grid-area: titlebar;
+  }
+
+  /* 侧栏底部：范围按钮与「更多」同属一组动作，间距跟顶部卡片一致 */
+  .sidebar > nav:not(.nav) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
   }
 </style>
