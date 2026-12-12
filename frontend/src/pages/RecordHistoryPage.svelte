@@ -52,8 +52,8 @@
       .sort((a, b) => {
         if (!sortKey) return 0;
         const key = sortKey as "name" | "student_no" | "attendance_status" | "remark" | "rollcall_at";
-        const valA = a[key];
-        const valB = b[key];
+        const valA = key === "attendance_status" ? Number(a[key]) : a[key];
+        const valB = key === "attendance_status" ? Number(b[key]) : b[key];
         let cmp: number;
         if (key === "rollcall_at") {
           const x = String(valA),
@@ -314,9 +314,9 @@
               <td
                 class="cell-status"
                 class:is-changed={recordService.lastChangedId === record.id}
-                onclick={() => recordService.updateToNextStatus(record.id, record.attendance_status)}
+                onclick={() => recordService.updateToNextStatus(record.id, Number(record.attendance_status))}
               >
-                <AttendanceStatusBadge id={record.attendance_status} />
+                <AttendanceStatusBadge id={Number(record.attendance_status)} />
               </td>
               <td><div class="clamp-2">{record.remark ?? ""}</div></td>
               <td>{DateTimeUtils.format(record.rollcall_at)}</td>
