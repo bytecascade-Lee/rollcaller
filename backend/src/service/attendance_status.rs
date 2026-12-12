@@ -8,9 +8,13 @@ use tracing::{debug, info};
 /// 内置兜底状态的 id，不允许改名、删除
 const FALLBACK_ID: i64 = 0;
 
-/// 全部出勤状态，含已删除（历史记录仍要能显示名字）
+/// 全部出勤状态，含已删除（历史记录仍要能显示名字）；兜底状态不暴露给界面
 pub async fn list(rb: &RBatis) -> anyhow::Result<Vec<AttendanceStatus>> {
-    Ok(attendance_status::select_all(rb).await?)
+    Ok(attendance_status::select_all(rb)
+        .await?
+        .into_iter()
+        .filter(|row| row.id != FALLBACK_ID)
+        .collect())
 }
 
 /// 新建状态，id 由数据库分配
@@ -22,9 +26,12 @@ pub async fn create(rb: &RBatis, name: &str, color: &str) -> anyhow::Result<Atte
     let color = ensure_hex_color(color)?;
 
     let tx = rb.acquire_begin().await?;
-    if !attendance_status::select_by_name(&tx, name).await?.is_empty() {
+    if let Some(conflict) = attendance_status::select_by_name(&tx, name).await?.into_iter().next() {
         tx.rollback().await?;
-        bail!("状态「{name}」已存在");
+        if conflict.is_deleted {
+            bail!("状态「{name}」已删除，请先恢复");
+        }
+        bail!("状态「{}」已存在", conflict.name);
     }
     let result = attendance_status::insert(&tx, name, color).await?;
     let id = result.last_insert_id.as_i64().ok_or_else(|| anyhow!("插入出勤状态失败"))?;
@@ -46,9 +53,14 @@ pub async fn update(rb: &RBatis, id: i64, name: &str, color: &str) -> anyhow::Re
     let color = ensure_hex_color(color)?;
 
     let tx = rb.acquire_begin().await?;
-    if attendance_status::select_by_id(&tx, id).await?.is_empty() {
+    let current = attendance_status::select_by_id(&tx, id).await?.into_iter().next();
+    let Some(current) = current else {
         tx.rollback().await?;
         bail!("出勤状态不存在");
+    };
+    if current.is_deleted {
+        tx.rollback().await?;
+        bail!("出勤状态已删除，请先恢复");
     }
     if let Some(conflict) = attendance_status::select_by_name(&tx, name)
         .await?
@@ -56,6 +68,9 @@ pub async fn update(rb: &RBatis, id: i64, name: &str, color: &str) -> anyhow::Re
         .find(|row| row.id != id)
     {
         tx.rollback().await?;
+        if conflict.is_deleted {
+            bail!("状态「{}」已删除，请先恢复", conflict.name);
+        }
         bail!("状态「{}」已存在", conflict.name);
     }
     let result = attendance_status::update(&tx, id, name, color).await?;
@@ -126,6 +141,14 @@ mod tests {
         assert_eq!(updated.color, "#5865f5");
 
         run(delete(&fx, created.id)).expect("软删除");
+        assert!(
+            run(update(&fx, created.id, "病假", "#eb5050")).is_err(),
+            "删除后的状态不允许编辑"
+        );
+        assert!(
+            run(create(&fx, "事假", "#eb5050")).is_err(),
+            "同名状态删除后只能恢复，不能重新创建"
+        );
         let deleted = run(list(&fx)).expect("查询状态");
         assert!(
             deleted.iter().any(|row| row.id == created.id && row.is_deleted),
@@ -146,6 +169,10 @@ mod tests {
         assert!(run(update(&fx, 0, "改名", "#ffffff")).is_err());
         assert!(run(delete(&fx, 0)).is_err());
         assert!(run(restore(&fx, 0)).is_err());
+        assert!(
+            run(list(&fx)).expect("查询状态").iter().all(|row| row.id != 0),
+            "兜底状态不应对界面暴露"
+        );
     }
 
     #[test]
