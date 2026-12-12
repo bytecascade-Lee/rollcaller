@@ -7,6 +7,9 @@ pub const DEFAULT_CLASS_ID: i64 = 0;
 /// 默认班级在库里的哨兵名
 pub const DEFAULT_CLASS_NAME: &str = "DEFAULT";
 
+/// 默认班级对用户展示的名字
+pub const DEFAULT_CLASS_DISPLAY_NAME: &str = "默认班级";
+
 /// 班级表
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[ts(export)]
