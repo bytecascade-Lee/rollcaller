@@ -305,6 +305,7 @@
             <th>图标</th>
             <th>班级</th>
             <th>创建时间</th>
+            <th class="action-cell">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -359,6 +360,21 @@
                   </span>
                 </td>
                 <td>{DateTimeUtils.format((row as ClassTable).created_at)}</td>
+                <td class="action-cell">
+                  {#if id === DEFAULT_ID}
+                    <span class="readonly">—</span>
+                  {:else}
+                    <button
+                      aria-label="修改班级"
+                      class="icon-button row-edit"
+                      onclick={() => editRow("class", row as ClassTable)}
+                      title="修改班级"
+                      type="button"
+                    >
+                      <PencilIcon size="18" />
+                    </button>
+                  {/if}
+                </td>
               </tr>
             {/each}
           {/if}
@@ -380,6 +396,7 @@
             <th>序号</th>
             <th>标签</th>
             <th>创建时间</th>
+            <th class="action-cell">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -410,6 +427,17 @@
                   <TagBadge color={row.color} name={row.name} />
                 </td>
                 <td>{DateTimeUtils.format((row as TagTable).created_at)}</td>
+                <td class="action-cell">
+                  <button
+                    aria-label="修改标签"
+                    class="icon-button row-edit"
+                    onclick={() => editRow("tag", row as TagTable)}
+                    title="修改标签"
+                    type="button"
+                  >
+                    <PencilIcon size="18" />
+                  </button>
+                </td>
               </tr>
             {/each}
           {/if}
@@ -562,6 +590,15 @@
 
   .is-archived .name {
     color: var(--text-color-secondary);
+  }
+
+  .action-cell {
+    width: 4.5rem;
+  }
+
+  .row-edit {
+    width: 28px;
+    height: 28px;
   }
 
   .swatches {
