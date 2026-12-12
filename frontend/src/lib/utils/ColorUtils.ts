@@ -1,19 +1,10 @@
-/** 班级 / 标签新建时的默认配色，与后端 `service/class.rs` 的调色板同源 */
-export const PALETTE = [
-  "#e8590c",
-  "#1971c2",
-  "#2f9e44",
-  "#9c36b5",
-  "#c2255c",
-  "#0c8599",
-  "#e67700",
-  "#495057",
-] as const;
+/** 班级 / 标签的预设色；最后一格留给原生取色器 */
+export const PRESET_COLORS = ["#eb5050", "#f0a800", "#46c26f", "#00aed1", "#5865f5", "#c643e0", "#485970"] as const;
 
-/** 按序号轮换调色板；负数也能安全取模 */
+/** 按序号轮换预设色；负数也能安全取模 */
 export function paletteColor(index: number): string {
-  const n = PALETTE.length;
-  return PALETTE[((index % n) + n) % n];
+  const n = PRESET_COLORS.length;
+  return PRESET_COLORS[((index % n) + n) % n];
 }
 
 /** 解析 `#rgb` / `#rrggbb`，认不出就返回 null */
