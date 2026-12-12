@@ -3,8 +3,9 @@ pub mod classify;
 
 use crate::common::entity::import::SheetPreview;
 use crate::common::enums::import::{ImportChoices, ImportPlan, ImportResult};
+use crate::repo::class;
 use crate::service::import::apply::apply_plan;
-use crate::service::import::classify::{SourceRow, build_plan};
+use crate::service::import::classify::{SourceRow, build_plan_with_classes};
 use crate::service::student;
 use anyhow::anyhow;
 use calamine::{Data, Range, Reader, Sheets};
@@ -66,6 +67,7 @@ fn read_rows(
     header_rows: usize,
     student_no_column: usize,
     name_column: usize,
+    class_column: Option<usize>,
 ) -> anyhow::Result<Vec<SourceRow>> {
     let sheet = read_sheet(workbook, sheet_name)?;
     let mut rows = Vec::new();
@@ -79,7 +81,8 @@ fn read_rows(
         if student_no.is_empty() && name.is_empty() {
             continue;
         }
-        rows.push(SourceRow::new(index + 1, &student_no, &name));
+        let class_name = class_column.map(|column| cell_text(row, column));
+        rows.push(SourceRow::new(index + 1, &student_no, &name).with_class(class_name.as_deref()));
     }
 
     Ok(rows)
@@ -93,6 +96,8 @@ fn cell_text(row: &[Data], index: usize) -> String {
 }
 
 /// 只读生成导入计划
+// 列映射本来就是 4 个互不相干的序号参数，拆成结构体只会在命令层多一次搬运
+#[allow(clippy::too_many_arguments)]
 pub async fn plan(
     rb: &RBatis,
     path: &Path,
@@ -100,10 +105,18 @@ pub async fn plan(
     header_rows: usize,
     student_no_column: usize,
     name_column: usize,
+    class_column: Option<usize>,
     choices: &ImportChoices,
 ) -> anyhow::Result<ImportPlan> {
     let mut workbook = open(path)?;
-    let rows = read_rows(&mut workbook, sheet_name, header_rows, student_no_column, name_column)?;
+    let rows = read_rows(
+        &mut workbook,
+        sheet_name,
+        header_rows,
+        student_no_column,
+        name_column,
+        class_column,
+    )?;
 
     // 同一学号在文件里出现多次只查一次；`IN ()` 是非法 SQL，空列表直接跳过查询
     let mut student_nos: Vec<String> = rows.iter().map(|row| row.student_no.clone()).collect();
@@ -117,7 +130,8 @@ pub async fn plan(
         student::get_by_student_nos(rb, student_nos).await?
     };
 
-    let plan = build_plan(&rows, &existing, choices);
+    let classes = class::select_all(rb).await?;
+    let plan = build_plan_with_classes(&rows, &existing, choices, &classes);
     info!(
         sheet = %sheet_name,
         rows = plan.rows.len(),
@@ -132,6 +146,7 @@ pub async fn plan(
 ///
 /// 重新生成一次计划再写入数据库，因为前端持有的只是视图，文件或库在预览之后被改动过时，
 /// 以这一次判定为准。存在阻断项时需要用户继续裁决。
+#[allow(clippy::too_many_arguments)]
 pub async fn import(
     rb: &RBatis,
     path: &Path,
@@ -139,9 +154,20 @@ pub async fn import(
     header_rows: usize,
     student_no_column: usize,
     name_column: usize,
+    class_column: Option<usize>,
     choices: &ImportChoices,
 ) -> anyhow::Result<ImportResult> {
-    let plan = plan(rb, path, sheet_name, header_rows, student_no_column, name_column, choices).await?;
+    let plan = plan(
+        rb,
+        path,
+        sheet_name,
+        header_rows,
+        student_no_column,
+        name_column,
+        class_column,
+        choices,
+    )
+    .await?;
 
     if plan.has_blockers() {
         info!(sheet = %sheet_name, rows = plan.rows.len(), "导入计划仍有阻断项，未写入");
@@ -202,6 +228,24 @@ mod tests {
         xlsx
     }
 
+    fn rows_to_xlsx(sheet: &str, rows: &[&[&str]]) -> PathBuf {
+        let dir = crate::config::app_paths::data_dir();
+        std::fs::create_dir_all(dir).expect("创建测试数据目录");
+        let xlsx = dir.join(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
+
+        let mut workbook = Workbook::new();
+        let worksheet = workbook.add_worksheet().set_name(sheet).expect("设置工作表名");
+        for (row_index, row) in rows.iter().enumerate() {
+            for (col_index, cell) in row.iter().enumerate() {
+                worksheet
+                    .write_string(row_index as u32, col_index as u16, *cell)
+                    .expect("写入单元格");
+            }
+        }
+        workbook.save(&xlsx).expect("保存 xlsx");
+        xlsx
+    }
+
     fn read_xlsx(path: &Path) -> Vec<Vec<String>> {
         let mut workbook: Sheets<BufReader<File>> = calamine::open_workbook_auto(path).expect("打开 xlsx");
         workbook
@@ -221,21 +265,32 @@ mod tests {
         let mut expected: Vec<(String, String)> = source[1..].iter().map(|row| (row[1].clone(), row[2].clone())).collect();
 
         let xlsx = csv_to_xlsx("students.csv", "学生");
-        match run(import(&fx, &xlsx, "学生", 1, 1, 2, &ImportChoices::default())).expect("导入应成功") {
+        match run(import(&fx, &xlsx, "学生", 1, 1, 2, None, &ImportChoices::default())).expect("导入应成功") {
             ImportResult::Imported(outcome) => assert_eq!(outcome.inserted.len(), expected.len()),
             other => panic!("期望 Imported，实际 {other:?}"),
         }
 
         let students = run(student::get_all(&*fx)).expect("查询学生");
         assert_eq!(students.len(), expected.len());
+        let tag = run(crate::service::tag::create(&fx, "三好", "#eb5050")).expect("创建标签");
+        run(crate::service::tag::apply(&fx, vec![students[0].id], vec![tag.id], vec![])).expect("打标签");
+        let tagged_no = students[0].student_no.clone();
         let ids: Vec<i64> = students.iter().map(|row| row.id).collect();
 
         let exported = xlsx.with_file_name(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
         run(export::export_students(&fx, &exported, ids)).expect("导出应成功");
 
         let rows = read_xlsx(&exported);
-        assert_eq!(rows[0], vec!["序号", "学号", "姓名"]);
+        assert_eq!(rows[0], vec!["序号", "学号", "姓名", "班级", "标签"]);
         let mut got: Vec<(String, String)> = rows[1..].iter().map(|row| (row[1].clone(), row[2].clone())).collect();
+        assert!(rows[1..].iter().all(|row| row[3] == "默认班级"));
+        assert_eq!(
+            rows[1..]
+                .iter()
+                .find(|row| row[1] == tagged_no)
+                .expect("应导出被打了标签的学生")[4],
+            "三好"
+        );
         got.sort();
         expected.sort();
         assert_eq!(got, expected);
@@ -247,7 +302,7 @@ mod tests {
         let fx = fixture::setup();
         let xlsx = csv_to_xlsx("students-header-only.csv", "学生");
 
-        match run(import(&fx, &xlsx, "学生", 1, 1, 2, &ImportChoices::default())).expect("空表不应报错") {
+        match run(import(&fx, &xlsx, "学生", 1, 1, 2, None, &ImportChoices::default())).expect("空表不应报错") {
             ImportResult::Imported(outcome) => assert!(outcome.inserted.is_empty()),
             other => panic!("期望空 Imported，实际 {other:?}"),
         }
@@ -261,10 +316,10 @@ mod tests {
         let fx = fixture::setup();
         let xlsx = csv_to_xlsx("students.csv", "学生");
 
-        run(import(&fx, &xlsx, "学生", 1, 1, 2, &ImportChoices::default())).expect("首次导入应成功");
+        run(import(&fx, &xlsx, "学生", 1, 1, 2, None, &ImportChoices::default())).expect("首次导入应成功");
         let before = run(student::get_all(&*fx)).expect("查询学生").len();
 
-        let plan = run(plan(&fx, &xlsx, "学生", 1, 1, 2, &ImportChoices::default())).expect("预检应成功");
+        let plan = run(plan(&fx, &xlsx, "学生", 1, 1, 2, None, &ImportChoices::default())).expect("预检应成功");
         assert!(!plan.has_blockers(), "重导同一份名单不该有阻断项");
         assert!(
             plan.rows.iter().all(|row| row.action == RowAction::Skip),
@@ -272,10 +327,72 @@ mod tests {
             plan.rows.iter().map(|row| row.action).collect::<Vec<_>>()
         );
 
-        match run(import(&fx, &xlsx, "学生", 1, 1, 2, &ImportChoices::default())).expect("重导应成功") {
+        match run(import(&fx, &xlsx, "学生", 1, 1, 2, None, &ImportChoices::default())).expect("重导应成功") {
             ImportResult::Imported(outcome) => assert!(outcome.inserted.is_empty()),
             other => panic!("期望 Imported，实际 {other:?}"),
         }
         assert_eq!(run(student::get_all(&*fx)).expect("查询学生").len(), before);
+    }
+
+    /// 班级列：库里没有的班级在同一事务里自动创建，新学生直接落进去
+    #[test]
+    fn creates_missing_class_and_assigns_new_students() {
+        let fx = fixture::setup();
+        let xlsx = rows_to_xlsx(
+            "学生",
+            &[
+                &["学号", "姓名", "班级"],
+                &["2024001", "张三", "高一(1)班"],
+                &["2024002", "李四", "高一(1)班"],
+            ],
+        );
+
+        match run(import(&fx, &xlsx, "学生", 1, 0, 1, Some(2), &ImportChoices::default())).expect("导入应成功") {
+            ImportResult::Imported(outcome) => {
+                assert_eq!(outcome.inserted.len(), 2);
+                assert_eq!(outcome.classes_created, vec!["高一(1)班".to_string()]);
+            }
+            other => panic!("期望 Imported，实际 {other:?}"),
+        }
+
+        let classes = run(crate::service::class::list(&fx)).expect("查询班级");
+        let created = classes
+            .iter()
+            .find(|class| class.name == "高一(1)班")
+            .expect("应自动创建班级");
+        let students = run(student::get_all(&*fx)).expect("查询学生");
+        assert!(students.iter().all(|student| student.class_id == created.id));
+    }
+
+    /// 班级列：在册学生与文件不同班时非阻断地改班，且复用已有班级
+    #[test]
+    fn reclasses_existing_student_without_blocking() {
+        let fx = fixture::setup();
+        let class = run(crate::service::class::create(&fx, "高一(2)班", "#eb5050")).expect("创建班级");
+        run(crate::service::student::create(
+            &fx,
+            crate::common::entity::student::Student::new("2024001", "张三", crate::common::entity::class::DEFAULT_CLASS_ID),
+            None,
+        ))
+        .expect("种子学生");
+
+        let xlsx = rows_to_xlsx("学生", &[&["学号", "姓名", "班级"], &["2024001", "张三", "高一(2)班"]]);
+        let plan = run(plan(&fx, &xlsx, "学生", 1, 0, 1, Some(2), &ImportChoices::default())).expect("预检应成功");
+        assert!(!plan.has_blockers());
+        assert_eq!(plan.rows[0].action, RowAction::Reclass);
+
+        match run(import(&fx, &xlsx, "学生", 1, 0, 1, Some(2), &ImportChoices::default())).expect("导入应成功") {
+            ImportResult::Imported(outcome) => {
+                assert_eq!(outcome.reclassed.len(), 1);
+                assert!(outcome.classes_created.is_empty());
+            }
+            other => panic!("期望 Imported，实际 {other:?}"),
+        }
+        let student = run(student::get_by_student_nos(&*fx, vec!["2024001".to_string()]))
+            .expect("查询学生")
+            .into_iter()
+            .next()
+            .expect("学生应存在");
+        assert_eq!(student.class_id, class.id);
     }
 }

@@ -3,4 +3,4 @@
 /**
  * 导入清单中单行的处置结论
  */
-export type RowAction = "Insert" | "Restore" | "Overwrite" | "Skip" | "Retain" | "Decide" | "Conflict" | "Duplicate" | "Divergent" | "Rejected" | "Invalid";
+export type RowAction = "Insert" | "Restore" | "Overwrite" | "Reclass" | "Skip" | "Retain" | "Decide" | "Conflict" | "Duplicate" | "Divergent" | "Rejected" | "Invalid" | "ClassArchived";

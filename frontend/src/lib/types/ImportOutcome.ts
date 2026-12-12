@@ -16,4 +16,12 @@ restored: Array<StudentTable>,
 /**
  * 改姓名后恢复的记录
  */
-overwritten: Array<StudentTable>, };
+overwritten: Array<StudentTable>, 
+/**
+ * 仅在册学生的班级被改掉
+ */
+reclassed: Array<StudentTable>, 
+/**
+ * 本次自动新建的班级名
+ */
+classes_created: Array<string>, };

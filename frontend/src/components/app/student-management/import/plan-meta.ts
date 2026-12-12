@@ -23,6 +23,7 @@ export const ROW_ACTION_META: Record<RowAction, ActionMeta> = {
   Insert: {label: "新增", tone: "write", blocking: false},
   Restore: {label: "恢复", tone: "write", blocking: false},
   Overwrite: {label: "覆盖", tone: "write", blocking: false},
+  Reclass: {label: "改班", tone: "write", blocking: false},
   Skip: {label: "跳过", tone: "skip", blocking: false},
   Retain: {label: "保留", tone: "skip", blocking: false},
   Duplicate: {label: "重复", tone: "skip", blocking: false},
@@ -31,6 +32,7 @@ export const ROW_ACTION_META: Record<RowAction, ActionMeta> = {
   Divergent: {label: "姓名分歧", tone: "hold", blocking: true},
   Conflict: {label: "学号占用", tone: "block", blocking: true},
   Invalid: {label: "学号为空", tone: "block", blocking: true},
+  ClassArchived: {label: "班级已归档", tone: "block", blocking: true},
 };
 
 /** 摘要与排序的固定顺序：先写后跳，最后才是要人管的 */
@@ -38,6 +40,7 @@ const ACTION_ORDER: RowAction[] = [
   "Insert",
   "Restore",
   "Overwrite",
+  "Reclass",
   "Skip",
   "Retain",
   "Duplicate",
@@ -46,6 +49,7 @@ const ACTION_ORDER: RowAction[] = [
   "Divergent",
   "Conflict",
   "Invalid",
+  "ClassArchived",
 ];
 
 /** 处置在清单里的固定次序：按处置排序时用它，别用标签的字典序 */
@@ -90,7 +94,7 @@ export const PLAN_TAB_ORDER = ["fix", "conflict", "names", "skipped", "overview"
 export type PlanTab = (typeof PLAN_TAB_ORDER)[number];
 
 export const PLAN_TAB_LABEL: Record<PlanTab, string> = {
-  fix: "需先修正 Excel",
+  fix: "需先处理",
   conflict: "待确认冲突",
   names: "姓名分歧",
   skipped: "已跳过",
@@ -169,30 +173,67 @@ export function summarize(rows: PlanRow[]): {action: RowAction; label: string; t
   }));
 }
 
+/** 班级列带来的额外说明 */
+function classNote(row: PlanRow): string {
+  if (!["Insert", "Restore", "Overwrite", "Reclass"].includes(row.action)) return "";
+
+  switch (row.class_action) {
+    case "Assign":
+      return row.class_name === null ? "" : `班级：${row.class_name}`;
+    case "Create":
+      return row.class_name === null ? "" : `新建班级：${row.class_name}`;
+    case "Default":
+      return row.action === "Insert" ? "归入默认班级" : "";
+    default:
+      return "";
+  }
+}
+
 /** 一行右侧的补充说明：库里原来是谁、和哪一行撞了 */
 export function rowNote(row: PlanRow): string {
+  let base = "";
   switch (row.action) {
     case "Insert":
-      return "";
+      base = "";
+      break;
+    case "Reclass":
+      base = row.class_name === null ? "班级变更" : `班级改为「${row.class_name}」`;
+      break;
     case "Skip":
-      return row.existing === null ? "" : `本地已有「${row.existing.name}」`;
+      base = row.existing === null ? "" : `本地已有「${row.existing.name}」`;
+      break;
     case "Restore":
-      return row.existing === null ? "" : `本地原有「${row.existing.name}」，已删除，将恢复`;
+      base = row.existing === null ? "" : `本地原有「${row.existing.name}」，已删除，将恢复`;
+      break;
     case "Overwrite":
-      return row.existing === null ? "" : `「${row.existing.name}」改为「${row.name}」`;
+      base = row.existing === null ? "" : `「${row.existing.name}」改为「${row.name}」`;
+      break;
     case "Retain":
-      return row.existing === null ? "" : `保留「${row.existing.name}」，仍为已删除`;
+      base = row.existing === null ? "" : `保留「${row.existing.name}」，仍为已删除`;
+      break;
     case "Decide":
-      return row.existing === null ? "" : `本地原有「${row.existing.name}」，已删除`;
+      base = row.existing === null ? "" : `本地原有「${row.existing.name}」，已删除`;
+      break;
     case "Conflict":
-      return row.existing === null ? "学号已被占用" : `学号已属于「${row.existing.name}」`;
+      base = row.existing === null ? "学号已被占用" : `学号已属于「${row.existing.name}」`;
+      break;
     case "Duplicate":
-      return row.duplicate_of === null ? "" : `与第 ${row.duplicate_of} 行重复`;
+      base = row.duplicate_of === null ? "" : `与第 ${row.duplicate_of} 行重复`;
+      break;
     case "Rejected":
-      return row.duplicate_of === null ? "" : `没采用，按第 ${row.duplicate_of} 行的姓名`;
+      base = row.duplicate_of === null ? "" : `没采用，按第 ${row.duplicate_of} 行的姓名`;
+      break;
     case "Divergent":
-      return "同一个学号有多个姓名";
+      base = "同一个学号有多个姓名";
+      break;
     case "Invalid":
-      return "学号是空的，去 Excel 补上";
+      base = "学号是空的，去 Excel 补上";
+      break;
+    case "ClassArchived":
+      base = row.class_name === null ? "班级已归档" : `班级「${row.class_name}」已归档，不能分入`;
+      break;
   }
+
+  const extra = row.action === "Reclass" || row.action === "ClassArchived" ? "" : classNote(row);
+  return [base, extra].filter(Boolean).join("；");
 }

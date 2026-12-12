@@ -6,11 +6,13 @@ use rbatis::RBatis;
 use rbatis::executor::Executor;
 use tracing::{debug, info};
 
-// [TODO]: 此处应该由前端完成
-/// 新建班级时自动配色的调色板
-const PALETTE: [&str; 8] = [
-    "#e8590c", "#1971c2", "#2f9e44", "#9c36b5", "#c2255c", "#0c8599", "#e67700", "#495057",
-];
+/// 新建班级时自动配色的调色板；与前端 `ColorUtils.PRESET_COLORS` 保持同值
+const PALETTE: [&str; 7] = ["#eb5050", "#f0a800", "#46c26f", "#00aed1", "#5865f5", "#c643e0", "#485970"];
+
+/// 按序号轮换预设色
+pub fn palette_color(index: usize) -> &'static str {
+    PALETTE[index % PALETTE.len()]
+}
 
 /// 全部班级
 pub async fn list(rb: &RBatis) -> anyhow::Result<Vec<ClassTable>> {

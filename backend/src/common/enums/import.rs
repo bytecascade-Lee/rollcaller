@@ -13,6 +13,8 @@ pub enum RowAction {
     Restore,
     /// 库中有该学号且已删除、姓名不同，用户已批准覆写 -> 改名并恢复
     Overwrite,
+    /// 库中有该学号且活跃、姓名一致，仅班级不同 -> 改班
+    Reclass,
     /// 库中有该学号且活跃、姓名一致 -> 跳过
     Skip,
     /// 库中有该学号且已删除、姓名不同，用户选择保留原记录 -> 保持原样
@@ -29,6 +31,8 @@ pub enum RowAction {
     Rejected,
     /// 学号为空，无法作为主键
     Invalid,
+    /// 文件里的班级已归档，不能再分入学生
+    ClassArchived,
 }
 
 impl RowAction {
@@ -37,16 +41,33 @@ impl RowAction {
     /// 前端 `plan-meta.ts` 有一份同义表，两处必须同时改。
     /// 后端是权威，即使前端判错也不会写脏数据，只会拿到 [`ImportResult::Blocked`]。
     pub fn blocks(self) -> bool {
-        matches!(self, Self::Decide | Self::Conflict | Self::Divergent | Self::Invalid)
+        matches!(
+            self,
+            Self::Decide | Self::Conflict | Self::Divergent | Self::Invalid | Self::ClassArchived
+        )
     }
 
     /// 这一行是否对应库中已有的记录
     pub fn refers_to_existing(self) -> bool {
         matches!(
             self,
-            Self::Restore | Self::Overwrite | Self::Skip | Self::Retain | Self::Decide | Self::Conflict
+            Self::Restore | Self::Overwrite | Self::Reclass | Self::Skip | Self::Retain | Self::Decide | Self::Conflict
         )
     }
+}
+
+/// 文件里的班级列如何作用于这一行
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub enum ClassAction {
+    /// 文件没给班级，新增学生归入默认班级
+    Default,
+    /// 文件没给班级，已有学生保持原班
+    Keep,
+    /// 文件给了，库里已有 -> 用这个 id
+    Assign,
+    /// 文件给了，库里没有 -> 自动新建
+    Create,
 }
 
 /// 导入清单的一行
@@ -58,6 +79,12 @@ pub struct PlanRow {
     pub student_no: String,
     pub name: String,
     pub action: RowAction,
+    /// 文件中的班级原名；未映射班级列或单元格为空时为 None
+    pub class_name: Option<String>,
+    /// 解析出的班级 id；`Create` 的班级在落库时才拿到 id
+    pub class_id: Option<i64>,
+    /// 班级列对本行的作用
+    pub class_action: ClassAction,
     /// 库中该学号的记录；只有 [`Self::action`] 涉及已有记录时才有值
     pub existing: Option<StudentTable>,
     /// 被折叠或被否决时，指向本组被采纳的那一行
@@ -121,6 +148,10 @@ pub struct ImportOutcome {
     pub restored: Vec<StudentTable>,
     /// 改姓名后恢复的记录
     pub overwritten: Vec<StudentTable>,
+    /// 仅在册学生的班级被改掉
+    pub reclassed: Vec<StudentTable>,
+    /// 本次自动新建的班级名
+    pub classes_created: Vec<String>,
 }
 
 /// 导入命令的结果

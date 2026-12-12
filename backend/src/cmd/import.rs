@@ -21,14 +21,24 @@ pub async fn plan_import(
     header_rows: usize,
     student_no_column: usize,
     name_column: usize,
+    class_column: Option<usize>,
     choices: ImportChoices,
 ) -> Result<ImportPlan, String> {
     let _timer = IpcTimer::new("plan_import");
     let rb = pool::database().await.map_err(|e| ipc_err("plan_import", e))?;
     let path = Path::new(&file_path);
-    import::plan(&rb, path, &sheet_name, header_rows, student_no_column, name_column, &choices)
-        .await
-        .map_err(|e| ipc_err("plan_import", e))
+    import::plan(
+        &rb,
+        path,
+        &sheet_name,
+        header_rows,
+        student_no_column,
+        name_column,
+        class_column,
+        &choices,
+    )
+    .await
+    .map_err(|e| ipc_err("plan_import", e))
 }
 
 /// 导入 Excel 文件
@@ -43,12 +53,22 @@ pub async fn import_excel(
     header_rows: usize,
     student_no_column: usize,
     name_column: usize,
+    class_column: Option<usize>,
     choices: ImportChoices,
 ) -> Result<ImportResult, String> {
     let _timer = IpcTimer::new("import_excel");
     let rb = pool::database().await.map_err(|e| ipc_err("import_excel", e))?;
     let path = Path::new(&file_path);
-    import::import(&rb, path, &sheet_name, header_rows, student_no_column, name_column, &choices)
-        .await
-        .map_err(|e| ipc_err("import_excel", e))
+    import::import(
+        &rb,
+        path,
+        &sheet_name,
+        header_rows,
+        student_no_column,
+        name_column,
+        class_column,
+        &choices,
+    )
+    .await
+    .map_err(|e| ipc_err("import_excel", e))
 }

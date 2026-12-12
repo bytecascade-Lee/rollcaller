@@ -1,10 +1,13 @@
 use crate::common::entity::class::DEFAULT_CLASS_ID;
 use crate::common::entity::student::Student;
-use crate::common::enums::import::{ImportOutcome, ImportPlan, PlanRow, RowAction};
+use crate::common::enums::import::{ClassAction, ImportOutcome, ImportPlan, PlanRow, RowAction};
+use crate::repo::class as class_repo;
 use crate::repo::student;
+use crate::service::class as class_service;
 use crate::service::student::{get_by_ids, get_by_student_nos};
 use anyhow::anyhow;
 use rbatis::RBatis;
+use std::collections::HashMap;
 use tracing::info;
 
 /// 单事务按计划写入到数据库
@@ -13,22 +16,71 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
         return Err(anyhow!("导入计划还有未处理的行，不能写入进数据库"));
     }
 
+    let tx = rb.acquire_begin().await?;
+
+    // 先在同一事务里补齐缺失班级，后续才能把 `Create` 行解析成真实 id
+    let classes = class_repo::select_all(&tx).await?;
+    let mut class_ids: HashMap<String, i64> = classes.iter().map(|class| (class_key(&class.name), class.id)).collect();
+    let mut classes_created: Vec<String> = Vec::new();
+    for row in &plan.rows {
+        if row.class_action != ClassAction::Create {
+            continue;
+        }
+        // 跳过、保留、重复等不写入的行不该在库里留下空班
+        if !matches!(
+            row.action,
+            RowAction::Insert | RowAction::Restore | RowAction::Overwrite | RowAction::Reclass
+        ) {
+            continue;
+        }
+        let name = row
+            .class_name
+            .as_deref()
+            .ok_or_else(|| anyhow!("学号 {} 的班级为空", row.student_no))?;
+        let key = class_key(name);
+        if class_ids.contains_key(&key) {
+            continue;
+        }
+        let color = class_service::palette_color(classes.len() + classes_created.len());
+        let result = class_repo::insert(&tx, name, color).await?;
+        let id = result.last_insert_id.as_i64().ok_or_else(|| anyhow!("插入班级失败"))?;
+        class_ids.insert(key, id);
+        classes_created.push(name.to_string());
+    }
+
     let mut to_insert: Vec<Student> = Vec::new();
     let mut to_restore: Vec<i64> = Vec::new();
     let mut to_overwrite: Vec<(i64, String)> = Vec::new();
+    let mut to_reclass: Vec<i64> = Vec::new();
+    let mut class_changes: Vec<(i64, i64)> = Vec::new();
 
     for row in &plan.rows {
         match row.action {
-            RowAction::Insert => to_insert.push(Student::new(&row.student_no, &row.name, DEFAULT_CLASS_ID)),
-            RowAction::Restore => to_restore.push(existing_id(row)?),
-            RowAction::Overwrite => to_overwrite.push((existing_id(row)?, row.name.clone())),
+            RowAction::Insert => {
+                let class_id = target_class_id(row, &class_ids)?;
+                to_insert.push(Student::new(&row.student_no, &row.name, class_id));
+            }
+            RowAction::Restore => {
+                let id = existing_id(row)?;
+                to_restore.push(id);
+                push_class_change(row, id, &class_ids, &mut class_changes)?;
+            }
+            RowAction::Overwrite => {
+                let id = existing_id(row)?;
+                to_overwrite.push((id, row.name.clone()));
+                push_class_change(row, id, &class_ids, &mut class_changes)?;
+            }
+            RowAction::Reclass => {
+                let id = existing_id(row)?;
+                to_reclass.push(id);
+                push_class_change(row, id, &class_ids, &mut class_changes)?;
+            }
             _ => {}
         }
     }
 
     let overwrite_ids: Vec<i64> = to_overwrite.iter().map(|(id, _)| *id).collect();
 
-    let tx = rb.acquire_begin().await?;
     if !to_insert.is_empty() {
         Student::insert_batch(&tx, &to_insert, to_insert.len() as u64).await?;
     }
@@ -40,6 +92,9 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
             student::update_name(&tx, *id, name).await?;
         }
         student::restore(&tx, overwrite_ids.clone()).await?;
+    }
+    for (id, class_id) in &class_changes {
+        student::update_class(&tx, vec![*id], *class_id).await?;
     }
     tx.commit().await?;
 
@@ -60,6 +115,11 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
     } else {
         get_by_ids(rb, overwrite_ids).await?
     };
+    let reclassed = if to_reclass.is_empty() {
+        Vec::new()
+    } else {
+        get_by_ids(rb, to_reclass).await?
+    };
 
     let skipped = count(plan, &[RowAction::Skip, RowAction::Retain]);
     let folded = count(plan, &[RowAction::Duplicate, RowAction::Rejected]);
@@ -67,6 +127,8 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
         inserted = inserted.len(),
         restored = restored.len(),
         overwritten = overwritten.len(),
+        reclassed = reclassed.len(),
+        classes_created = classes_created.len(),
         skipped,
         folded,
         "导入完成"
@@ -76,7 +138,52 @@ pub async fn apply_plan(rb: &RBatis, plan: &ImportPlan) -> anyhow::Result<Import
         inserted,
         restored,
         overwritten,
+        reclassed,
+        classes_created,
     })
+}
+
+fn class_key(name: &str) -> String {
+    // 与 SQLite `NOCASE` 一致，只折叠 ASCII
+    name.to_ascii_lowercase()
+}
+
+/// 行最终要落到的班级 id
+fn target_class_id(row: &PlanRow, class_ids: &HashMap<String, i64>) -> anyhow::Result<i64> {
+    match row.class_action {
+        ClassAction::Default => Ok(DEFAULT_CLASS_ID),
+        ClassAction::Keep => row
+            .existing
+            .as_ref()
+            .map(|existing| existing.class_id)
+            .or(row.class_id)
+            .ok_or_else(|| anyhow!("学号 {} 缺少原班级", row.student_no)),
+        ClassAction::Assign => row.class_id.ok_or_else(|| anyhow!("学号 {} 的班级未解析", row.student_no)),
+        ClassAction::Create => row
+            .class_name
+            .as_deref()
+            .and_then(|name| class_ids.get(&class_key(name)))
+            .copied()
+            .ok_or_else(|| anyhow!("学号 {} 的新班级未创建", row.student_no)),
+    }
+}
+
+/// 只有目标班级与原班级不同才写一次，避免无意义的 updated_at 抖动
+fn push_class_change(
+    row: &PlanRow,
+    id: i64,
+    class_ids: &HashMap<String, i64>,
+    changes: &mut Vec<(i64, i64)>,
+) -> anyhow::Result<()> {
+    let existing = row
+        .existing
+        .as_ref()
+        .ok_or_else(|| anyhow!("学号 {} 缺少库中记录", row.student_no))?;
+    let target = target_class_id(row, class_ids)?;
+    if target != existing.class_id {
+        changes.push((id, target));
+    }
+    Ok(())
 }
 
 /// 恢复/覆写行在库中的主键
