@@ -11,7 +11,9 @@
   import {StudentCommand} from "$commands";
   import {DateTimeUtils, IdUtils} from "$utils";
   import {appNavigate} from "$routing/app/navigate";
-  import {CheckIcon, WarningCircleIcon} from "phosphor-svelte";
+  import ClassPicker from "$components/common/ClassPicker.svelte";
+  import TagPicker from "$components/common/TagPicker.svelte";
+  import {WarningCircleIcon} from "phosphor-svelte";
 
   let {
     overlays,
@@ -21,8 +23,6 @@
     /** 保存成功后回报实际改到的学生 id，页面据此提示「已移出当前视图 N 名」 */
     onchanged?: (ids: number[]) => void;
   } = $props();
-
-  type TagState = "keep" | "add" | "remove";
 
   let isVisible = $state(false);
   let isSaving = $state(false);
@@ -38,25 +38,14 @@
   /** 单选：文本与班级草稿；标签是目标集合，保存时与当前集合做差集 */
   let draftNo = $state("");
   let draftName = $state("");
-  let draftClass = $state(0);
+  let draftClass = $state<number | null>(null);
   let draftTags = $state<Set<number>>(new Set());
-  const canSaveSingle = $derived(draftNo.trim() !== "" && draftName.trim() !== "" && !isSaving);
+  const canSaveSingle = $derived(draftNo.trim() !== "" && draftName.trim() !== "" && draftClass !== null && !isSaving);
 
-  /** 多选：班级默认「不修改」；标签三态循环是接口形状（不动 / 添加 / 移除）的直接投影 */
-  let classChoice = $state("none");
-  let tagStates = $state<Map<number, TagState>>(new Map());
-
-  const singleClassOptions = $derived.by(() => {
-    const options = classStore.active.map((row) => ({id: Number(row.id), name: classStore.displayName(row)}));
-    if (!single) return options;
-    const current = Number(targets[0].class_id);
-    if (options.some((option) => option.id === current)) return options;
-    const archived = classStore.get(current);
-    if (archived) {
-      options.unshift({id: current, name: `${classStore.displayName(archived)}（已归档）`});
-    }
-    return options;
-  });
+  /** 多选：复刻出勤状态的“字段前复选框，勾选才修改” */
+  let updateClass = $state(false);
+  let updateTags = $state(false);
+  const canSaveMulti = $derived(!isSaving && (updateClass || updateTags) && (!updateClass || draftClass !== null));
 
   /** 先由 targets 建草稿；数据还没到齐时等仓库加载完成，避免把「空标签集」当成用户的真实选择 */
   $effect(() => {
@@ -70,8 +59,10 @@
       draftClass = Number(row.class_id);
       draftTags = new Set(studentTagStore.idsOf(row.id));
     } else {
-      classChoice = "none";
-      tagStates = new Map(tagStore.tags.map((tag) => [Number(tag.id), "keep" as TagState]));
+      updateClass = false;
+      updateTags = false;
+      draftClass = null;
+      draftTags = new Set();
     }
     seeded = true;
   });
@@ -108,19 +99,8 @@
     draftTags = next;
   }
 
-  function tagState(id: number): TagState {
-    return tagStates.get(id) ?? "keep";
-  }
-
-  function cycleTag(id: number) {
-    const next = new Map(tagStates);
-    const current = next.get(id) ?? "keep";
-    next.set(id, current === "keep" ? "add" : current === "add" ? "remove" : "keep");
-    tagStates = next;
-  }
-
   async function saveSingle() {
-    if (!single || !canSaveSingle) return;
+    if (!single || !canSaveSingle || draftClass === null) return;
     const row = targets[0];
     const student_no = draftNo.trim();
     const name = draftName.trim();
@@ -154,23 +134,27 @@
   }
 
   async function saveMulti() {
-    if (targets.length === 0 || isSaving) return;
+    if (targets.length === 0 || !canSaveMulti) return;
     const ids = targets.map((row) => row.id);
-    const add: number[] = [];
-    const remove: number[] = [];
-    for (const [tagId, state] of tagStates) {
-      if (state === "add") add.push(tagId);
-      else if (state === "remove") remove.push(tagId);
-    }
 
     isSaving = true;
     try {
-      if (classChoice !== "none") {
-        const rows = await StudentCommand.setClass(ids, IdUtils.fromNumber(classChoice));
+      if (updateClass && draftClass !== null) {
+        const rows = await StudentCommand.setClass(ids, IdUtils.fromNumber(draftClass));
         rows.forEach((row) => studentStore.upsert(row));
       }
-      if (add.length > 0 || remove.length > 0) {
-        await studentTagStore.apply(ids, add, remove);
+      if (updateTags) {
+        // “替换”：所选集合成为这批学生的完整标签集合，按每人当前集合求差集
+        const add = new Set<number>();
+        const remove = new Set<number>();
+        for (const row of targets) {
+          const before = studentTagStore.of(row.id);
+          for (const tagId of draftTags) if (!before.has(tagId)) add.add(tagId);
+          for (const tagId of before) if (!draftTags.has(tagId)) remove.add(tagId);
+        }
+        if (add.size > 0 || remove.size > 0) {
+          await studentTagStore.apply(ids, [...add], [...remove]);
+        }
       }
       onchanged?.(ids.map(Number));
       requestClose();
@@ -245,71 +229,41 @@
             </div>
           {/if}
 
-          <div class="field form">
-            <span class="label">班级</span>
-            {#if single}
-              <select bind:value={draftClass}>
-                {#each singleClassOptions as option (option.id)}
-                  <option value={option.id}>{option.name}</option>
-                {/each}
-              </select>
-            {:else}
-              <select bind:value={classChoice}>
-                <option value="none">不修改</option>
-                {#each classStore.active as row (row.id)}
-                  <option value={String(row.id)}>{classStore.displayName(row)}</option>
-                {/each}
-              </select>
-            {/if}
-          </div>
-
-          <div class="field form">
-            <span class="label">标签</span>
-            <div class="tag-box">
-              {#if tagStore.tags.length === 0}
-                <span class="muted">还没有标签</span>
-              {:else}
-                {#each tagStore.tags as tag (tag.id)}
-                  {@const id = Number(tag.id)}
-                  {#if single}
-                    {@const on = draftTags.has(id)}
-                    <button aria-pressed={on} class="tag-option" class:on onclick={() => toggleTag(id)} type="button">
-                      <span class="dot" style:background={tag.color}></span>
-                      <span>{tag.name}</span>
-                      {#if on}<CheckIcon size="12" weight="bold" />{/if}
-                    </button>
-                  {:else}
-                    {@const state = tagState(id)}
-                    <button
-                      aria-pressed={state !== "keep"}
-                      class="tag-option"
-                      class:add={state === "add"}
-                      class:remove={state === "remove"}
-                      onclick={() => cycleTag(id)}
-                      title={state === "keep" ? "当前：不动" : state === "add" ? "当前：添加" : "当前：移除"}
-                      type="button"
-                    >
-                      {#if state === "add"}<span class="mark">+</span>{:else if state === "remove"}<span class="mark">
-                          −
-                        </span>{/if}
-                      <span class="dot" style:background={tag.color}></span>
-                      <span>{tag.name}</span>
-                    </button>
-                  {/if}
-                {/each}
+          {#if single}
+            <div class="field form">
+              <span class="label">班级</span>
+              <ClassPicker value={draftClass} onselect={(id) => (draftClass = id)} />
+            </div>
+            <div class="field form">
+              <span class="label">标签</span>
+              <TagPicker selected={draftTags} ontoggle={toggleTag} />
+            </div>
+          {:else}
+            <div class="field form">
+              <label class="field-check">
+                <input bind:checked={updateClass} type="checkbox" />
+                班级
+              </label>
+              <ClassPicker disabled={!updateClass} value={draftClass} onselect={(id) => (draftClass = id)} />
+            </div>
+            <div class="field form">
+              <label class="field-check">
+                <input bind:checked={updateTags} type="checkbox" />
+                标签
+              </label>
+              <TagPicker disabled={!updateTags} selected={draftTags} ontoggle={toggleTag} />
+              {#if updateTags}
+                <p class="hint">选中的标签会替换这些学生的全部标签。</p>
               {/if}
             </div>
-            {#if !single}
-              <p class="hint">点击标签切换：不动 / 添加 / 移除</p>
-            {/if}
-          </div>
+          {/if}
         </div>
       {/if}
 
       <div class="button-group">
         <button class="button" disabled={isSaving} onclick={requestClose} type="button">取消</button>
         {#if targets.length > 0}
-          <button class="button yes" disabled={single ? !canSaveSingle : isSaving || !seeded} type="submit">
+          <button class="button yes" disabled={single ? !canSaveSingle : !canSaveMulti} type="submit">
             {isSaving ? "保存中..." : "保存"}
           </button>
         {/if}
@@ -320,68 +274,16 @@
 
 <style>
   .edit-dialog {
-    width: min(34rem, 80vw);
-    max-height: 80%;
+    width: min(38rem, 85vw);
+    max-height: 85%;
   }
 
-  .tag-box {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xxs);
-    min-height: var(--control-h);
-    padding: var(--space-xxs);
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-md);
-  }
-
-  .tag-option {
+  .field-check {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xxs);
-    padding: 3px var(--space-xs);
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-round);
-    background: transparent;
     color: var(--text-color-content);
-    font-family: inherit;
-    font-size: var(--font-size-xs);
-    cursor: pointer;
-  }
-
-  .tag-option:hover {
-    border-color: var(--color-primary);
-  }
-
-  .tag-option.on {
-    border-color: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-page);
-  }
-
-  .tag-option.add {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-    color: var(--color-primary);
-  }
-
-  .tag-option.remove {
-    border-color: var(--color-error);
-    background: color-mix(in srgb, var(--color-error) 10%, transparent);
-    color: var(--color-error);
-  }
-
-  .mark {
-    font-weight: var(--font-weight-bold);
-  }
-
-  .dot {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--radius-round);
-  }
-
-  .muted {
-    color: var(--text-color-placeholder);
     font-size: var(--font-size-sm);
+    cursor: pointer;
   }
 </style>

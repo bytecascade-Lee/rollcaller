@@ -3,6 +3,10 @@
   import {messageStore} from "$stores/messageStore.svelte.js";
   import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
   import {scopeStore} from "$stores/scopeStore.svelte";
+  import {studentTagStore} from "$stores/studentTagStore.svelte";
+  import {tagStore} from "$stores/tagStore.svelte";
+  import ClassPicker from "$components/common/ClassPicker.svelte";
+  import TagPicker from "$components/common/TagPicker.svelte";
   import type {Student, StudentOverlayName, StudentSingleCreateResult} from "$types";
   import {format} from "$utils/DateTimeUtils";
   import {IdUtils} from "$utils";
@@ -21,8 +25,8 @@
     name: "",
   });
   const DEFAULT_ID = Number(DEFAULT_CLASS_ID);
-  /** `number` 而非 bigint：select 的 option value 直接用它 */
   let classId = $state(DEFAULT_ID);
+  let selectedTags = $state<Set<number>>(new Set());
   let result = $state<StudentSingleCreateResult | null>(null);
   let isCreating = $state(false);
   let isVisible = $state(false);
@@ -43,8 +47,18 @@
   function open() {
     resetForm();
     if (!classStore.loadedOnce) void classStore.load();
+    if (!tagStore.loadedOnce) void tagStore.load();
+    if (!studentTagStore.loadedOnce) void studentTagStore.load();
     classId = defaultClassId();
+    selectedTags = new Set();
     isVisible = true;
+  }
+
+  function toggleTag(id: number) {
+    const next = new Set(selectedTags);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    selectedTags = next;
   }
 
   function close() {
@@ -76,12 +90,16 @@
         case "Override": {
           // 写入成功：更新列表，清空输入，便于连续录入下一位学生
           studentStore.upsert(result.data);
+          if (selectedTags.size > 0) {
+            await studentTagStore.apply([result.data.id], [...selectedTags], []);
+          }
           let record = await RecordCommand.list_by_student_nos([result.data.student_no]);
           if (record.length == 1) {
             recordStore.upsert(record[0]);
           }
           newStudent.student_no = "";
           newStudent.name = "";
+          selectedTags = new Set();
           break;
         }
         case "Retain":
@@ -113,7 +131,7 @@
   <!-- 点击遮罩不可关闭，确保不会误触 -->
   <div class="overlay">
     <form
-      class="dialog"
+      class="dialog create-dialog"
       onsubmit={(e) => {
         e.preventDefault();
         doCreate(null);
@@ -156,11 +174,12 @@
 
         <div class="field form">
           <span class="label">班级</span>
-          <select bind:value={classId}>
-            {#each classStore.active as row (row.id)}
-              <option value={Number(row.id)}>{classStore.displayName(row)}</option>
-            {/each}
-          </select>
+          <ClassPicker value={classId} onselect={(id) => (classId = id)} />
+        </div>
+
+        <div class="field form">
+          <span class="label">标签</span>
+          <TagPicker selected={selectedTags} ontoggle={toggleTag} />
         </div>
       </div>
 
@@ -193,3 +212,10 @@
     </form>
   </div>
 {/if}
+
+<style>
+  .create-dialog {
+    width: min(42rem, 90vw);
+    max-height: 80%;
+  }
+</style>
