@@ -1,23 +1,23 @@
 <script lang="ts">
+  import ColorPalette from "$components/common/ColorPalette.svelte";
   import {AttendanceStatusCommand} from "$commands";
   import {attendanceStatusStore} from "$stores/attendanceStatusStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
   import type {AttendanceStatus} from "$types";
+  import {ColorUtils} from "$utils";
 
-  let {status, onclose}: {status: AttendanceStatus; onclose: () => void} = $props();
+  let {status, onclose}: {status: AttendanceStatus | null; onclose: () => void} = $props();
 
-  // 弹窗每次打开都由父组件按选中的状态重新挂载；草稿要的是那一行的初始值
+  const isEdit = $derived(status !== null);
+  // 弹窗每次打开都由父组件按选中状态重新挂载；草稿要的是那一行的初始值
   // svelte-ignore state_referenced_locally
-  let name = $state(status.name);
+  let name = $state(status?.name ?? "");
   // svelte-ignore state_referenced_locally
-  let background = $state(status.background);
-  // svelte-ignore state_referenced_locally
-  let color = $state(status.color);
-  // svelte-ignore state_referenced_locally
-  let remark = $state(status.remark ?? "");
+  let color = $state(status?.color ?? ColorUtils.paletteColor(attendanceStatusStore.all.length));
   let busy = $state(false);
 
   const canSubmit = $derived(name.trim() !== "" && !busy);
+  const textColor = $derived(ColorUtils.readableTextColor(color));
 
   function close() {
     if (!busy) onclose();
@@ -27,13 +27,11 @@
     if (!canSubmit) return;
     busy = true;
     try {
-      await AttendanceStatusCommand.update({
-        ...status,
-        name: name.trim(),
-        background,
-        color,
-        remark: remark.trim() === "" ? null : remark.trim(),
-      });
+      if (status === null) {
+        await AttendanceStatusCommand.create(name.trim(), color);
+      } else {
+        await AttendanceStatusCommand.update(Number(status.id), name.trim(), color);
+      }
       // 徽标在点名页 / 历史页都是响应式读取本仓库，重载即全部跟着变
       await attendanceStatusStore.load();
       onclose();
@@ -55,78 +53,35 @@
       void submit();
     }}
   >
-    <h3 class="title">修改出勤状态</h3>
-    <p class="subtitle">名称、配色与备注会立刻反映到点名页和历史记录页的徽标上。</p>
+    <h3 class="title">{isEdit ? "修改出勤状态" : "新建出勤状态"}</h3>
+    <p class="subtitle">名称与颜色会立刻反映到点名页和历史记录页的徽标上。</p>
 
     <div class="fields">
       <div class="field form">
         <span class="label">名称</span>
-        <input bind:value={name} maxlength="16" type="text" />
+        <input bind:value={name} maxlength="16" placeholder="例如：病假" type="text" />
       </div>
       <div class="field form">
-        <span class="label">底色</span>
-        <span class="color-row">
-          <input aria-label="徽标底色" bind:value={background} class="color-picker" type="color" />
-          <span class="swatch" style:background></span>
-          <span class="color-value">{background}</span>
-        </span>
-      </div>
-      <div class="field form">
-        <span class="label">文字色</span>
-        <span class="color-row">
-          <input aria-label="徽标文字色" bind:value={color} class="color-picker" type="color" />
-          <span class="swatch" style:background={color}></span>
-          <span class="color-value">{color}</span>
-        </span>
-      </div>
-      <div class="field form">
-        <span class="label">备注</span>
-        <textarea bind:value={remark} maxlength="120" placeholder="这条状态的补充说明，可留空" rows="2"></textarea>
+        <span class="label">颜色</span>
+        <ColorPalette value={color} onchange={(next) => (color = next)} />
       </div>
     </div>
 
     <div class="preview-row">
       <span class="preview-label">预览</span>
-      <span class="preview" style:background style:color>{name.trim() || "（未命名）"}</span>
+      <span class="preview" style:background={color} style:color={textColor}>{name.trim() || "（未命名）"}</span>
     </div>
 
     <div class="button-group">
       <button class="button" disabled={busy} onclick={close} type="button">取消</button>
-      <button class="button yes" disabled={!canSubmit} type="submit">{busy ? "保存中..." : "保存"}</button>
+      <button class="button yes" disabled={!canSubmit} type="submit">
+        {busy ? "保存中..." : isEdit ? "保存" : "新建"}
+      </button>
     </div>
   </form>
 </div>
 
 <style>
-  .color-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-
-  .color-picker {
-    width: 44px;
-    height: 30px;
-    padding: 2px;
-    border: var(--border-size-xxs) solid var(--border-color-3);
-    border-radius: var(--radius-md);
-    background: var(--color-page);
-    cursor: pointer;
-  }
-
-  .swatch {
-    width: 24px;
-    height: 24px;
-    border-radius: var(--radius-md);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-  }
-
-  .color-value {
-    color: var(--text-color-secondary);
-    font-family: var(--font-family-mono);
-    font-size: var(--font-size-xs);
-  }
-
   .preview-row {
     display: flex;
     align-items: center;
