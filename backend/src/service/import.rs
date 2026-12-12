@@ -396,6 +396,32 @@ mod tests {
         assert_eq!(student.class_id, class.id);
     }
 
+    /// 归档班级在导出里带后缀，避免和后来同名的活跃班级混淆
+    #[test]
+    fn student_export_marks_archived_class() {
+        let fx = fixture::setup();
+        let archived = run(crate::service::class::create(&fx, "高一(3)班", "#000000")).expect("建班");
+        let student_id = match run(student::create(
+            &fx,
+            crate::common::entity::student::Student::new("2024998", "归档导出", archived.id),
+            None,
+        ))
+        .expect("种子学生")
+        {
+            crate::common::enums::student::StudentSingleCreateResult::Insert(row) => row.id,
+            other => panic!("期望 Insert，实际 {other:?}"),
+        };
+        run(student::delete(&fx, vec![student_id])).expect("软删除学生");
+        run(crate::service::class::archive(&fx, archived.id)).expect("归档班级");
+
+        let exported = std::env::temp_dir().join(format!("{}.xlsx", &uuid::Uuid::new_v4().to_string()[..8]));
+        run(export::export_students(&fx, &exported, vec![student_id])).expect("导出应成功");
+
+        let rows = read_xlsx(&exported);
+        assert_eq!(rows[1][3], "高一(3)班(归档)");
+        let _ = std::fs::remove_file(exported);
+    }
+
     /// 导出历史记录时状态名来自数据库，软删除后仍应保留当时的名字
     #[test]
     fn record_export_reads_status_name_from_database() {

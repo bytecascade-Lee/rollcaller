@@ -64,9 +64,13 @@ pub async fn update(rb: &RBatis, id: i64, name: &str, color: &str) -> anyhow::Re
     }
 
     let tx = rb.acquire_begin().await?;
-    if class::select_by_id(&tx, id).await?.is_empty() {
+    let Some(existing) = class::select_by_id(&tx, id).await?.into_iter().next() else {
         tx.rollback().await?;
         bail!("班级不存在");
+    };
+    if existing.is_archived {
+        tx.rollback().await?;
+        bail!("班级「{}」已归档，不能再修改", existing.name);
     }
 
     let result = if id == DEFAULT_CLASS_ID {
@@ -95,6 +99,14 @@ pub async fn archive(rb: &RBatis, id: i64) -> anyhow::Result<()> {
     }
 
     let tx = rb.acquire_begin().await?;
+    let Some(existing) = class::select_by_id(&tx, id).await?.into_iter().next() else {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    };
+    if existing.is_archived {
+        tx.rollback().await?;
+        bail!("班级「{}」已归档", existing.name);
+    }
     let active = class::count_active_students(&tx, id).await?;
     if active > 0 {
         tx.rollback().await?;
@@ -257,6 +269,21 @@ mod tests {
 
         let student_id = seed_student(&fx, "2024001");
         let err = run(crate::service::student::set_class(&fx, vec![student_id], row.id)).expect_err("应拒绝");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+    }
+
+    /// 归档后的班级只读：改名、改色、再次归档都该被拒绝
+    #[test]
+    fn archived_class_is_read_only() {
+        let fx = fixture::setup();
+        let row = run(create(&fx, "高三(2)班", "#000000")).expect("建班");
+        run(archive(&fx, row.id)).expect("无学生应可归档");
+
+        let err = run(update(&fx, row.id, "高三(2)班", "#ffffff")).expect_err("归档后不能改色");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+        let err = run(update(&fx, row.id, "改名", "#000000")).expect_err("归档后不能改名");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+        let err = run(archive(&fx, row.id)).expect_err("归档后不能再次归档");
         assert!(err.to_string().contains("已归档"), "实际错误: {err}");
     }
 

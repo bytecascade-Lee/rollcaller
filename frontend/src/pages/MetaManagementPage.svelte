@@ -50,8 +50,12 @@
   });
   const selectedRows = $derived(rows.filter((row) => liveSelected.has(Number(row.id))));
   const selectedCount = $derived(selectedRows.length);
-  /** 默认班级不参与勾选/归档；行内铅笔仍可直接编辑标签和普通班级 */
-  const selectableRows = $derived(section === "class" ? rows.filter((row) => Number(row.id) !== DEFAULT_ID) : rows);
+  /** 默认班级与已归档班级不参与勾选/归档；归档班只读 */
+  const selectableRows = $derived(
+    section === "class"
+      ? rows.filter((row) => Number(row.id) !== DEFAULT_ID && (row as ClassTable).is_archived === 0)
+      : rows,
+  );
   const selectedSelectableCount = $derived(selectableRows.filter((row) => liveSelected.has(Number(row.id))).length);
   const allSelected = $derived(selectableRows.length > 0 && selectedSelectableCount === selectableRows.length);
 
@@ -71,9 +75,14 @@
   );
   const modalOpen = $derived(createKind !== null || editTarget !== null || statusDialog !== null || statusRestoreOpen);
 
-  const canEdit = $derived(selectedCount === 1);
+  const canEdit = $derived(
+    selectedCount === 1 && !(section === "class" && (selectedRows[0] as ClassTable).is_archived === 1),
+  );
   const canArchive = $derived(
-    section === "class" && selectedCount === 1 && Number(selectedRows[0]?.id ?? DEFAULT_ID) !== DEFAULT_ID,
+    section === "class" &&
+      selectedCount === 1 &&
+      Number(selectedRows[0]?.id ?? DEFAULT_ID) !== DEFAULT_ID &&
+      (selectedRows[0] as ClassTable).is_archived === 0,
   );
   const statusRow = $derived(selectedRows[0] as AttendanceStatus | undefined);
   const deletedStatusCount = $derived(attendanceStatusStore.deleted.length);
@@ -85,7 +94,9 @@
       : section === "status"
         ? "修改出勤状态"
         : section === "class"
-          ? "修改班级"
+          ? (selectedRows[0] as ClassTable).is_archived === 1
+            ? "已归档，只读"
+            : "修改班级"
           : "修改标签",
   );
   const archiveTitle = $derived(
@@ -95,7 +106,9 @@
         ? "归档或删除一次只能选一个班级"
         : Number(selectedRows[0].id) === DEFAULT_ID
           ? "默认班级不能归档或删除"
-          : "归档或删除",
+          : (selectedRows[0] as ClassTable).is_archived === 1
+            ? "已归档，只读"
+            : "归档或删除",
   );
   const deleteTitle = $derived(
     section === "status"
@@ -152,6 +165,7 @@
   }
 
   function editRow(kind: EditableKind, row: ClassTable | TagTable) {
+    if (kind === "class" && (row as ClassTable).is_archived === 1) return;
     editTarget = {kind, row};
   }
 
@@ -374,6 +388,7 @@
             <th>序号</th>
             <th>图标</th>
             <th>班级</th>
+            <th>状态</th>
             <th>创建时间</th>
             <th class="action-cell">操作</th>
           </tr>
@@ -381,11 +396,11 @@
         <tbody>
           {#if isLoading && !loadedOnce}
             {#each Array(5) as _, i (i)}
-              <tr class="placeholder"><td colspan={6}></td></tr>
+              <tr class="placeholder"><td colspan={7}></td></tr>
             {/each}
           {:else if rows.length === 0}
             <tr>
-              <td class="empty" colspan={6}>
+              <td class="empty" colspan={7}>
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">还没有班级</p>
                 <p class="detail">新建一个班级后，就可以把学生分进去。</p>
@@ -400,7 +415,7 @@
               {@const archived = (row as ClassTable).is_archived === 1}
               <tr class:is-archived={archived}>
                 <td class="select-cell">
-                  {#if id === DEFAULT_ID}
+                  {#if id === DEFAULT_ID || archived}
                     <span class="readonly">—</span>
                   {:else}
                     <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
@@ -424,14 +439,20 @@
                     {#if id === DEFAULT_ID}
                       <span class="badge-soft">内置，不可修改</span>
                     {/if}
-                    {#if archived}
-                      <span class="badge-soft">已归档</span>
-                    {/if}
                   </span>
+                </td>
+                <td class="status-cell">
+                  {#if id === DEFAULT_ID}
+                    默认
+                  {:else if archived}
+                    <span class="status-archived">归档</span>
+                  {:else}
+                    活跃
+                  {/if}
                 </td>
                 <td>{DateTimeUtils.format((row as ClassTable).created_at)}</td>
                 <td class="action-cell">
-                  {#if id === DEFAULT_ID}
+                  {#if id === DEFAULT_ID || archived}
                     <span class="readonly">—</span>
                   {:else}
                     <button
@@ -656,6 +677,15 @@
   }
 
   .is-archived .name {
+    color: var(--text-color-secondary);
+  }
+
+  .status-cell {
+    width: 5rem;
+    text-align: center;
+  }
+
+  .status-archived {
     color: var(--text-color-secondary);
   }
 
