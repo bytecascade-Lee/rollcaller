@@ -1,7 +1,8 @@
+use crate::common::entity::attendance_status::AttendanceStatus;
 use crate::common::entity::class::{ClassTable, DEFAULT_CLASS_DISPLAY_NAME, DEFAULT_CLASS_ID};
 use crate::common::entity::student::StudentTable;
 use crate::common::entity::tag::{StudentsTagsTable, TagTable};
-use crate::repo::{class, record, tag};
+use crate::repo::{attendance_status, class, record, tag};
 use anyhow::{Context, anyhow};
 use jiff::tz::TimeZone;
 use rbatis::RBatis;
@@ -63,6 +64,15 @@ fn display_class_name<'a>(class_id: i64, names: &'a HashMap<i64, &'a str>) -> &'
     } else {
         names.get(&class_id).copied().unwrap_or("")
     }
+}
+
+/// 状态 id -> 名称；含已软删除的状态，历史记录仍要导出当时的名字
+fn status_name_map(statuses: &[AttendanceStatus]) -> HashMap<i64, &str> {
+    statuses.iter().map(|row| (row.id, row.name.as_str())).collect()
+}
+
+fn display_status_name<'a>(status_id: i64, names: &'a HashMap<i64, &'a str>) -> &'a str {
+    names.get(&status_id).copied().unwrap_or("未知状态")
 }
 
 /// 学生 -> 逗号分隔的标签文本；按标签 id 排序，导出结果稳定
@@ -161,6 +171,8 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
     let records = record::select_by_ids(rb, ids).await?;
     let classes = class::select_all(rb).await?;
     let class_names = class_name_map(&classes);
+    let statuses = attendance_status::select_all(rb).await?;
+    let status_names = status_name_map(&statuses);
 
     let mut workbook = Workbook::new();
     let header_format = header_format();
@@ -182,7 +194,11 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
         widths.observe(1, &record.student_no, CONTENT_FONT_SIZE);
         widths.observe(2, &record.name, CONTENT_FONT_SIZE);
         widths.observe(3, display_class_name(record.class_id, &class_names), CONTENT_FONT_SIZE);
-        widths.observe(4, get_status_from_code(record.attendance_status), CONTENT_FONT_SIZE);
+        widths.observe(
+            4,
+            display_status_name(record.attendance_status, &status_names),
+            CONTENT_FONT_SIZE,
+        );
         widths.observe(5, record.remark.as_deref().unwrap_or_default(), CONTENT_FONT_SIZE);
     }
 
@@ -198,7 +214,12 @@ pub async fn export_records(rb: &RBatis, path: &Path, ids: Vec<i64>) -> anyhow::
         worksheet.write_with_format(row, 1, &record.student_no, &content_format)?;
         worksheet.write_with_format(row, 2, &record.name, &content_format)?;
         worksheet.write_with_format(row, 3, display_class_name(record.class_id, &class_names), &content_format)?;
-        worksheet.write_with_format(row, 4, get_status_from_code(record.attendance_status), &content_format)?;
+        worksheet.write_with_format(
+            row,
+            4,
+            display_status_name(record.attendance_status, &status_names),
+            &content_format,
+        )?;
         worksheet.write_with_format(row, 5, record.remark.as_deref().unwrap_or_default(), &remark_format)?;
         let rollcall_at = to_excel_datetime(record.rollcall_at, &time_zone)?;
         worksheet.write_with_format(row, 6, &rollcall_at, &time_format)?;
@@ -225,16 +246,4 @@ fn to_excel_datetime(timestamp: jiff::Timestamp, time_zone: &TimeZone) -> anyhow
     let local = timestamp.to_zoned_datetime(time_zone.clone());
     let date = ExcelDateTime::from_ymd(local.year() as u16, local.month() as u8, local.day() as u8)?;
     Ok(date.and_hms(local.hour() as u16, local.minute() as u8, local.second() as u8)?)
-}
-
-fn get_status_from_code(code: i8) -> &'static str {
-    match code {
-        0 => "回滚",
-        1 => "缺勤",
-        2 => "出勤",
-        3 => "迟到",
-        4 => "早退",
-        5 => "请假",
-        _ => "未知",
-    }
 }
