@@ -1,5 +1,8 @@
 <script lang="ts">
   import {recordStore} from "$stores/recordStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
+  import {scopeStore} from "$stores/scopeStore.svelte";
+  import ClassChip from "$components/common/ClassChip.svelte";
   import {DateTimeUtils} from "$utils";
   import type {RecordGroupMetaData, RecordOverlayName, RollcallRecord} from "$types";
   import {
@@ -37,6 +40,7 @@
 
   let display = $derived<RollcallRecord[]>(
     [...recordStore.records]
+      .filter((record) => scopeStore.matchesClass(record.class_id))
       .filter((record) => {
         return (
           record.student_no.toLowerCase().includes(searchQuery) ||
@@ -171,6 +175,10 @@
     </div>
   </div>
 
+  <p class="scope-note">
+    记录里的班级是点名那一刻的班级；转班不改写历史。{scopeStore.hasTags ? "标签只作用于点名。" : ""}
+  </p>
+
   <div class="table">
     <table>
       <thead>
@@ -210,6 +218,7 @@
               <ArrowsDownUpIcon size="14" />
             {/if}
           </th>
+          <th>班级</th>
           <th class="sortable" onclick={() => sort("attendance_status")}>
             <PencilSimpleIcon size="14" weight="bold" />
             状态
@@ -253,15 +262,19 @@
       <tbody>
         {#if recordStore.isLoading && !recordStore.loadedOnce}
           {#each Array(5) as _, i (i)}
-            <tr class="placeholder"><td colspan={8}></td></tr>
+            <tr class="placeholder"><td colspan={9}></td></tr>
           {/each}
         {:else if display.length == 0}
           <tr>
-            <td class="empty" colspan={8}>
+            <td class="empty" colspan={9}>
               {#if searchQuery && recordStore.records.length > 0}
                 <MagnifyingGlassIcon size="28" weight="duotone" />
                 <p class="title">没有匹配「{searchQuery}」的记录</p>
                 <p class="detail">换个学号、姓名或备注再试一试</p>
+              {:else if scopeStore.isActive && recordStore.records.length > 0}
+                <ClockCounterClockwiseIcon size="28" weight="duotone" />
+                <p class="title">当前范围下没有记录</p>
+                <p class="detail">左下角可以调整班级范围；标签不筛历史。</p>
               {:else}
                 <ClockCounterClockwiseIcon size="28" weight="duotone" />
                 <p class="title">还没有历史记录</p>
@@ -291,6 +304,9 @@
               <td>{index + 1}</td>
               <td>{record.name}</td>
               <td>{record.student_no}</td>
+              <td class="cell-class">
+                <ClassChip color={classStore.color(record.class_id)} name={classStore.name(record.class_id)} />
+              </td>
               <td
                 class="cell-status"
                 class:is-changed={recordService.lastChangedId === record.id}
@@ -310,3 +326,19 @@
 
 <EditRecord onselect={setSelection} {overlays} />
 <ExportRecords {overlays} />
+
+<style>
+  .scope-note {
+    margin: 0;
+    color: var(--on-surface-subtle);
+    font-size: var(--font-size-xs);
+  }
+
+  .cell-class {
+    max-width: 6rem;
+  }
+
+  .cell-class :global(.class-chip) {
+    max-width: 5.5rem;
+  }
+</style>
