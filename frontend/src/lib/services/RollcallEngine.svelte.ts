@@ -91,16 +91,6 @@ class RollcallEngine {
     this.#dispatch(RollcallEvent.Start);
   }
 
-  /** 手动重置当前范围的已点名单（点名设置浮层） */
-  async resetCalled() {
-    if (this.isRolling) return;
-    try {
-      await this.#resetCalled(scopeStore.snapshot(), true);
-    } catch (e) {
-      messageStore.show(e);
-    }
-  }
-
   #dispatch(event: RollcallEvent) {
     switch (this.phase) {
       case RollcallPhase.Idle:
@@ -188,7 +178,7 @@ class RollcallEngine {
       // 全部点完：自动开新一轮（只重抽一次，避免数据异常时死循环）
       if (outcome.type === "Exhausted") {
         console.info("[rollcall] 当前范围已抽空，自动重置已点名单");
-        await this.#resetCalled(scope, false);
+        await this.#resetCalled(scope);
         outcome = await RollcallCommand.draw(request);
       }
 
@@ -218,11 +208,10 @@ class RollcallEngine {
     }
   }
 
-  async #resetCalled(scope: RollcallScope, notify: boolean) {
+  async #resetCalled(scope: RollcallScope) {
     await RollcallCommand.resetCalled(scope);
     // 重置只改计数，名册条目不变；重载同时拿到准确的 total / remaining
     await rosterStore.load(scope);
-    if (notify) messageStore.show("已重置已点名单");
   }
 
   /** 没有记录可展示的结束：不弹“保存失败”，只说明原因 */
