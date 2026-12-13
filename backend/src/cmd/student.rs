@@ -3,6 +3,7 @@ use crate::common::entity::student::{Student, StudentTable};
 use crate::common::enums::student::{StudentSingleCreateResult, StudentSingleUpdate};
 use crate::database::pool;
 use crate::service::student;
+use serde::Deserialize;
 
 /// 列出所有活跃学生
 #[tauri::command]
@@ -59,13 +60,28 @@ pub async fn student_batch_delete(ids: Vec<i64>) -> Result<(), String> {
         .map_err(|e| ipc_err("student_batch_delete", e))
 }
 
+/// 恢复学生的同时改班；只对原班级已归档的学生传 `class_assignments`
+#[derive(Debug, Deserialize)]
+pub struct StudentClassAssignment {
+    pub student_id: i64,
+    pub class_id: i64,
+}
+
 /// 恢复学生
 #[tauri::command]
-pub async fn student_batch_restore(ids: Vec<i64>) -> Result<(), String> {
+pub async fn student_batch_restore(
+    ids: Vec<i64>,
+    class_assignments: Option<Vec<StudentClassAssignment>>,
+) -> Result<(), String> {
     let _timer = IpcTimer::new("student_batch_restore");
     let rb = pool::database().await.map_err(|e| ipc_err("student_batch_restore", e))?;
+    let assignments = class_assignments
+        .unwrap_or_default()
+        .into_iter()
+        .map(|item| (item.student_id, item.class_id))
+        .collect();
     //~ 恢复后不必再次查询，直接修改 is_deleted 为 0、deleted_at 为 None 即可
-    student::restore(&rb, ids)
+    student::restore(&rb, ids, assignments)
         .await
         .map_err(|e| ipc_err("student_batch_restore", e))
 }

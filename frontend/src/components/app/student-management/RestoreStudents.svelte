@@ -1,16 +1,19 @@
 <script lang="ts">
+  // [ERROR]: 若学生属于已归档的班级，在恢复的时候，会恢复到默认班级，需要修复此问题。
   import {recordStore} from "$stores";
   import {deletedStudentStore} from "$stores/deletedStudentStore.svelte.js";
   import {messageStore} from "$stores/messageStore.svelte.js";
   import {studentStore} from "$stores/studentStore.svelte.js";
   import {studentTagStore} from "$stores/studentTagStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
   import type {EntryRegistry} from "$routing/registry";
   import type {StudentOverlayName} from "$types";
   import type {AppEntryPayload} from "$routing/app/entries.generated";
   import {AppEntry} from "$routing/app/entries.generated";
   import {StudentCommand} from "$commands";
   import {appNavigate} from "$routing/app/navigate";
-  import {DateTimeUtils} from "$utils";
+  import {DateTimeUtils, IdUtils} from "$utils";
+  import ClassIcon from "$components/common/ClassIcon.svelte";
   import {ArchiveIcon, ArrowDownIcon, ArrowsDownUpIcon, ArrowUpIcon} from "phosphor-svelte";
 
   let {overlays}: {overlays: EntryRegistry<StudentOverlayName, AppEntryPayload>} = $props();
@@ -25,6 +28,16 @@
   let isRestoring = $state(false);
   /** 上一次恢复的条数，仅用于行内反馈 */
   let restoredCount = $state(0);
+  /** 原班级已归档的学生：恢复后落到哪个活跃班级 */
+  let restoreClasses = $state<Record<string, bigint>>({});
+
+  function isArchivedClass(student: { class_id: bigint }) {
+    return classStore.get(student.class_id)?.is_archived === 1;
+  }
+
+  function restoreClassOf(student: { id: bigint }) {
+    return restoreClasses[String(student.id)] ?? IdUtils.fromNumber(0);
+  }
 
   /** 已删除列表一个人都没有：表头复选框没有意义，隐藏但仍占列宽 */
   let hasRows = $derived(deletedStudentStore.students.length > 0);
@@ -51,6 +64,7 @@
   });
 
   let displaySelectedCount = $derived(display.filter((student) => liveSelected.has(student.id)).length);
+  let hasArchivedClass = $derived(display.some((student) => isArchivedClass(student)));
 
   let restoreLabel = $derived(
     isRestoring ? "处理中..." : liveSelected.size > 0 ? `恢复选中（${liveSelected.size}）` : "恢复选中",
@@ -91,8 +105,10 @@
   function open() {
     selected = new Set();
     restoredCount = 0;
+    restoreClasses = {};
     // 页面激活时已拉过一次则复用；只有在从没加载过（例如恢复入口先于激活被地址直达）时才补一次
     if (!deletedStudentStore.loadedOnce) void deletedStudentStore.load();
+    if (!classStore.loadedOnce) void classStore.load();
     isVisible = true;
   }
 
@@ -106,12 +122,19 @@
 
   async function doRestore() {
     if (isRestoring || liveSelected.size === 0) return;
+    if (!classStore.loadedOnce) await classStore.load();
     const ids = [...liveSelected];
+    const assignments = ids.flatMap((id) => {
+      const student = deletedStudentStore.students.find((row) => row.id === id);
+      if (!student || !isArchivedClass(student)) return [];
+      return [{student_id: id, class_id: restoreClassOf(student)}];
+    });
     isRestoring = true;
     try {
-      await StudentCommand.restore(ids);
+      await StudentCommand.restore(ids, assignments);
       deletedStudentStore.remove(ids);
       selected = new Set();
+      restoreClasses = {};
       restoredCount = ids.length;
       await studentStore.load();
       await recordStore.load();
@@ -139,7 +162,11 @@
   <div class="overlay" onclick={requestClose}>
     <div class="dialog wide" onclick={(e) => e.stopPropagation()}>
       <h3 class="title">恢复已删除学生</h3>
-      <p class="subtitle">恢复后，该学生的历史点名记录会一并回到记录页。</p>
+      <p class="subtitle">恢复后，该学生的历史点名记录会一并回到记录页。
+        {#if hasArchivedClass}
+          原班级已归档的学生，请在「班级」列选择恢复后的活跃班级。
+        {/if}
+      </p>
 
       <div class="table">
         <table>
@@ -179,6 +206,7 @@
                   <ArrowsDownUpIcon size="14" />
                 {/if}
               </th>
+              <th>班级</th>
               <th class="sortable" onclick={() => sort("deleted_at")}>
                 删除时间
                 {#if sortKey === "deleted_at"}
@@ -196,11 +224,13 @@
           <tbody>
             {#if deletedStudentStore.isLoading && !deletedStudentStore.loadedOnce}
               {#each Array(5) as _, i (i)}
-                <tr class="placeholder"><td colspan={5}></td></tr>
+                <tr class="placeholder">
+                  <td colspan={6}></td>
+                </tr>
               {/each}
             {:else if display.length == 0}
               <tr>
-                <td class="empty" colspan={5}>
+                <td class="empty" colspan={6}>
                   <ArchiveIcon size="28" weight="duotone" />
                   <p class="title">没有已删除的学生</p>
                   <p class="detail">被删除的学生会暂存在这里，可以随时找回。</p>
@@ -216,6 +246,15 @@
                   <td>{index + 1}</td>
                   <td>{student.name}</td>
                   <td>{student.student_no}</td>
+                  <td>
+                    <ClassIcon
+                      color={classStore.color(student.class_id)}
+                      fontSize={12}
+                      name={classStore.name(student.class_id) || "?"}
+                      radius={5}
+                      size={20}
+                    />
+                  </td>
                   <td>{student.deleted_at ? DateTimeUtils.format(student.deleted_at) : "—"}</td>
                 </tr>
               {/each}

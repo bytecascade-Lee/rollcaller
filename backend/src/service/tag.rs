@@ -280,7 +280,7 @@ mod tests {
         run(student_service::delete(&fx, vec![student_id])).expect("软删除学生");
         assert!(run(edges(&*fx)).expect("查询标签边").is_empty(), "已删除学生不该返回标签");
 
-        run(student_service::restore(&fx, vec![student_id])).expect("恢复学生");
+        run(student_service::restore(&fx, vec![student_id], Vec::new())).expect("恢复学生");
         assert_eq!(run(edges(&*fx)).expect("查询标签边").len(), 1, "恢复后标签应原样回来");
     }
 }
