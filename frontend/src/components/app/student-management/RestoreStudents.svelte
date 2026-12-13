@@ -31,11 +31,11 @@
   /** 原班级已归档的学生：恢复后落到哪个活跃班级 */
   let restoreClasses = $state<Record<string, bigint>>({});
 
-  function isArchivedClass(student: { class_id: bigint }) {
+  function isArchivedClass(student: {class_id: bigint}) {
     return classStore.get(student.class_id)?.is_archived === 1;
   }
 
-  function restoreClassOf(student: { id: bigint }) {
+  function restoreClassOf(student: {id: bigint}) {
     return restoreClasses[String(student.id)] ?? IdUtils.fromNumber(0);
   }
 
@@ -162,7 +162,8 @@
   <div class="overlay" onclick={requestClose}>
     <div class="dialog wide" onclick={(e) => e.stopPropagation()}>
       <h3 class="title">恢复已删除学生</h3>
-      <p class="subtitle">恢复后，该学生的历史点名记录会一并回到记录页。
+      <p class="subtitle">
+        恢复后，该学生的历史点名记录会一并回到记录页。
         {#if hasArchivedClass}
           原班级已归档的学生，请在「班级」列选择恢复后的活跃班级。
         {/if}
