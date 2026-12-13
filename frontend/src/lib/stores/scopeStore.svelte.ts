@@ -1,5 +1,7 @@
 import type {ClassTable} from "$types/ClassTable";
+import type {RollcallScope} from "$types/RollcallScope";
 import type {TagTable} from "$types/TagTable";
+import {IdUtils} from "$utils";
 import {DEFAULT_CLASS_ID} from "./classStore.svelte";
 
 const DEFAULT_ID = Number(DEFAULT_CLASS_ID);
@@ -41,6 +43,14 @@ class ScopeStore {
     this.#tagIds = this.#tagIds.includes(target)
       ? this.#tagIds.filter((value) => value !== target)
       : [...this.#tagIds, target].sort((a, b) => a - b);
+  }
+
+  /** 提交给后端的只读快照：运行时仍是 number，但类型契约是 bigint */
+  snapshot(): RollcallScope {
+    return {
+      class_ids: this.#classIds.map((id) => IdUtils.fromNumber(id)),
+      tag_ids: this.#tagIds.map((id) => IdUtils.fromNumber(id)),
+    };
   }
 
   matchesClass(id: bigint | number) {
