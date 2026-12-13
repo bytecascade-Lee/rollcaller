@@ -29,12 +29,20 @@ async fn roster_rows(rb: &dyn Executor, scope: &RollcallScope) -> anyhow::Result
     Ok(student::select_roster_by_classes_and_all_tags(rb, class_ids, tag_ids, tag_count).await?)
 }
 
-/// 本次启动内从未被点到的人数
-fn remaining(roster: &[RosterEntry], called: &HashMap<i64, u32>) -> usize {
+/// 当前名册里还没被点到的学生
+///
+/// 判定依据始终是「这次查询得到的名册」逐条对照计数，而不是拿「已点数量」和
+/// 「总人数」比较：切换班级/标签后名册本身已经变了，数量比较会得出错误结论。
+fn uncalled<'a>(roster: &'a [RosterEntry], called: &HashMap<i64, u32>) -> Vec<&'a RosterEntry> {
     roster
         .iter()
         .filter(|entry| called.get(&entry.id).copied().unwrap_or(0) == 0)
-        .count()
+        .collect()
+}
+
+/// 本次启动内从未被点到的人数
+fn remaining(roster: &[RosterEntry], called: &HashMap<i64, u32>) -> usize {
+    uncalled(roster, called).len()
 }
 
 /// 查询范围名册与剩余人数
@@ -64,10 +72,7 @@ pub async fn draw(rb: &RBatis, req: &DrawRequest, state: &RollcallState) -> anyh
     let candidates: Vec<&RosterEntry> = if req.allow_repetition {
         roster.iter().collect()
     } else {
-        roster
-            .iter()
-            .filter(|entry| called.get(&entry.id).copied().unwrap_or(0) == 0)
-            .collect()
+        uncalled(&roster, &called)
     };
     if candidates.is_empty() {
         return Ok(DrawOutcome::Exhausted { total: roster.len() });
@@ -275,6 +280,57 @@ mod tests {
 
         let b_after = run(draw(&fx, &request(scope_b.clone(), false), &state)).expect("B 班仍未重置");
         assert!(matches!(b_after, DrawOutcome::Exhausted { .. }), "{b_after:?}");
+    }
+
+    #[test]
+    fn exhaustion_is_recomputed_from_current_roster() {
+        let fx = fixture::setup();
+        let class_a = run(class::create(&fx, "A 班", "#000000")).expect("建 A 班");
+        let class_b = run(class::create(&fx, "B 班", "#000000")).expect("建 B 班");
+        let first = seed_student(&fx, "2024001", "张三", class_a.id);
+        let second = seed_student(&fx, "2024002", "李四", class_b.id);
+        let tag_one = run(tag::create(&fx, "标签一", "#000000")).expect("建标签");
+        let tag_two = run(tag::create(&fx, "标签二", "#000000")).expect("建标签");
+        run(tag::apply(&fx, vec![first], vec![tag_one.id], Vec::new())).expect("打标签一");
+        run(tag::apply(&fx, vec![second], vec![tag_two.id], Vec::new())).expect("打标签二");
+        let state = RollcallState::default();
+
+        // 同一个班级集合，只换标签：名册变了，未点学生也应重新计算
+        let mut by_tag_one = scope(vec![class_a.id, class_b.id]);
+        by_tag_one.tag_ids = vec![tag_one.id];
+        assert_eq!(
+            picked_id(run(draw(&fx, &request(by_tag_one.clone(), false), &state)).expect("点标签一")),
+            first
+        );
+        assert!(matches!(
+            run(draw(&fx, &request(by_tag_one, false), &state)).expect("标签一抽空"),
+            DrawOutcome::Exhausted { total: 1 }
+        ));
+
+        let mut by_tag_two = scope(vec![class_a.id, class_b.id]);
+        by_tag_two.tag_ids = vec![tag_two.id];
+        assert_eq!(
+            picked_id(run(draw(&fx, &request(by_tag_two.clone(), false), &state)).expect("点标签二")),
+            second
+        );
+        assert!(matches!(
+            run(draw(&fx, &request(by_tag_two, false), &state)).expect("标签二抽空"),
+            DrawOutcome::Exhausted { total: 1 }
+        ));
+
+        // 两个人都已点过：更大的班级范围也应当直接抽空
+        let all = scope(vec![class_a.id, class_b.id]);
+        assert!(matches!(
+            run(draw(&fx, &request(all, false), &state)).expect("全部抽空"),
+            DrawOutcome::Exhausted { total: 2 }
+        ));
+
+        // 切回单班：该生已点过，仍然抽空，而不是被“总人数 1”误导
+        let only_a = scope(vec![class_a.id]);
+        assert!(matches!(
+            run(draw(&fx, &request(only_a, false), &state)).expect("A 班抽空"),
+            DrawOutcome::Exhausted { total: 1 }
+        ));
     }
 
     #[test]
