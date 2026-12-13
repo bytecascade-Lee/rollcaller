@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {onDestroy} from "svelte";
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
   import type {RecordGroupMetaData, RollcallRecord} from "$types";
   import {DateTimeUtils} from "$utils";
@@ -62,6 +63,67 @@
     appNavigate.enter(AppEntry.studentManagement);
   }
 
+  /** 次数加减：短按一步，长按 320ms 后每 70ms 连续调整 */
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  let holdInterval: ReturnType<typeof setInterval> | undefined;
+  let holding = false;
+  let holdFired = false;
+
+  function maxTimes() {
+    return Math.max(1, rosterStore.count);
+  }
+
+  function stepTimes(delta: number) {
+    if (engine.isRolling) return;
+    const next = Math.min(maxTimes(), Math.max(1, engine.totalTimes + delta));
+    if (next === engine.totalTimes) {
+      stopHold();
+      return;
+    }
+    engine.updateTotalTimes(next);
+  }
+
+  function startHold(delta: number) {
+    if (engine.isRolling) return;
+    stopHold();
+    holding = true;
+    holdFired = false;
+    holdTimer = setTimeout(() => {
+      holdTimer = undefined;
+      if (!holding) return;
+      holdFired = true;
+      stepTimes(delta);
+      if (holding) {
+        holdInterval = setInterval(() => stepTimes(delta), 70);
+      }
+    }, 320);
+  }
+
+  function stopHold() {
+    holding = false;
+    if (holdTimer !== undefined) clearTimeout(holdTimer);
+    if (holdInterval !== undefined) clearInterval(holdInterval);
+    holdTimer = undefined;
+    holdInterval = undefined;
+  }
+
+  /** 指针离开/取消：不会再有 click，顺带清掉长按标记 */
+  function cancelHold() {
+    stopHold();
+    holdFired = false;
+  }
+
+  function clickTimes(delta: number) {
+    // 长按结束时浏览器仍会补一个 click，这里吃掉它
+    if (holdFired) {
+      holdFired = false;
+      return;
+    }
+    stepTimes(delta);
+  }
+
+  onDestroy(stopHold);
+
   // 名册由后端给：激活本页或切换范围时重拉
   $effect(() => {
     if (!active) return;
@@ -105,15 +167,36 @@
   </section>
 
   <div class="toolbar">
+    <div class="field">
+      <span class="field-label">总人数</span>
+      <span class="stat-value">{rosterStore.count}</span>
+    </div>
+
+    <div class="field">
+      <span class="field-label">已完成</span>
+      <span class="stat-value">{engine.completedTimes}/{engine.totalTimes}</span>
+    </div>
+
     <div class="field stacked">
-      <span class="field-label">点名次数</span>
-      <div style:display="flex" style:gap="2px">
+      <span class="field-label">次数</span>
+      <div class="times-control">
         <button
+          aria-label="减少次数（长按快速减少）"
           class="icon-button"
-          onclick={() => engine.updateTotalTimes(engine.totalTimes - 1)}
-          disabled={engine.isRolling || engine.totalTimes == 1}
+          disabled={engine.isRolling || engine.totalTimes <= 1}
+          onblur={cancelHold}
+          onclick={() => clickTimes(-1)}
+          oncontextmenu={(e) => e.preventDefault()}
+          onpointercancel={cancelHold}
+          onpointerdown={(e) => {
+            if (e.button === 0) startHold(-1);
+          }}
+          onpointerleave={cancelHold}
+          onpointerup={stopHold}
+          title="减少次数（长按快速减少）"
+          type="button"
         >
-          <MinusIcon />
+          <MinusIcon size="18"/>
         </button>
         <input
           type="text"
@@ -161,27 +244,28 @@
           }}
         />
         <button
+          aria-label="增加次数（长按快速增加）"
           class="icon-button"
-          onclick={() => engine.updateTotalTimes(engine.totalTimes + 1)}
-          disabled={engine.isRolling || engine.totalTimes == (rosterStore.count || 1)}
+          disabled={engine.isRolling || engine.totalTimes >= (rosterStore.count || 1)}
+          onblur={cancelHold}
+          onclick={() => clickTimes(1)}
+          oncontextmenu={(e) => e.preventDefault()}
+          onpointercancel={cancelHold}
+          onpointerdown={(e) => {
+            if (e.button === 0) startHold(1);
+          }}
+          onpointerleave={cancelHold}
+          onpointerup={stopHold}
+          title="增加次数（长按快速增加）"
+          type="button"
         >
-          <PlusIcon />
+          <PlusIcon size="18"/>
         </button>
       </div>
     </div>
 
     <div class="field">
-      <span class="field-label">总人数</span>
-      <span class="stat-value">{rosterStore.count}</span>
-    </div>
-
-    <div class="field">
-      <span class="field-label">已完成</span>
-      <span class="stat-value">{engine.completedTimes}/{engine.totalTimes}</span>
-    </div>
-
-    <div class="field">
-      <span class="field-label">点名设置</span>
+      <span class="field-label">设置</span>
       <RollcallSettings />
     </div>
 
@@ -411,6 +495,12 @@
     height: 28px;
     width: 48px;
     box-sizing: border-box;
+  }
+
+  .times-control {
+    display: flex;
+    align-items: center;
+    gap: 2px;
   }
 
   .rollcall-button {
