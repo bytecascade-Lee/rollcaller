@@ -118,7 +118,7 @@ mod tests {
     /// 守卫：每个 async 命令都必须挂 [`IpcTimer`]
     ///
     /// 只认 `#[tauri::command]` 后面那段签名里带 `async` 的函数 —— 同步命令（`app_paths.rs`
-    /// 那批纯内存取路径的、`app_info` / `pick` / `logger_set_level`）不计时，测出来恒为 0，
+    /// 那批纯内存取路径的、`app_info` / `logger_set_level`）不计时，测出来恒为 0，
     /// 只是噪音。
     #[test]
     fn every_async_command_is_timed() {

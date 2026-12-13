@@ -1,5 +1,6 @@
 use crate::startup::Launch;
 use crate::state::nav::NavState;
+use crate::state::rollcall::RollcallState;
 use crate::windows::app_window;
 use crate::windows::common::WindowKind;
 use tauri::Manager;
@@ -40,6 +41,8 @@ async fn run(launch: Launch) {
         .manage(UpdaterState::default())
         // 跨窗口导航的待取载荷
         .manage(NavState::default())
+        // 点名已点名单：只活在本次进程内
+        .manage(RollcallState::default())
         .setup(move |app| init(app, launch))
         .on_window_event(|window, event| match event {
             // 主窗口关闭 = 应用退出：帮助窗口是独立顶层窗口，不能让它把进程留住
@@ -109,12 +112,13 @@ async fn run(launch: Launch) {
             crate::cmd::tag::student_tag_list,
             crate::cmd::tag::student_tag_apply,
             crate::cmd::record::record_list,
-            crate::cmd::record::record_single_create,
             crate::cmd::record::record_batch_update,
             crate::cmd::record::record_batch_update_attendance_status,
             crate::cmd::record::record_batch_update_remark,
             crate::cmd::record::record_get_by_student_nos,
-            crate::cmd::rollcall::pick,
+            crate::cmd::rollcall::rollcall_roster,
+            crate::cmd::rollcall::rollcall_draw,
+            crate::cmd::rollcall::rollcall_reset_called,
             crate::cmd::import::preview_excel,
             crate::cmd::import::plan_import,
             crate::cmd::import::import_excel,
