@@ -26,7 +26,7 @@
   import RecordHistoryPage from "$pages/RecordHistoryPage.svelte";
   import StudentManagementPage from "$pages/StudentManagementPage.svelte";
   import MetaManagementPage from "$pages/MetaManagementPage.svelte";
-  import {ClockCounterClockwiseIcon, DiceFourIcon, StackIcon, UsersIcon} from "phosphor-svelte";
+  import {BrowserIcon, ClockCounterClockwiseIcon, DiceFourIcon, UsersIcon} from "phosphor-svelte";
   import {NavCommand} from "$commands";
   import {onMount} from "svelte";
   import AboutDialog from "$components/app/AboutDialog.svelte";
@@ -188,7 +188,7 @@
         onclick={() => void enterCard(AppEntry.metaManagement)}
         title="基础数据"
       >
-        <StackIcon size="24" />
+        <BrowserIcon size="24" />
       </button>
     </nav>
     <nav>
