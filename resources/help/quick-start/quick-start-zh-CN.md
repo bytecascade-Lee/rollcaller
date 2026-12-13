@@ -15,8 +15,8 @@
 
 点名需要先有学生数据。支持两种方式添加学生：
 
-- **逐个添加**：进入「学生管理」页面，点击添加按钮，填写学号和姓名后保存。适合学生数量较少的场景，详见 [添加单个学生](../add-student/add-student-zh-CN.md#operation-steps) 。
-- **批量导入**：如果你有现成的 Excel 学生名单，可以通过三步向导快速导入，详见 [批量导入学生](../batch-import/batch-import-zh-CN.md#import-steps) 。
+- **逐个添加**：进入「学生管理」页面，点击添加按钮，填写学号和姓名后保存；还可以选择班级和标签。适合学生数量较少的场景，详见 [添加单个学生](../add-student/add-student-zh-CN.md#operation-steps) 。
+- **批量导入**：如果你有现成的 Excel 学生名单，可以通过三步向导快速导入；班级列可选，标签需导入后补充。详见 [批量导入学生](../batch-import/batch-import-zh-CN.md#import-steps) 。
 
 ## 开始点名 {#start-rollcall}
 
