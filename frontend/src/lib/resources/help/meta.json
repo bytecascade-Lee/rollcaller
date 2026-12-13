@@ -32,6 +32,10 @@
             "title": "语音播报",
             "parentId": "rollcall"
         },
+        "attendance-status": {
+            "title": "出勤状态",
+            "parentId": "rollcall"
+        },
         "students": {
             "title": "学生管理",
             "parentId": null
@@ -59,6 +63,18 @@
         "export-student": {
             "title": "导出学生数据",
             "parentId": "students"
+        },
+        "classes-tags": {
+            "title": "班级与标签",
+            "parentId": null
+        },
+        "class-management": {
+            "title": "班级管理",
+            "parentId": "classes-tags"
+        },
+        "tag-management": {
+            "title": "标签管理",
+            "parentId": "classes-tags"
         },
         "records": {
             "title": "历史记录",
@@ -134,8 +150,19 @@
         }
     },
     "order": {
-        "root": ["overview", "quick-start", "rollcall", "students", "records", "ui", "updater", "cli", "about"],
-        "rollcall": ["single-rollcall", "multi-rollcall", "tts"],
+        "root": [
+            "overview",
+            "quick-start",
+            "rollcall",
+            "students",
+            "classes-tags",
+            "records",
+            "ui",
+            "updater",
+            "cli",
+            "about"
+        ],
+        "rollcall": ["single-rollcall", "multi-rollcall", "tts", "attendance-status"],
         "multi-rollcall": ["auto-finish", "manual-pause"],
         "students": [
             "add-student",
@@ -145,6 +172,7 @@
             "restore-student",
             "export-student"
         ],
+        "classes-tags": ["class-management", "tag-management"],
         "records": ["edit-record", "export-record"],
         "ui": ["app-window", "help-window"],
         "updater": ["updater-check", "updater-auto", "updater-troubleshoot", "updater-manual"],
