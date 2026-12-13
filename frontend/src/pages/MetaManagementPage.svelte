@@ -14,15 +14,7 @@
   import {tagStore} from "$stores/tagStore.svelte";
   import type {AttendanceStatus, ClassTable, TagTable} from "$types";
   import {DateTimeUtils} from "$utils";
-  import {
-    ArrowClockwiseIcon,
-    BoxArrowUpIcon,
-    PencilIcon,
-    PlusIcon,
-    TagIcon,
-    TrashIcon,
-    UsersIcon,
-  } from "phosphor-svelte";
+  import {ArrowClockwiseIcon, BoxArrowUpIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon, UsersIcon,} from "phosphor-svelte";
 
   let {active = false}: {active?: boolean} = $props();
 
@@ -163,12 +155,6 @@
       selected = new Set([...selected, ...selectableRows.map((row) => Number(row.id))]);
     }
   }
-
-  function editRow(kind: EditableKind, row: ClassTable | TagTable) {
-    if (kind === "class" && (row as ClassTable).is_archived === 1) return;
-    editTarget = {kind, row};
-  }
-
   function startEdit() {
     if (selectedCount !== 1) return;
     if (section === "status") {
@@ -321,6 +307,7 @@
       >
         <PencilIcon size="24" />
       </button>
+      <span aria-hidden="true" class="divider"></span>
       {#if section === "class"}
         <button
           aria-label={archiveTitle}
@@ -390,7 +377,6 @@
             <th>班级</th>
             <th>状态</th>
             <th>创建时间</th>
-            <th class="action-cell">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -403,7 +389,7 @@
               <td class="empty" colspan={7}>
                 <UsersIcon size="28" weight="duotone" />
                 <p class="title">还没有班级</p>
-                <p class="detail">新建一个班级后，就可以把学生分进去。</p>
+                <p class="detail">新建一个班级后，可以把学生分进去</p>
                 <div class="button-group">
                   <button class="button yes" onclick={() => (createKind = "class")} type="button">新建班级</button>
                 </div>
@@ -436,9 +422,6 @@
                     <span class="name" title={classStore.displayName(row as ClassTable)}>
                       {classStore.displayName(row as ClassTable)}
                     </span>
-                    {#if id === DEFAULT_ID}
-                      <span class="badge-soft">内置，不可修改</span>
-                    {/if}
                   </span>
                 </td>
                 <td class="status-cell">
@@ -451,21 +434,6 @@
                   {/if}
                 </td>
                 <td>{DateTimeUtils.format((row as ClassTable).created_at)}</td>
-                <td class="action-cell">
-                  {#if id === DEFAULT_ID || archived}
-                    <span class="readonly">—</span>
-                  {:else}
-                    <button
-                      aria-label="修改班级"
-                      class="icon-button row-edit"
-                      onclick={() => editRow("class", row as ClassTable)}
-                      title="修改班级"
-                      type="button"
-                    >
-                      <PencilIcon size="18" />
-                    </button>
-                  {/if}
-                </td>
               </tr>
             {/each}
           {/if}
@@ -487,7 +455,6 @@
             <th>序号</th>
             <th>标签</th>
             <th>创建时间</th>
-            <th class="action-cell">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -500,7 +467,7 @@
               <td class="empty" colspan={5}>
                 <TagIcon size="28" weight="duotone" />
                 <p class="title">还没有标签</p>
-                <p class="detail">标签用于跨班聚合，只影响点名范围。</p>
+                <p class="detail">标签用于跨班聚合，只影响点名范围</p>
                 <div class="button-group">
                   <button class="button yes" onclick={() => (createKind = "tag")} type="button">新建标签</button>
                 </div>
@@ -518,17 +485,6 @@
                   <TagBadge color={row.color} name={row.name} />
                 </td>
                 <td>{DateTimeUtils.format((row as TagTable).created_at)}</td>
-                <td class="action-cell">
-                  <button
-                    aria-label="修改标签"
-                    class="icon-button row-edit"
-                    onclick={() => editRow("tag", row as TagTable)}
-                    title="修改标签"
-                    type="button"
-                  >
-                    <PencilIcon size="18" />
-                  </button>
-                </td>
               </tr>
             {/each}
           {/if}
@@ -662,17 +618,6 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .badge-soft {
-    flex: none;
-    padding: 0 var(--space-xxs);
-    border-radius: var(--radius-sm);
-    background: var(--color-hover);
-    color: var(--text-color-secondary);
-    font-size: var(--font-size-xxs);
-    font-weight: var(--font-weight-regular);
     white-space: nowrap;
   }
 
