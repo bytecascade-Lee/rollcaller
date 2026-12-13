@@ -1,6 +1,5 @@
 <script lang="ts">
   import {clickOutside} from "$actions";
-  import {updatePosition} from "$actions/updatePopupPosition";
   import Switch from "$components/common/Switch.svelte";
   import TriSwitch from "$components/common/TriSwitch.svelte";
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
@@ -9,20 +8,27 @@
   import {TtsModeUtils} from "$utils";
   import {GearSixIcon} from "phosphor-svelte";
 
+  /** 浮层宽度：与 CSS 的 `width` 保持一致 */
+  const MENU_WIDTH = 208;
+
   let open = $state(false);
   let trigger = $state<HTMLButtonElement | null>(null);
   let popoverStyle = $state("");
   let resetting = $state(false);
 
   const ttsLabel = $derived(
-    ttsStore.mode === "Off" ? "无播报" : ttsStore.mode === "SystemNative" ? "本地语音" : "云端语音",
+    ttsStore.mode === "Off" ? "暂停播报" : ttsStore.mode === "SystemNative" ? "本地语音" : "云端语音",
   );
   const summary = $derived(`${rollcallEngine.allowRepetition ? "允许重复" : "禁止重复"} · ${ttsLabel}`);
   const calledCount = $derived(rosterStore.total - rosterStore.remaining);
 
   function refreshPosition() {
     if (!trigger) return;
-    popoverStyle = updatePosition(trigger);
+    const rect = trigger.getBoundingClientRect();
+    // 居中挂在按钮下方；左右都夹在视口内，避免右侧溢出
+    const centered = rect.left + rect.width / 2 - MENU_WIDTH / 2;
+    const left = Math.round(Math.max(8, Math.min(centered, window.innerWidth - MENU_WIDTH - 8)));
+    popoverStyle = `position: fixed; top: ${Math.round(rect.bottom + 6)}px; left: ${left}px`;
   }
 
   function close() {
@@ -74,41 +80,28 @@
       style={popoverStyle}
       use:clickOutside={{callback: close, exclude: trigger ?? undefined}}
     >
-      <div class="settings-head">
-        <span class="text-title">点名设置</span>
-      </div>
+      <span class="settings-title">点名设置</span>
 
       <button
         class="setting-row"
         type="button"
         onclick={() => (rollcallEngine.allowRepetition = !rollcallEngine.allowRepetition)}
       >
-        <span class="setting-text">
-          <span class="setting-label">允许重复点名</span>
-          <span class="setting-hint">关闭后同一学生在本次启动内只点一次</span>
-        </span>
+        <span class="setting-label">允许重复</span>
         <Switch yes={rollcallEngine.allowRepetition} />
       </button>
 
       <button class="setting-row" type="button" disabled={rollcallEngine.isRolling} onclick={() => ttsStore.nextMode()}>
-        <span class="setting-text">
-          <span class="setting-label">语音播报</span>
-          <span class="setting-hint">{ttsLabel}</span>
-        </span>
+        <span class="setting-label">{ttsLabel}</span>
         <TriSwitch value={TtsModeUtils.toId(ttsStore.mode)} />
       </button>
 
       <div class="settings-divider"></div>
 
       <div class="reset-row">
-        <span class="setting-text">
-          <span class="setting-label">已点名单</span>
-          <span class="setting-hint">
-            本次启动已点 {calledCount} / {rosterStore.total}，剩余 {rosterStore.remaining}
-          </span>
-        </span>
+        <span class="reset-meta">已点 {calledCount}/{rosterStore.total}</span>
         <button
-          class="button"
+          class="button reset-button"
           type="button"
           disabled={rollcallEngine.isRolling || resetting || calledCount === 0}
           onclick={() => void resetCalled()}
@@ -155,28 +148,31 @@
     background: var(--color-active);
   }
 
-  .settings-button .summary {
+  .summary {
     white-space: nowrap;
   }
 
   .settings-popover {
-    width: 20rem;
-    max-width: min(85vw, 20rem);
+    width: 208px;
+    min-width: 0;
+    max-width: calc(100vw - 16px);
+    gap: 2px;
+    padding: var(--space-xs);
   }
 
-  .settings-head {
-    display: flex;
-    align-items: center;
-    padding: 0 var(--space-xs) var(--space-xxs);
+  .settings-title {
+    padding: 0 var(--space-xxs) var(--space-xxs);
+    color: var(--text-color-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
   }
 
   .setting-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
+    gap: var(--space-xs);
     width: 100%;
-    padding: var(--space-xs);
+    padding: var(--space-xxs);
     border: none;
     border-radius: var(--radius-sm);
     background: none;
@@ -196,25 +192,14 @@
     opacity: 0.6;
   }
 
-  .setting-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-
   .setting-label {
-    color: var(--text-color-content);
-  }
-
-  .setting-hint {
-    color: var(--text-color-secondary);
-    font-size: var(--font-size-xs);
+    flex: 1;
+    min-width: 0;
   }
 
   .settings-divider {
     height: var(--border-size-xxs);
-    margin: var(--space-xxs) var(--space-xs);
+    margin: var(--space-xxs) var(--space-xxs);
     background: var(--border-color-3);
   }
 
@@ -222,11 +207,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-sm);
-    padding: var(--space-xs);
+    gap: var(--space-xs);
+    padding: var(--space-xxs);
   }
 
-  .reset-row .button {
+  .reset-meta {
+    color: var(--text-color-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+  }
+
+  .reset-button {
     flex: none;
+    padding: 2px 8px;
+    font-size: var(--font-size-xs);
   }
 </style>
