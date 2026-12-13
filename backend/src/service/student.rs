@@ -1,12 +1,14 @@
 use crate::common::entity::student::Student;
 use crate::common::entity::student::StudentTable;
 use crate::common::enums::student::{StudentSingleCreateResult, StudentSingleUpdate};
+use crate::repo::class as class_repo;
 use crate::repo::student;
 use crate::service::class;
-use anyhow::anyhow;
+use anyhow::{anyhow, bail};
 use rbatis::RBatis;
 use rbatis::executor::Executor;
 use rbs::value;
+use std::collections::{HashMap, HashSet};
 use tracing::{debug, info};
 
 /// 创建单个学生
@@ -70,6 +72,7 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
             //* 3.1.2 已删除且其他字段相同
             // 执行恢复
             if exist.name == student.name {
+                move_out_of_archived_class(&tx, &exist, student.class_id).await?;
                 student::restore(&tx, vec![exist.id]).await?;
                 tx.commit().await?;
                 debug!(id = exist.id, student_no = %student.student_no, "恢复已删除的学生");
@@ -83,6 +86,7 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
                     if decision {
                         //* 3.1.3 用户同意覆写
                         student::update_name(&tx, exist.id, &student.name).await?;
+                        move_out_of_archived_class(&tx, &exist, student.class_id).await?;
                         student::restore(&tx, vec![exist.id]).await?;
                         tx.commit().await?;
                         debug!(id = exist.id, student_no = %student.student_no, name = %student.name, "覆写并恢复已删除的学生");
@@ -123,6 +127,22 @@ pub async fn create(rb: &RBatis, student: Student, decision: Option<bool>) -> an
             Ok(StudentSingleCreateResult::Insert(vec.into_iter().next().unwrap()))
         }
     }
+}
+
+/// 自动恢复（添加同号学生）前，把归档班级改到本次选择的活跃班级
+async fn move_out_of_archived_class(
+    tx: &rbatis::RBatisTxExecutor,
+    student: &StudentTable,
+    target_class_id: i64,
+) -> anyhow::Result<()> {
+    let Some(origin) = class_repo::select_by_id(tx, student.class_id).await?.into_iter().next() else {
+        bail!("学生「{}」的班级不存在，无法恢复", student.name);
+    };
+    if origin.is_archived {
+        class::ensure_assignable(tx, target_class_id).await?;
+        student::update_class(tx, vec![student.id], target_class_id).await?;
+    }
+    Ok(())
 }
 
 /// 查询所有学生，不包括已删除的
@@ -213,16 +233,66 @@ pub async fn delete(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
 ///
 /// 只把 `is_deleted` 置 0；`deleted_at` 由 `trg_students_after_update` 一并清空，
 /// 且 `updated_at` 保持不动（触发器只在 `is_deleted` 未变时刷新它）。
-pub async fn restore(rb: &RBatis, ids: Vec<i64>) -> anyhow::Result<()> {
+///
+/// `class_assignments` 为 `(student_id, class_id)`，用于原班级已归档的学生：
+/// 先改班再恢复，避免恢复后仍留在归档班里。未提供改班的学生保持原班级。
+pub async fn restore(rb: &RBatis, ids: Vec<i64>, class_assignments: Vec<(i64, i64)>) -> anyhow::Result<()> {
     // 空选择会拼出非法的 `IN ()`
     if ids.is_empty() {
         return Ok(());
     }
-    let count = ids.len();
+
+    let selected: HashSet<i64> = ids.iter().copied().collect();
+    let mut assignments: HashMap<i64, i64> = HashMap::with_capacity(class_assignments.len());
+    for (student_id, class_id) in class_assignments {
+        if !selected.contains(&student_id) {
+            bail!("恢复班级分配包含未选中的学生");
+        }
+        if assignments.insert(student_id, class_id).is_some() {
+            bail!("学生 {student_id} 的恢复班级重复");
+        }
+    }
+
     let tx = rb.acquire_begin().await?;
+    let students = get_by_ids(&tx, ids.clone()).await?;
+    if students.len() != selected.len() {
+        tx.rollback().await?;
+        bail!("部分学生不存在，无法恢复");
+    }
+
+    let classes = class_repo::select_all(&tx).await?;
+    let class_map: HashMap<i64, _> = classes.iter().map(|row| (row.id, row)).collect();
+    for student in &students {
+        let Some(origin) = class_map.get(&student.class_id) else {
+            tx.rollback().await?;
+            bail!("学生「{}」的班级不存在，无法恢复", student.name);
+        };
+        if origin.is_archived && !assignments.contains_key(&student.id) {
+            tx.rollback().await?;
+            bail!(
+                "学生「{}」的原班级「{}」已归档，请先选择活跃班级再恢复",
+                student.name,
+                origin.name
+            );
+        }
+
+        let target_id = assignments.get(&student.id).copied().unwrap_or(student.class_id);
+        let Some(target) = class_map.get(&target_id) else {
+            tx.rollback().await?;
+            bail!("选择的班级不存在，无法恢复学生「{}」", student.name);
+        };
+        if target.is_archived {
+            tx.rollback().await?;
+            bail!("班级「{}」已归档，不能作为恢复后的班级", target.name);
+        }
+    }
+
+    for (student_id, class_id) in &assignments {
+        student::update_class(&tx, vec![*student_id], *class_id).await?;
+    }
     student::restore(&tx, ids).await?;
     tx.commit().await?;
-    info!(count, "恢复学生");
+    info!(count = students.len(), moved = assignments.len(), "恢复学生");
     Ok(())
 }
 
@@ -231,6 +301,7 @@ mod tests {
     use super::*;
     use crate::common::entity::class::DEFAULT_CLASS_ID;
     use crate::database::pool::fixture;
+    use crate::service::class as class_service;
 
     /// 统一切到 tauri 的全局 runtime，理由见 `pool::fixture::setup`
     fn run<T>(future: impl Future<Output = T>) -> T {
@@ -238,7 +309,11 @@ mod tests {
     }
 
     fn seed_active(fx: &fixture::Fixture, student_no: &str, name: &str) -> i64 {
-        match run(create(fx, Student::new(student_no, name, DEFAULT_CLASS_ID), None)).expect("种子学生应创建成功") {
+        seed_active_in_class(fx, student_no, name, DEFAULT_CLASS_ID)
+    }
+
+    fn seed_active_in_class(fx: &fixture::Fixture, student_no: &str, name: &str, class_id: i64) -> i64 {
+        match run(create(fx, Student::new(student_no, name, class_id), None)).expect("种子学生应创建成功") {
             StudentSingleCreateResult::Insert(row) => row.id,
             other => panic!("种子学生应走 Insert，实际 {other:?}"),
         }
@@ -276,6 +351,32 @@ mod tests {
             }
             other => panic!("期望 Restore，实际 {other:?}"),
         }
+    }
+
+    /// 添加同号同名学生时，若原班级已归档，改用添加时选择的活跃班级
+    #[test]
+    fn create_restores_archived_student_into_selected_class() {
+        let fx = fixture::setup();
+        let archived = run(class_service::create(&fx, "高一(3)班", "#eb5050")).expect("创建班级");
+        let id = seed_active_in_class(&fx, "2024001", "张三", archived.id);
+        run(delete(&fx, vec![id])).expect("删除学生");
+        run(class_service::archive(&fx, archived.id)).expect("归档只剩删除学生的班级");
+
+        match run(create(&fx, Student::new("2024001", "张三", DEFAULT_CLASS_ID), None)).expect("应恢复成功") {
+            StudentSingleCreateResult::Restore(row) => {
+                assert_eq!(row.id, id);
+                assert_eq!(row.class_id, DEFAULT_CLASS_ID);
+                assert!(!row.is_deleted);
+            }
+            other => panic!("期望 Restore，实际 {other:?}"),
+        }
+
+        let row = run(get_by_ids(&*fx, vec![id]))
+            .expect("查询学生")
+            .into_iter()
+            .next()
+            .expect("学生仍在");
+        assert_eq!(row.class_id, DEFAULT_CLASS_ID);
     }
 
     #[test]
@@ -361,7 +462,7 @@ mod tests {
         let fx = fixture::setup();
         let id = seed_deleted(&fx, "2024001", "张三");
 
-        run(restore(&fx, vec![id])).expect("恢复应成功");
+        run(restore(&fx, vec![id], Vec::new())).expect("恢复应成功");
         assert!(
             run(get_deleted(&*fx)).expect("查询已删除学生").is_empty(),
             "已恢复的不该再出现在删除列表"
@@ -376,11 +477,68 @@ mod tests {
         assert!(row.deleted_at.is_none(), "恢复后 deleted_at 应被触发器清空");
     }
 
+    /// 原班级已归档时，不提供改班目标就不能恢复
+    #[test]
+    fn restore_requires_active_class_for_archived_origin() {
+        let fx = fixture::setup();
+        let archived = run(class_service::create(&fx, "高一(3)班", "#eb5050")).expect("创建班级");
+        let id = seed_active_in_class(&fx, "2024001", "张三", archived.id);
+        run(delete(&fx, vec![id])).expect("删除学生");
+        run(class_service::archive(&fx, archived.id)).expect("归档只剩删除学生的班级");
+
+        let err = run(restore(&fx, vec![id], Vec::new())).expect_err("归档班级不能直接恢复");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+
+        let row = run(get_by_ids(&*fx, vec![id]))
+            .expect("查询学生")
+            .into_iter()
+            .next()
+            .expect("学生仍在");
+        assert!(row.is_deleted, "失败后应保持删除态");
+        assert_eq!(row.class_id, archived.id, "失败后不应改班");
+    }
+
+    /// 原班级已归档时，先改到活跃班级再恢复
+    #[test]
+    fn restore_moves_archived_student_to_selected_class() {
+        let fx = fixture::setup();
+        let archived = run(class_service::create(&fx, "高一(3)班", "#eb5050")).expect("创建班级");
+        let target = run(class_service::create(&fx, "高二(1)班", "#46c26f")).expect("创建目标班级");
+        let id = seed_active_in_class(&fx, "2024001", "张三", archived.id);
+        run(delete(&fx, vec![id])).expect("删除学生");
+        run(class_service::archive(&fx, archived.id)).expect("归档只剩删除学生的班级");
+
+        run(restore(&fx, vec![id], vec![(id, target.id)])).expect("改班并恢复应成功");
+
+        let row = run(get_by_ids(&*fx, vec![id]))
+            .expect("查询学生")
+            .into_iter()
+            .next()
+            .expect("学生仍在");
+        assert!(!row.is_deleted);
+        assert_eq!(row.class_id, target.id);
+    }
+
+    /// 改班目标也必须是活跃班级
+    #[test]
+    fn restore_rejects_archived_target_class() {
+        let fx = fixture::setup();
+        let origin = run(class_service::create(&fx, "高一(3)班", "#eb5050")).expect("创建班级");
+        let archived_target = run(class_service::create(&fx, "高一(4)班", "#f0a800")).expect("创建目标班级");
+        let id = seed_active_in_class(&fx, "2024001", "张三", origin.id);
+        run(delete(&fx, vec![id])).expect("删除学生");
+        run(class_service::archive(&fx, origin.id)).expect("归档原班级");
+        run(class_service::archive(&fx, archived_target.id)).expect("归档目标班级");
+
+        let err = run(restore(&fx, vec![id], vec![(id, archived_target.id)])).expect_err("归档班级不能作为目标");
+        assert!(err.to_string().contains("已归档"), "实际错误: {err}");
+    }
+
     /// 空选择不该拼出 `IN ()`
     #[test]
     fn restore_and_delete_accept_empty_ids() {
         let fx = fixture::setup();
-        run(restore(&fx, Vec::new())).expect("空恢复不应报错");
+        run(restore(&fx, Vec::new(), Vec::new())).expect("空恢复不应报错");
         run(delete(&fx, Vec::new())).expect("空删除不应报错");
     }
 }
