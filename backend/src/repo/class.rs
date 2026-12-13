@@ -52,6 +52,12 @@ pub async fn archive(rb: &dyn Executor, id: i64) -> Result<ExecResult, Error> {
     impled!()
 }
 
+/// 恢复归档班级
+#[py_sql("UPDATE classes SET is_archived = 0 WHERE id = #{id} AND is_archived = 1")]
+pub async fn restore(rb: &dyn Executor, id: i64) -> Result<ExecResult, Error> {
+    impled!()
+}
+
 /// 删除
 #[py_sql("DELETE FROM classes WHERE id = #{id}")]
 pub async fn delete(rb: &dyn Executor, id: i64) -> Result<ExecResult, Error> {

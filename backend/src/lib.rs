@@ -100,6 +100,7 @@ async fn run(launch: Launch) {
             crate::cmd::class::class_create,
             crate::cmd::class::class_update,
             crate::cmd::class::class_archive,
+            crate::cmd::class::class_restore,
             crate::cmd::class::class_delete,
             crate::cmd::tag::tag_list,
             crate::cmd::tag::tag_create,

@@ -39,6 +39,14 @@ pub async fn class_archive(id: i64) -> Result<(), String> {
     class::archive(&rb, id).await.map_err(|e| ipc_err("class_archive", e))
 }
 
+/// 恢复归档班级
+#[tauri::command]
+pub async fn class_restore(id: i64) -> Result<(), String> {
+    let _timer = IpcTimer::new("class_restore");
+    let rb = pool::database().await.map_err(|e| ipc_err("class_restore", e))?;
+    class::restore(&rb, id).await.map_err(|e| ipc_err("class_restore", e))
+}
+
 /// 删除
 #[tauri::command]
 pub async fn class_delete(id: i64) -> Result<(), String> {

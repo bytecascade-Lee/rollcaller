@@ -122,6 +122,39 @@ pub async fn archive(rb: &RBatis, id: i64) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// 恢复归档班级
+///
+/// 归档班不占用名称，可能出现同名活跃班级；此时拒绝恢复，要求用户先处理现有班级，
+/// 避免把两个独立班级按名称合并。
+pub async fn restore(rb: &RBatis, id: i64) -> anyhow::Result<()> {
+    if id == DEFAULT_CLASS_ID {
+        bail!("默认班级不能恢复");
+    }
+
+    let tx = rb.acquire_begin().await?;
+    let Some(existing) = class::select_by_id(&tx, id).await?.into_iter().next() else {
+        tx.rollback().await?;
+        bail!("班级不存在");
+    };
+    if !existing.is_archived {
+        tx.rollback().await?;
+        bail!("班级「{}」未归档", existing.name);
+    }
+    if let Some(conflict) = class::select_by_name(&tx, &existing.name).await?.into_iter().next() {
+        tx.rollback().await?;
+        bail!("班级「{}」已存在，请先给现有班级改名或归档后再恢复", conflict.name);
+    }
+
+    let result = class::restore(&tx, id).await?;
+    if result.rows_affected != 1 {
+        tx.rollback().await?;
+        bail!("班级不存在或未归档");
+    }
+    tx.commit().await?;
+    info!(id, "恢复归档班级");
+    Ok(())
+}
+
 /// 删除
 pub async fn delete(rb: &RBatis, id: i64) -> anyhow::Result<()> {
     if id == DEFAULT_CLASS_ID {
@@ -210,6 +243,7 @@ mod tests {
         let err = run(update(&fx, DEFAULT_CLASS_ID, "改名", "#ffffff")).expect_err("默认班级不能改名");
         assert!(err.to_string().contains("不能改名"), "实际错误: {err}");
         assert!(run(archive(&fx, DEFAULT_CLASS_ID)).is_err());
+        assert!(run(restore(&fx, DEFAULT_CLASS_ID)).is_err());
         assert!(run(delete(&fx, DEFAULT_CLASS_ID)).is_err());
 
         let row = run(update(&fx, DEFAULT_CLASS_ID, DEFAULT_CLASS_NAME, "#123456")).expect("改色应成功");
@@ -308,6 +342,54 @@ mod tests {
                 .is_archived,
             "旧班应保持归档态"
         );
+    }
+
+    /// 恢复归档班级后，它重新回到活跃列表，并可继续吸收学生
+    #[test]
+    fn restore_archived_class_returns_to_active() {
+        let fx = fixture::setup();
+        let row = run(create(&fx, "高三(3)班", "#000000")).expect("建班");
+        run(archive(&fx, row.id)).expect("无学生应可归档");
+
+        run(restore(&fx, row.id)).expect("恢复应成功");
+        let restored = run(read(&fx, row.id)).expect("查询班级");
+        assert!(!restored.is_archived);
+
+        let student_id = seed_student(&fx, "2024001");
+        run(crate::service::student::set_class(&fx, vec![student_id], row.id)).expect("恢复后应可分班");
+    }
+
+    /// 只有归档班级能恢复；默认班级、活跃班级、不存在的 id 都应拒绝
+    #[test]
+    fn restore_requires_an_archived_class() {
+        let fx = fixture::setup();
+        let row = run(create(&fx, "高三(4)班", "#000000")).expect("建班");
+
+        let err = run(restore(&fx, row.id)).expect_err("活跃班级不能恢复");
+        assert!(err.to_string().contains("未归档"), "实际错误: {err}");
+
+        let err = run(restore(&fx, 999_999)).expect_err("不存在的班级不能恢复");
+        assert!(err.to_string().contains("不存在"), "实际错误: {err}");
+    }
+
+    /// 归档班释放了名称，恢复时若已有同名活跃班级，必须拒绝而不是合并
+    #[test]
+    fn restore_rejects_active_name_conflict() {
+        let fx = fixture::setup();
+        let old = run(create(&fx, "高三(5)班", "#000000")).expect("建旧班");
+        run(archive(&fx, old.id)).expect("归档旧班");
+        let fresh = run(create(&fx, "高三(5)班", "#000000")).expect("新建同名班");
+
+        let err = run(restore(&fx, old.id)).expect_err("同名活跃班应挡住恢复");
+        assert!(err.to_string().contains("已存在"), "实际错误: {err}");
+        assert!(run(read(&fx, old.id)).expect("查询旧班").is_archived, "失败后旧班应保持归档");
+        assert!(!run(read(&fx, fresh.id)).expect("查询新班").is_archived);
+
+        // 释放名称后即可恢复，两个班级仍是两条独立记录
+        run(archive(&fx, fresh.id)).expect("归档同名新班");
+        run(restore(&fx, old.id)).expect("名称释放后应可恢复");
+        assert!(!run(read(&fx, old.id)).expect("查询旧班").is_archived);
+        assert!(run(read(&fx, fresh.id)).expect("查询新班").is_archived);
     }
 
     /// 换班时只同步「班级未知」的遗留记录，V50 之后写入的不动
