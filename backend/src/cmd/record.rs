@@ -1,5 +1,5 @@
 use crate::cmd::{IpcTimer, ipc_err};
-use crate::common::entity::record::{Record, RollcallRecord};
+use crate::common::entity::record::RollcallRecord;
 use crate::database::pool;
 use crate::service::record;
 
@@ -9,15 +9,6 @@ pub async fn record_list() -> Result<Vec<RollcallRecord>, String> {
     let _timer = IpcTimer::new("record_list");
     let rb = pool::database().await.map_err(|e| ipc_err("record_list", e))?;
     record::list_all(&rb).await.map_err(|e| ipc_err("record_list", e))
-}
-
-#[tauri::command]
-pub async fn record_single_create(record: Record) -> Result<RollcallRecord, String> {
-    let _timer = IpcTimer::new("record_single_create");
-    let rb = pool::database().await.map_err(|e| ipc_err("record_single_create", e))?;
-    record::create(&rb, record)
-        .await
-        .map_err(|e| ipc_err("record_single_create", e))
 }
 
 #[tauri::command]

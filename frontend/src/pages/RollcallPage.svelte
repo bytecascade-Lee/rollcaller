@@ -1,7 +1,8 @@
 <script lang="ts">
+  import {onDestroy} from "svelte";
   import {rollcallEngine} from "$services/RollcallEngine.svelte";
   import type {RecordGroupMetaData, RollcallRecord} from "$types";
-  import {DateTimeUtils, TtsModeUtils} from "$utils";
+  import {DateTimeUtils} from "$utils";
   import {recordService} from "$services/RecordService.svelte";
   import AttendanceStatusBadge from "$components/app/record-history/AttendanceStatusBadge.svelte";
   import {
@@ -13,10 +14,9 @@
     PlusIcon,
     UsersIcon,
   } from "phosphor-svelte";
-  import Switch from "$components/common/Switch.svelte";
-  import {recordStore, rosterStore, studentStore, ttsStore} from "$stores";
+  import RollcallSettings from "$components/app/rollcall/RollcallSettings.svelte";
+  import {recordStore, rosterStore, scopeStore, studentStore} from "$stores";
   import {destroyScheduler, initScheduler} from "$services/TtsScheduler.svelte.js";
-  import TriSwitch from "$components/common/TriSwitch.svelte";
   import {appNavigate} from "$routing/app/navigate";
   import {AppEntry} from "$routing/app/entries.generated";
 
@@ -63,6 +63,75 @@
     appNavigate.enter(AppEntry.studentManagement);
   }
 
+  /** 次数加减：短按一步，长按 320ms 后每 70ms 连续调整 */
+  let holdTimer: ReturnType<typeof setTimeout> | undefined;
+  let holdInterval: ReturnType<typeof setInterval> | undefined;
+  let holding = false;
+  let holdFired = false;
+
+  function maxTimes() {
+    return Math.max(1, rosterStore.count);
+  }
+
+  function stepTimes(delta: number) {
+    if (engine.isRolling) return;
+    const next = Math.min(maxTimes(), Math.max(1, engine.totalTimes + delta));
+    if (next === engine.totalTimes) {
+      stopHold();
+      return;
+    }
+    engine.updateTotalTimes(next);
+  }
+
+  function startHold(delta: number) {
+    if (engine.isRolling) return;
+    stopHold();
+    holding = true;
+    holdFired = false;
+    holdTimer = setTimeout(() => {
+      holdTimer = undefined;
+      if (!holding) return;
+      holdFired = true;
+      stepTimes(delta);
+      if (holding) {
+        holdInterval = setInterval(() => stepTimes(delta), 70);
+      }
+    }, 320);
+  }
+
+  function stopHold() {
+    holding = false;
+    if (holdTimer !== undefined) clearTimeout(holdTimer);
+    if (holdInterval !== undefined) clearInterval(holdInterval);
+    holdTimer = undefined;
+    holdInterval = undefined;
+  }
+
+  /** 指针离开/取消：不会再有 click，顺带清掉长按标记 */
+  function cancelHold() {
+    stopHold();
+    holdFired = false;
+  }
+
+  function clickTimes(delta: number) {
+    // 长按结束时浏览器仍会补一个 click，这里吃掉它
+    if (holdFired) {
+      holdFired = false;
+      return;
+    }
+    stepTimes(delta);
+  }
+
+  onDestroy(stopHold);
+
+  // 名册由后端给：激活本页或切换范围时重拉
+  $effect(() => {
+    if (!active) return;
+    void scopeStore.classIds;
+    void scopeStore.tagIds;
+    void rosterStore.load();
+  });
+
   // 范围收窄后，已设定的点名次数不能超过候选人数
   $effect(() => {
     const max = Math.max(1, rosterStore.count);
@@ -90,7 +159,7 @@
   <section class="result">
     {#if engine.currentName}
       <span class="name displaying">{engine.currentName}</span>
-    {:else if rosterStore.count === 0 && !studentStore.isLoading}
+    {:else if rosterStore.loadedOnce && rosterStore.count === 0 && !studentStore.isLoading}
       <span class="name waiting">暂无学生</span>
     {:else}
       <span class="name waiting">等待点名</span>
@@ -98,15 +167,36 @@
   </section>
 
   <div class="toolbar">
+    <div class="field">
+      <span class="field-label">总人数</span>
+      <span class="stat-value">{rosterStore.count}</span>
+    </div>
+
+    <div class="field">
+      <span class="field-label">已完成</span>
+      <span class="stat-value">{engine.completedTimes}/{engine.totalTimes}</span>
+    </div>
+
     <div class="field stacked">
-      <span class="field-label">点名次数</span>
-      <div style:display="flex" style:gap="2px">
+      <span class="field-label">次数</span>
+      <div class="times-control">
         <button
+          aria-label="减少次数（长按快速减少）"
           class="icon-button"
-          onclick={() => engine.updateTotalTimes(engine.totalTimes - 1)}
-          disabled={engine.isRolling || engine.totalTimes == 1}
+          disabled={engine.isRolling || engine.totalTimes <= 1}
+          onblur={cancelHold}
+          onclick={() => clickTimes(-1)}
+          oncontextmenu={(e) => e.preventDefault()}
+          onpointercancel={cancelHold}
+          onpointerdown={(e) => {
+            if (e.button === 0) startHold(-1);
+          }}
+          onpointerleave={cancelHold}
+          onpointerup={stopHold}
+          title="减少次数（长按快速减少）"
+          type="button"
         >
-          <MinusIcon />
+          <MinusIcon size="18"/>
         </button>
         <input
           type="text"
@@ -154,52 +244,40 @@
           }}
         />
         <button
+          aria-label="增加次数（长按快速增加）"
           class="icon-button"
-          onclick={() => engine.updateTotalTimes(engine.totalTimes + 1)}
-          disabled={engine.isRolling || engine.totalTimes == (rosterStore.count || 1)}
+          disabled={engine.isRolling || engine.totalTimes >= (rosterStore.count || 1)}
+          onblur={cancelHold}
+          onclick={() => clickTimes(1)}
+          oncontextmenu={(e) => e.preventDefault()}
+          onpointercancel={cancelHold}
+          onpointerdown={(e) => {
+            if (e.button === 0) startHold(1);
+          }}
+          onpointerleave={cancelHold}
+          onpointerup={stopHold}
+          title="增加次数（长按快速增加）"
+          type="button"
         >
-          <PlusIcon />
+          <PlusIcon size="18"/>
         </button>
       </div>
     </div>
 
     <div class="field">
-      <span class="field-label">总人数</span>
-      <span class="stat-value">{rosterStore.count}</span>
-    </div>
-
-    <div class="field">
-      <span class="field-label">已完成</span>
-      <span class="stat-value">{engine.completedTimes}/{engine.totalTimes}</span>
-    </div>
-
-    <div class="field">
-      <span class="field-label">{engine.allowRepetition ? "允许重复" : "禁止重复"}</span>
-      <button class="switch-button" onclick={() => (engine.allowRepetition = !engine.allowRepetition)} type="button">
-        <Switch yes={engine.allowRepetition} />
-      </button>
-    </div>
-
-    <div class="field">
-      <span class="field-label">
-        {#if ttsStore.mode == "Off"}
-          关闭播报
-        {:else if ttsStore.mode == "SystemNative"}
-          本地语音
-        {:else if ttsStore.mode == "AICloud"}
-          云端语音
-        {/if}
-      </span>
-      <button class="switch-button" disabled={engine.isRolling} onclick={() => ttsStore.nextMode()} type="button">
-        <TriSwitch value={TtsModeUtils.toId(ttsStore.mode)} />
-      </button>
+      <span class="field-label">设置</span>
+      <RollcallSettings />
     </div>
 
     <div class="field">
       {#if engine.isRolling}
-        <button class="button warn rollcall-button" onclick={() => engine.toggle()}> 停止点名 </button>
+        <button class="button warn rollcall-button" onclick={() => void engine.toggle()}> 停止点名 </button>
       {:else}
-        <button class="button yes rollcall-button" disabled={rosterStore.count === 0} onclick={() => engine.toggle()}>
+        <button
+          class="button yes rollcall-button"
+          disabled={rosterStore.count === 0}
+          onclick={() => void engine.toggle()}
+        >
           开始点名
         </button>
       {/if}
@@ -291,7 +369,7 @@
                   <div class="button-group">
                     <button class="button yes" onclick={startStudentManagement}>学生管理</button>
                   </div>
-                {:else if rosterStore.count === 0 && !studentStore.isLoading && studentStore.students.length > 0}
+                {:else if rosterStore.loadedOnce && rosterStore.count === 0 && !studentStore.isLoading && studentStore.students.length > 0}
                   <UsersIcon size="28" weight="duotone" />
                   <p class="title">当前范围下没有可点的学生</p>
                   <p class="detail">左下角可以调整班级与标签范围</p>
@@ -417,6 +495,12 @@
     height: 28px;
     width: 48px;
     box-sizing: border-box;
+  }
+
+  .times-control {
+    display: flex;
+    align-items: center;
+    gap: 2px;
   }
 
   .rollcall-button {

@@ -1,6 +1,5 @@
 import {invoke} from "@tauri-apps/api/core";
 import {RollcallRecord} from "$types/RollcallRecord";
-import {Record} from "$types/Record";
 
 export async function list() {
   return await invoke<RollcallRecord[]>("record_list");
@@ -10,12 +9,6 @@ export async function list_by_student_nos(student_nos: string[]) {
   return await invoke<RollcallRecord[]>("record_get_by_student_nos", {
     // Tauri v2 按 camelCase 收参数，Rust 侧的 `student_nos` 必须写成 `studentNos`
     studentNos: student_nos,
-  });
-}
-
-export async function create(record: Record) {
-  return await invoke<RollcallRecord>("record_single_create", {
-    record: record,
   });
 }
 

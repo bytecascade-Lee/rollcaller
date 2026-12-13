@@ -4,6 +4,8 @@ export * from "./AttendanceStatus"
 export * from "./ClassAction";
 export * from "./ClassTable";
 export * from "./DownloadProgress";
+export * from "./DrawOutcome";
+export * from "./DrawRequest";
 export * from "./FileType";
 export * from "./Identity";
 export * from "./ImportChoices";
@@ -17,13 +19,15 @@ export * from "./NavItem";
 export * from "./OS";
 export * from "./overlays"
 export * from "./PlanRow";
-export * from "./Record";
 export * from "./RecordGroupMetaData";
 export * from "./RecordTable";
 export * from "./Result";
 export * from "./RollcallEvent";
 export * from "./RollcallPhase";
 export * from "./RollcallRecord";
+export * from "./RollcallRoster";
+export * from "./RollcallScope";
+export * from "./RosterEntry";
 export * from "./RowAction";
 export * from "./SheetPreview";
 export * from "./Student";
