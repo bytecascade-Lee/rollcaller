@@ -18,11 +18,15 @@ pub struct ClassTable {
     pub name: String,
     pub color: String,
 
+    #[serde(with = "crate::util::serde::timestamp_iso8601")]
+    #[ts(type = "string")]
+    pub created_at: jiff::Timestamp,
+
     #[serde(with = "crate::util::serde::bool_i64")]
     #[ts(type = "number")]
     pub is_archived: bool,
 
-    #[serde(with = "crate::util::serde::timestamp_iso8601")]
-    #[ts(type = "string")]
-    pub created_at: jiff::Timestamp,
+    #[serde(with = "crate::util::serde::optional_timestamp_iso8601")]
+    #[ts(type = "string | null")]
+    pub archived_at: Option<jiff::Timestamp>,
 }

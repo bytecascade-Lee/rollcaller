@@ -6,9 +6,28 @@ CREATE TABLE IF NOT EXISTS classes
     id          INTEGER PRIMARY KEY,
     name        TEXT    NOT NULL COLLATE NOCASE,
     color       TEXT    NOT NULL DEFAULT '#202020',
+    created_at  TEXT    NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')),
     is_archived INTEGER NOT NULL DEFAULT 0,
-    created_at  TEXT    NOT NULL DEFAULT (STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now'))
+    archived_at TEXT
 );
+
+-- 归档/恢复时维护 archived_at
+CREATE TRIGGER IF NOT EXISTS trg_classes_after_update
+    AFTER UPDATE
+    ON classes
+BEGIN
+    UPDATE classes
+    SET archived_at = CASE
+                          WHEN NEW.is_archived = 1 AND OLD.is_archived = 0
+                              -- 执行归档，设为归档时间
+                              THEN STRFTIME('%Y-%m-%dT%H:%M:%fZ', 'now')
+                          WHEN NEW.is_archived = 0 AND OLD.is_archived = 1
+                              -- 执行恢复，设为 NULL
+                              THEN NULL
+                          ELSE archived_at
+        END
+    WHERE id = NEW.id;
+END;
 
 -- 未归档班级之间不可重名
 CREATE UNIQUE INDEX IF NOT EXISTS idx_classes_name_active
