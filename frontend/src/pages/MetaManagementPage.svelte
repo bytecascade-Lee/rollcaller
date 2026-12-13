@@ -3,6 +3,7 @@
   import AttendanceStatusDialog from "$components/app/meta-management/AttendanceStatusDialog.svelte";
   import MetaDialog from "$components/app/meta-management/MetaDialog.svelte";
   import RestoreAttendanceStatuses from "$components/app/meta-management/RestoreAttendanceStatuses.svelte";
+  import RestoreClasses from "$components/app/meta-management/RestoreClasses.svelte";
   import ClassIcon from "$components/common/ClassIcon.svelte";
   import TagBadge from "$components/common/TagBadge.svelte";
   import {AttendanceStatusCommand, ClassCommand, TagCommand} from "$commands";
@@ -14,7 +15,15 @@
   import {tagStore} from "$stores/tagStore.svelte";
   import type {AttendanceStatus, ClassTable, TagTable} from "$types";
   import {DateTimeUtils} from "$utils";
-  import {ArrowClockwiseIcon, BoxArrowUpIcon, PencilIcon, PlusIcon, TagIcon, TrashIcon, UsersIcon,} from "phosphor-svelte";
+  import {
+    ArrowClockwiseIcon,
+    BoxArrowUpIcon,
+    PencilIcon,
+    PlusIcon,
+    TagIcon,
+    TrashIcon,
+    UsersIcon,
+  } from "phosphor-svelte";
 
   let {active = false}: {active?: boolean} = $props();
 
@@ -31,10 +40,11 @@
   /** status 为 null 表示新建 */
   let statusDialog = $state<{status: AttendanceStatus | null} | null>(null);
   let statusRestoreOpen = $state(false);
+  let classRestoreOpen = $state(false);
   let busy = $state(false);
 
   const rows = $derived<Array<ClassTable | TagTable | AttendanceStatus>>(
-    section === "class" ? classStore.classes : section === "tag" ? tagStore.tags : attendanceStatusStore.active,
+    section === "class" ? classStore.active : section === "tag" ? tagStore.tags : attendanceStatusStore.active,
   );
   const liveSelected = $derived.by(() => {
     const existing = new Set(rows.map((row) => Number(row.id)));
@@ -42,12 +52,8 @@
   });
   const selectedRows = $derived(rows.filter((row) => liveSelected.has(Number(row.id))));
   const selectedCount = $derived(selectedRows.length);
-  /** 默认班级与已归档班级不参与勾选/归档；归档班只读 */
-  const selectableRows = $derived(
-    section === "class"
-      ? rows.filter((row) => Number(row.id) !== DEFAULT_ID && (row as ClassTable).is_archived === 0)
-      : rows,
-  );
+  /** 默认班级不参与勾选/归档；归档班级只在恢复弹窗里出现 */
+  const selectableRows = $derived(section === "class" ? rows.filter((row) => Number(row.id) !== DEFAULT_ID) : rows);
   const selectedSelectableCount = $derived(selectableRows.filter((row) => liveSelected.has(Number(row.id))).length);
   const allSelected = $derived(selectableRows.length > 0 && selectedSelectableCount === selectableRows.length);
 
@@ -65,19 +71,17 @@
         ? tagStore.loadedOnce
         : attendanceStatusStore.loadedOnce,
   );
-  const modalOpen = $derived(createKind !== null || editTarget !== null || statusDialog !== null || statusRestoreOpen);
-
-  const canEdit = $derived(
-    selectedCount === 1 && !(section === "class" && (selectedRows[0] as ClassTable).is_archived === 1),
+  const modalOpen = $derived(
+    createKind !== null || editTarget !== null || statusDialog !== null || statusRestoreOpen || classRestoreOpen,
   );
+
+  const canEdit = $derived(selectedCount === 1);
   const canArchive = $derived(
-    section === "class" &&
-      selectedCount === 1 &&
-      Number(selectedRows[0]?.id ?? DEFAULT_ID) !== DEFAULT_ID &&
-      (selectedRows[0] as ClassTable).is_archived === 0,
+    section === "class" && selectedCount === 1 && Number(selectedRows[0]?.id ?? DEFAULT_ID) !== DEFAULT_ID,
   );
   const statusRow = $derived(selectedRows[0] as AttendanceStatus | undefined);
   const deletedStatusCount = $derived(attendanceStatusStore.deleted.length);
+  const archivedClassCount = $derived(classStore.archived.length);
   const canDelete = $derived(section === "tag" ? selectedCount >= 1 : section === "status" && selectedCount === 1);
 
   const editTitle = $derived(
@@ -86,21 +90,17 @@
       : section === "status"
         ? "修改出勤状态"
         : section === "class"
-          ? (selectedRows[0] as ClassTable).is_archived === 1
-            ? "已归档，只读"
-            : "修改班级"
+          ? "修改班级"
           : "修改标签",
   );
   const archiveTitle = $derived(
     selectedCount === 0
       ? "先选择班级"
       : selectedCount > 1
-        ? "归档或删除一次只能选一个班级"
+        ? "归档一次只能选一个班级"
         : Number(selectedRows[0].id) === DEFAULT_ID
-          ? "默认班级不能归档或删除"
-          : (selectedRows[0] as ClassTable).is_archived === 1
-            ? "已归档，只读"
-            : "归档或删除",
+          ? "默认班级不能归档"
+          : "归档班级",
   );
   const deleteTitle = $derived(
     section === "status"
@@ -123,6 +123,7 @@
       editTarget = null;
       statusDialog = null;
       statusRestoreOpen = false;
+      classRestoreOpen = false;
       return;
     }
     if (!classStore.loadedOnce) void classStore.load();
@@ -135,6 +136,7 @@
     editTarget = null;
     statusDialog = null;
     statusRestoreOpen = false;
+    classRestoreOpen = false;
     selected = new Set();
     section = next;
   }
@@ -168,8 +170,8 @@
     if (!canArchive || busy) return;
     const row = selectedRows[0] as ClassTable;
     const ok = await messageStore.confirm(
-      `归档或删除班级「${classStore.displayName(row)}」？归档后不再出现在选择器里；有活跃学生时会被拒绝。`,
-      {confirm: "归档或删除", cancel: "取消"},
+      `归档班级「${classStore.displayName(row)}」？归档后不再出现在班级列表与学生选择器中；有活跃学生时会被拒绝。可在「恢复已归档班级」中找回。`,
+      {confirm: "归档", cancel: "取消"},
     );
     if (!ok) return;
     busy = true;
@@ -318,6 +320,16 @@
         >
           <TrashIcon size="24" />
         </button>
+        {#if archivedClassCount > 0}
+          <button
+            aria-label="恢复已归档班级"
+            class="icon-button"
+            onclick={() => (classRestoreOpen = true)}
+            title="恢复已归档班级"
+          >
+            <BoxArrowUpIcon size="24" />
+          </button>
+        {/if}
       {/if}
       {#if section === "tag"}
         <button
@@ -375,20 +387,19 @@
             <th>序号</th>
             <th>图标</th>
             <th>班级</th>
-            <th>状态</th>
             <th>创建时间</th>
           </tr>
         </thead>
         <tbody>
           {#if isLoading && !loadedOnce}
             {#each Array(5) as _, i (i)}
-              <tr class="placeholder"><td colspan={7}></td></tr>
+              <tr class="placeholder"><td colspan={5}></td></tr>
             {/each}
           {:else if rows.length === 0}
             <tr>
-              <td class="empty" colspan={7}>
+              <td class="empty" colspan={5}>
                 <UsersIcon size="28" weight="duotone" />
-                <p class="title">还没有班级</p>
+                <p class="title">还没有活跃班级</p>
                 <p class="detail">新建一个班级后，可以把学生分进去</p>
                 <div class="button-group">
                   <button class="button yes" onclick={() => (createKind = "class")} type="button">新建班级</button>
@@ -398,11 +409,10 @@
           {:else}
             {#each rows as row, index (row.id)}
               {@const id = Number(row.id)}
-              {@const archived = (row as ClassTable).is_archived === 1}
-              <tr class:is-archived={archived}>
+              <tr>
                 <td class="select-cell">
-                  {#if id === DEFAULT_ID || archived}
-                    <span class="readonly">—</span>
+                  {#if id === DEFAULT_ID}
+                    <span class="default-badge">默认，<br />不可删除</span>
                   {:else}
                     <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
                   {/if}
@@ -423,15 +433,6 @@
                       {classStore.displayName(row as ClassTable)}
                     </span>
                   </span>
-                </td>
-                <td class="status-cell">
-                  {#if id === DEFAULT_ID}
-                    默认
-                  {:else if archived}
-                    <span class="status-archived">归档</span>
-                  {:else}
-                    活跃
-                  {/if}
                 </td>
                 <td>{DateTimeUtils.format((row as ClassTable).created_at)}</td>
               </tr>
@@ -551,6 +552,9 @@
   {#if statusRestoreOpen}
     <RestoreAttendanceStatuses onclose={() => (statusRestoreOpen = false)} />
   {/if}
+  {#if classRestoreOpen}
+    <RestoreClasses onclose={() => (classRestoreOpen = false)} />
+  {/if}
 </div>
 
 <style>
@@ -621,29 +625,18 @@
     white-space: nowrap;
   }
 
-  .is-archived .name {
-    color: var(--text-color-secondary);
-  }
-
-  .status-cell {
-    width: 5rem;
+  .default-badge {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--text-color-primary);
+    font-size: var(--font-size-xxs);
+    line-height: 1.25;
     text-align: center;
-  }
-
-  .status-archived {
-    color: var(--text-color-secondary);
-  }
-
-  .action-cell {
-    width: 4.5rem;
-  }
-
-  .row-edit {
-    width: 28px;
-    height: 28px;
-  }
-
-  .readonly {
-    color: var(--text-color-placeholder);
+    white-space: normal;
   }
 </style>
