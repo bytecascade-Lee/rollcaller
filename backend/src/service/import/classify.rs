@@ -482,8 +482,9 @@ mod tests {
             id,
             name: name.to_string(),
             color: "#eb5050".to_string(),
-            is_archived,
             created_at: now,
+            is_archived,
+            archived_at: is_archived.then_some(now),
         }
     }
 

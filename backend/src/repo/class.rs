@@ -34,12 +34,6 @@ pub async fn update_name(rb: &dyn Executor, id: i64, name: &str) -> Result<ExecR
     impled!()
 }
 
-/// 改色
-#[py_sql("UPDATE classes SET color = #{color} WHERE id = #{id}")]
-pub async fn update_color(rb: &dyn Executor, id: i64, color: &str) -> Result<ExecResult, Error> {
-    impled!()
-}
-
 /// 改名 + 改色
 #[py_sql("UPDATE classes SET name = #{name}, color = #{color} WHERE id = #{id}")]
 pub async fn update(rb: &dyn Executor, id: i64, name: &str, color: &str) -> Result<ExecResult, Error> {
