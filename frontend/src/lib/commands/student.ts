@@ -31,9 +31,15 @@ export async function remove(ids: bigint[]) {
   }));
 }
 
-export async function restore(ids: bigint[]) {
+export type StudentClassAssignment = {
+  student_id: bigint;
+  class_id: bigint;
+};
+
+export async function restore(ids: bigint[], classAssignments: StudentClassAssignment[] = []) {
   void (await invoke("student_batch_restore", {
     ids: ids,
+    classAssignments: classAssignments,
   }));
 }
 
