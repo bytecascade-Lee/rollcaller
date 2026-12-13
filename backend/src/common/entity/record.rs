@@ -7,8 +7,7 @@ use ts_rs::TS;
 /// Record实体
 ///
 /// 仅含自增主键 + 业务字段，用于 INSERT
-#[derive(Clone, Debug, Serialize, Deserialize, Eq, Hash, PartialEq, TS)]
-#[ts(export)]
+#[derive(Clone, Debug, Serialize, Deserialize, Eq, Hash, PartialEq)]
 pub struct Record {
     pub id: Option<i64>,
     pub student_id: i64,
@@ -17,7 +16,6 @@ pub struct Record {
     pub remark: Option<String>,
 
     #[serde(with = "crate::util::serde::timestamp_iso8601")]
-    #[ts(type = "string")]
     pub rollcall_at: jiff::Timestamp,
     pub session_id: String,
 }
