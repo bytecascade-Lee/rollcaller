@@ -25,6 +25,11 @@ class ClassStore {
     return this.#classes.filter((row) => row.is_archived === 0);
   }
 
+  /** 已归档班级：只出现在恢复弹窗里 */
+  get archived() {
+    return this.#classes.filter((row) => row.is_archived === 1);
+  }
+
   get isLoading() {
     return this.#isLoading;
   }
