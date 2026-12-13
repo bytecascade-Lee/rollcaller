@@ -2,8 +2,5 @@
 
 /**
  * 名册条目
- *
- * 只带点名需要的字段：`class_id` 是点名那一刻该生所在班级，落库时直接写入
- * `records.class_id`，前端不再参与决定。
  */
 export type RosterEntry = { id: bigint, student_no: string, name: string, class_id: bigint, };

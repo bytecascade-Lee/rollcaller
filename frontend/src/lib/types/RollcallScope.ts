@@ -2,9 +2,6 @@
 
 /**
  * 点名范围
- *
- * 【空班级不是「全部」】`class_ids` 至少一个；空列表是非法请求。用 `0` 或空列表
- * 表达「全部班级」会在 `WHERE class_id IN (...)` 上静默改变语义。
  */
 export type RollcallScope = { 
 /**
