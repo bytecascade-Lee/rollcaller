@@ -3,4 +3,4 @@
 /**
  * 班级表
  */
-export type ClassTable = { id: bigint, name: string, color: string, is_archived: number, created_at: string, };
+export type ClassTable = { id: bigint, name: string, color: string, created_at: string, is_archived: number, archived_at: string | null, };

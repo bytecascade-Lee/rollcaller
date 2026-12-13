@@ -17,6 +17,10 @@ export async function archive(id: number) {
   void (await invoke("class_archive", {id: id}));
 }
 
+export async function restore(id: number) {
+  void (await invoke("class_restore", {id: id}));
+}
+
 export async function remove(id: number) {
   void (await invoke("class_delete", {id: id}));
 }
