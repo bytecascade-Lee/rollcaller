@@ -1,7 +1,7 @@
 <script lang="ts">
   import ColorPalette from "$components/common/ColorPalette.svelte";
   import {ClassCommand, TagCommand} from "$commands";
-  import {classStore, DEFAULT_CLASS_ID} from "$stores/classStore.svelte";
+  import {classStore} from "$stores/classStore.svelte";
   import {messageStore} from "$stores/messageStore.svelte";
   import {scopeStore} from "$stores/scopeStore.svelte";
   import {tagStore} from "$stores/tagStore.svelte";
@@ -20,12 +20,10 @@
 
   const isEdit = $derived(row !== null);
   const label = $derived(kind === "class" ? "班级" : "标签");
+
   // 弹窗按 kind / row 条件挂载，props 在生命周期内不变；这里要的是初始值快照
   // svelte-ignore state_referenced_locally
-  const isDefaultClass = $derived(kind === "class" && row !== null && Number(row.id) === Number(DEFAULT_CLASS_ID));
-
-  // svelte-ignore state_referenced_locally
-  let name = $state(row === null ? "" : isDefaultClass ? classStore.displayName(row as ClassTable) : row.name);
+  let name = $state(row === null ? "" : row.name);
   // svelte-ignore state_referenced_locally
   let color = $state(
     row?.color ?? ColorUtils.paletteColor(kind === "class" ? classStore.classes.length : tagStore.tags.length),
@@ -45,8 +43,7 @@
       if (kind === "class") {
         if (row !== null) {
           const target = row as ClassTable;
-          const nextName = isDefaultClass ? target.name : name.trim();
-          const updated = await ClassCommand.update(Number(target.id), nextName, color);
+          const updated = await ClassCommand.update(Number(target.id), name.trim(), color);
           classStore.upsert(updated);
         } else {
           const created = await ClassCommand.create(name.trim(), color);
@@ -95,7 +92,6 @@
         <input
           autofocus={!isEdit}
           bind:value={name}
-          disabled={isDefaultClass}
           maxlength="32"
           placeholder={kind === "class" ? "如 高二(3)班" : "如 三好学生"}
           type="text"

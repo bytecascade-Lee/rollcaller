@@ -261,8 +261,8 @@
 
   /* 浮层：整块不滚，班级与标签各自在区内滚 */
   .scope-popover {
-    width: min(26rem, 85vw);
-    max-width: min(85vw, 26rem);
+    width: min(22rem, 85vw);
+    max-width: min(85vw, 22rem);
     max-height: min(70vh, 480px);
     overflow: hidden;
   }
@@ -306,6 +306,7 @@
   .class-list {
     max-height: 12rem;
     padding-right: var(--space-xxs);
+    overflow-x: hidden;
     overflow-y: auto;
   }
 
@@ -355,6 +356,7 @@
     gap: var(--space-xxs);
     max-height: 8rem;
     padding-right: var(--space-xxs);
+    overflow-x: hidden;
     overflow-y: auto;
   }
 

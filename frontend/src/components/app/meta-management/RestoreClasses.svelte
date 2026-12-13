@@ -85,35 +85,32 @@
                 <input checked={allSelected} onchange={selectAll} type="checkbox" />
               {/if}
             </th>
+            <th>序号</th>
+            <th>图标</th>
             <th>班级</th>
-            <th>创建时间</th>
+            <th>归档时间</th>
           </tr>
         </thead>
         <tbody>
           {#if rows.length === 0}
             <tr>
-              <td class="empty" colspan={3}>没有已归档的班级</td>
+              <td class="empty" colspan={5}>没有已归档的班级</td>
             </tr>
           {:else}
-            {#each rows as row (row.id)}
+            {#each rows as row, index (row.id)}
               {@const id = Number(row.id)}
               <tr>
                 <td class="select-cell">
                   <input checked={liveSelected.has(id)} onchange={() => toggle(id)} type="checkbox" />
                 </td>
-                <td class="name-cell">
-                  <span class="name-wrap">
-                    <ClassIcon
-                      color={row.color}
-                      fontSize={13}
-                      name={classStore.displayName(row)}
-                      radius={6}
-                      size={22}
-                    />
-                    <span class="name" title={classStore.displayName(row)}>{classStore.displayName(row)}</span>
-                  </span>
+                <td>{index + 1}</td>
+                <td class="icon-cell">
+                  <ClassIcon color={row.color} fontSize={13} name={classStore.displayName(row)} radius={6} size={22} />
                 </td>
-                <td>{DateTimeUtils.format(row.created_at)}</td>
+                <td class="name-cell">
+                  <span class="name" title={classStore.displayName(row)}>{classStore.displayName(row)}</span>
+                </td>
+                <td>{row.archived_at ? DateTimeUtils.format(row.archived_at) : "—"}</td>
               </tr>
             {/each}
           {/if}
@@ -142,19 +139,19 @@
     max-height: 80%;
   }
 
+  .icon-cell {
+    width: 3rem;
+    text-align: center;
+  }
+
   .name-cell {
+    width: 100%;
+    max-width: 0;
     text-align: left;
   }
 
-  .name-wrap {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    min-width: 0;
-  }
-
   .name {
-    min-width: 0;
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
