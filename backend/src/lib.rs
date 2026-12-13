@@ -158,13 +158,19 @@ fn init(app: &mut tauri::App, launch: Launch) -> Result<(), Box<dyn std::error::
     tauri::async_runtime::spawn(async move {
         if let Err(e) = bootstrap::init().await {
             bootstrap::show_fatal_error(&handle, e);
+            return;
+        }
+
+        // 初始化完成后再开窗：命令一旦可用就会查库，不能让它跑在迁移之前。
+        let window_handle = handle.clone();
+        if let Err(e) = handle.run_on_main_thread(move || {
+            if let Err(e) = app_window::open(&window_handle) {
+                bootstrap::show_fatal_error(&window_handle, e);
+            }
+        }) {
+            bootstrap::show_fatal_error(&handle, e.into());
         }
     });
-
-    let handle = app.handle();
-    if let Err(e) = app_window::open(handle) {
-        bootstrap::show_fatal_error(handle, e);
-    }
 
     Ok(())
 }
