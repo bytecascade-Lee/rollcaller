@@ -9,7 +9,7 @@
  * 由 `help/meta.json` 的文档树与各文档 md 里的 `{#锚点}` 派生，
  * 文档级句柄为文档名、锚点级句柄为文档名 + 锚点名。
  */
-// 未生成句柄的节点，既无 resources/help/<id>/ 目录、也无仓库根同名文件：rollcall, multi-rollcall, students, records, ui, updater, about
+// 未生成句柄的节点，既无 resources/help/<id>/ 目录、也无仓库根同名文件：rollcall, multi-rollcall, students, classes-tags, records, ui, updater, about
 export const HelpRoute = {
   overview: "#/help/overview",
   overviewGetSupport: "#/help/overview/get-support",
@@ -26,6 +26,11 @@ export const HelpRoute = {
   tts: "#/help/tts",
   ttsModes: "#/help/tts/modes",
   ttsPlaybackBehavior: "#/help/tts/playback-behavior",
+  attendanceStatus: "#/help/attendance-status",
+  attendanceStatusWhere: "#/help/attendance-status/where",
+  attendanceStatusOperationSteps: "#/help/attendance-status/operation-steps",
+  attendanceStatusDeleteRestore: "#/help/attendance-status/delete-restore",
+  attendanceStatusUsage: "#/help/attendance-status/usage",
   addStudent: "#/help/add-student",
   addStudentOperationSteps: "#/help/add-student/operation-steps",
   batchImport: "#/help/batch-import",
@@ -42,6 +47,17 @@ export const HelpRoute = {
   restoreStudentFurtherReading: "#/help/restore-student/further-reading",
   exportStudent: "#/help/export-student",
   exportStudentOperationSteps: "#/help/export-student/operation-steps",
+  classManagement: "#/help/class-management",
+  classManagementWhere: "#/help/class-management/where",
+  classManagementOperationSteps: "#/help/class-management/operation-steps",
+  classManagementArchive: "#/help/class-management/archive",
+  classManagementRestore: "#/help/class-management/restore",
+  classManagementDelete: "#/help/class-management/delete",
+  tagManagement: "#/help/tag-management",
+  tagManagementWhere: "#/help/tag-management/where",
+  tagManagementOperationSteps: "#/help/tag-management/operation-steps",
+  tagManagementAssign: "#/help/tag-management/assign",
+  tagManagementDelete: "#/help/tag-management/delete",
   editRecord: "#/help/edit-record",
   editRecordOperationSteps: "#/help/edit-record/operation-steps",
   exportRecord: "#/help/export-record",
